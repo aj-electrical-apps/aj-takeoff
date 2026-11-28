@@ -9378,7 +9378,7 @@ function aicBar() {
   $("aicBarSheet").hidden = !!aicHi || nx < 0;
   if (!aicHi) { $("aicBarT").textContent = "AI Counter: every dot on this sheet is checked." + (nx >= 0 ? " Another sheet has dots to check." : ""); aicBarKey = ""; return; }
   const ms = aicKindPend(p, aicHi), tags = [...new Set(ms.map(m => m.tag).filter(Boolean))].slice(0, 3);
-  $("aicBarT").textContent = `${all.indexOf(aicHi) + 1} of ${all.length}: ${aicHi} · ${ms.length} found${tags.length ? ` (${tags.join(", ")})` : ""}. Tap a wrong dot to drop it.`;
+  $("aicBarT").textContent = `${all.indexOf(aicHi) + 1} of ${all.length}: ${aicHi} · ${ms.length} found${tags.length ? ` (${tags.join(", ")})` : ""}. Tap a wrong dot to drop it, or an empty spot to add a missed one.`;
   $("aicBarAdd").textContent = `✓ Verify ${ms.length}`;
   const key = p.id + "|" + aicHi + "|" + aicTypes().length;
   if (key !== aicBarKey) { aicBarKey = key; $("aicBarSel").innerHTML = aicOpts(aicGuess(aicHi, ms)); }
@@ -9429,8 +9429,16 @@ $("sheet").addEventListener("click", e => {
   if (!aicOn || tool || hlMode) return; const p = pages[current], ms = aicPend(p).filter(m => !aicHi || m.kind === aicHi); if (!ms.length) return;
   const q = imgPoint(e); let best = null, bd = 16 / k;
   ms.forEach(m => { const d = Math.hypot(m.x - q[0], m.y - q[1]); if (d <= bd) { bd = d; best = m; } });
+  // v221 (Jonathan: "how do i add one if its missing?"): tap an empty spot while checking a kind to put a dot there
+  if (!best && aicHi && !$("aicBar").hidden) { e.stopImmediatePropagation(); aicAddDot(p, aicHi, q); return; }
   if (!best) return; e.stopImmediatePropagation(); aicDecide(p, [best.id], "n"); toast(`Dropped that ${best.kind} dot.`);
 }, true);
+async function aicAddDot(p, kind, q) {
+  const r = aicOf(p); if (!r) return; const m = { id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: Math.round(q[0]), y: Math.round(q[1]), kind, tag: "", type: "", hand: 1 };
+  r.marks.push(m); aicBar(); drawOverlay(); toast(`Added a ${kind} dot. Tap it again to take it off.`);
+  try { const x = await fetch("/api/aicount", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "add", job: job.id, sheet: p.id, mark: m }) }); if (!x.ok) throw new Error((await x.json()).error); }
+  catch (e) { toast("Saved on this computer only. " + (e.message || "")); }
+}
 function aicDraw(g, p, ns) {
   try { aicBar(); } catch (e) {}
   if (!aicOn) return; const ms = aicPend(p); if (!ms.length) return;

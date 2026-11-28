@@ -10,6 +10,7 @@ import { H, bad, status, askJson, canAi, AI_WHO } from "../lib/ai.js";
    Nothing counts until a person picks which count type each kind is and taps Add.
    POST { job, sheet, name, w, h, tiles: [{ x, y, w, h, iw, ih, data }], types: [{ id, name }] }
      -> { name, at, by, model, cost, legend, marks: [{ id, x, y, kind, tag, type }], d: {} }
+   POST { op: "add", job, sheet, mark: { id, x, y, kind } }   a dot the AI missed, added by hand
    POST { op: "decide", job, sheet, ids: [...], d: "y" | "n" | null }   y = added as a count, n = dropped
    GET ?job=<id>               -> { sheets: [{ id, at }] }
    GET ?job=<id>&sheet=<id>    -> the saved count for that sheet */
@@ -67,6 +68,13 @@ export async function POST(request) {
     const b = await request.json().catch(() => null);
     if (!b || !b.job || !b.sheet) return bad("Which sheet?");
     if (!(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
+    if (b.op === "add") { // v221: a dot the AI missed, put on by hand while checking that kind
+      const o = await load(b.job, b.sheet); if (!o) return bad("That AI count is gone. Count the sheet again.", 404);
+      const m = b.mark || {}, kind = String(m.kind || "").replace(/\s+/g, " ").slice(0, 80); if (!kind) return bad("Which kind?");
+      const x = num(m.x, 0, o.w || 1e6), y = num(m.y, 0, o.h || 1e6), id = String(m.id || "").replace(/[^\w-]/g, "").slice(0, 40) || "h" + Date.now().toString(36);
+      o.marks = o.marks || []; if (!o.marks.some(z => z.id === id)) o.marks.push({ id, x, y, kind, tag: "", type: "", hand: 1 });
+      await save(b.job, b.sheet, o); return Response.json({ ...o, at: Date.now() }, { headers: H });
+    }
     if (b.op === "decide") {
       const o = await load(b.job, b.sheet); if (!o) return bad("That AI count is gone. Count the sheet again.", 404);
       o.d = o.d || {}; (Array.isArray(b.ids) ? b.ids : []).slice(0, 2000).forEach(id => { if (["y", "n"].includes(b.d)) o.d[id] = b.d; else delete o.d[id]; });
