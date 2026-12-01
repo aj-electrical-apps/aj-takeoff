@@ -16,7 +16,8 @@ function needs(path, method) {
   if (/^\/api\/subs/.test(path)) return ["subs", "admin"];
   if (/^\/api\/bids/.test(path)) return ["tracker", "admin"];
   if (path === "/api/ai" && write) return ["edit", "admin"];
-  if (/^\/api\/(team-upload|share-upload)/.test(path) || (path === "/api/jobs" && write)) return ["edit"];
+  if (/^\/api\/team-upload/.test(path)) return ["edit", "sheets"]; // v226: supers can add and replace sheets (the app only changes the sheets)
+  if (/^\/api\/share-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit"];
   if (path === "/api/settings" && write) return ["lists", "admin"];
   if (/^\/api\/field/.test(path) && write) return ["marks", "order", "scale", "edit"];
   if (path === "/api/cos" && write) return ["edit", "cost", "marks", "order", "scale"]; // change orders (v185): everyone who works on a job

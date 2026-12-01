@@ -540,7 +540,10 @@ li.cnt.pc .cnt-main b::after { content: " · Precon"; font-weight: 600; color: #
 /* Field login (Jonathan 2026-10-30): the PM and super look, measure and print; the estimate is locked */
 .role-field :is(#uploadBtn, #blankBtn, #photoBtn, #drawBtn, #bgLoad, #newJobBtn, #coBtn, #altBtn, #clearBtn, #replBtn, #lblBtn, #symBtn, #pnlBtn, #schedBtn, #impBtn, #addCountBtn, #addWireBtn, #addDitchBtn,
   #scaleBtn, #hlYBtn, #hlRBtn, #hlQBtn, #roomBtn, #fileBtn, #histUndo, #histRedo, #tsDbo, #tsRomex, #tsAllBox,
-  #jobForm, #teamWhoBox, #jobsOpenFile, #labelForm, .cnt-edit, .psec[data-fold="toolbox"], .tool-sub, .feed-edit) { display: none !important; }
+  #jobForm, #teamWhoBox, #jobsOpenFile, .cnt-edit, .psec[data-fold="toolbox"], .tool-sub, .feed-edit) { display: none !important; }
+/* v226: field logins with "Add and replace sheets" (the super) get the sheet buttons and the sheet name box */
+html.role-field:not(.can-sheets) #labelForm { display: none !important; }
+html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn) { display: inline-flex !important; }
 .review-bar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 60; max-width: min(760px, calc(100vw - 24px)); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
   padding: 10px 14px; border-radius: 10px; background: #f3efff; border: 1px solid #7048e8; color: #2b1a66; box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 14px; }
 .review-bar a { color: #4b2bc4; font-weight: 600; }
@@ -1158,7 +1161,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v225<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v226<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -2329,6 +2332,8 @@ function busy(title, frac, text) {
 let loading = null;
 async function addFiles(files, { photo = false } = {}) {
   const proj = files.find(f => /\.ajtakeoff$/i.test(f.name));
+  if (fieldMode && (!shOk() || proj)) return fieldNo();
+  if (fieldMode && !job) return toast("Open a job first, then add sheets to it.");
   if (proj) return importProject(proj);
   files = files.filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name) || f.type.startsWith("image/") || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name));
   if (!files.length) return toast("Choose PDF or image files.");
@@ -2409,6 +2414,7 @@ async function addFiles(files, { photo = false } = {}) {
   loading = null; $("bgLoad").hidden = true;
   if (job !== myJob) return;
   touchJob();
+  if (fieldMode) pages.slice(startCount).forEach(p => shOp({ op: "add", id: p.id }));
   renderAll();
   if (!total && !bad) { if (!pages.length) renderAll(); return toast("No pages added."); }
   if (bad) toast("One file or page couldn't be read. It may be damaged or password protected.");
@@ -2446,6 +2452,8 @@ async function photoSheet(f) {
 }
 const SK_GRID = 40; // px per grid square on a blank sheet = 1 ft
 async function addBlank() {
+  if (fieldMode && !shOk()) return fieldNo();
+  if (fieldMode && !job) return toast("Open a job first, then add sheets to it.");
   if (loading) return toast("Still adding the last plans. Wait for those to finish, then add a blank sheet.");
   if (pages.filter(x => !x.example).length >= MAX_PAGES) return toast(`This project already has ${MAX_PAGES} pages, the limit.`);
   if (pages.some(p => p.example)) { pages.forEach(p => { URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); }); pages = []; current = 0; }
@@ -2458,7 +2466,7 @@ async function addBlank() {
   const n = pages.filter(q => q.kind === "sketch").length + 1;
   pushPage(big, `Scratch sheet ${n}`, null, small);
   const p = pages[pages.length - 1]; p.kind = "sketch"; p.ftPerPx = 1 / SK_GRID; p.scaleLabel = "Grid: 1 square = 1 ft";
-  savePage(p, pages.length - 1); current = pages.length - 1; touchJob(); renderAll();
+  savePage(p, pages.length - 1); current = pages.length - 1; touchJob(); if (fieldMode) shOp({ op: "add", id: p.id }); renderAll();
   toast("Blank sheet added. Use ✏️ Sketch to draw on it, or count and draw runs like on a drawing. Each grid square is 1 ft.");
 }
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
@@ -6448,7 +6456,7 @@ async function coPull() {
 /* ---------- Addendum: replace a sheet, keep the markups ---------- */
 let replFile = null, replPdf = null;
 const prevUrl = p => p.prevUrl || (p.prevUrl = URL.createObjectURL(p.prevBlob));
-$("replBtn").onclick = () => { const p = pages[current]; if (!p || p.example) return; $("replInput").click(); };
+$("replBtn").onclick = () => { const p = pages[current]; if (!p || p.example) return; if (fieldMode && !shOk()) return fieldNo(); $("replInput").click(); };
 $("replInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   replFile = f; replPdf = null;
@@ -6494,8 +6502,9 @@ $("replForm").addEventListener("submit", async e => {
     const oc = document.createElement("canvas"); oc.width = canvas.width; oc.height = canvas.height;
     const ox = oc.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, oc.width, oc.height); ox.drawImage(old, 0, 0, oc.width, oc.height); old.close && old.close();
     const prevBlob = await canvasBlob(oc);
-    remember();
-    if (Math.abs(sx - 1) > 1e-3 || Math.abs(sy - 1) > 1e-3) replMap(p, q => [q[0] * sx, q[1] * sy], sx);
+    if (!fieldMode) remember();
+    if (Math.abs(sx - 1) > 1e-3 || Math.abs(sy - 1) > 1e-3) { replMap(p, q => [q[0] * sx, q[1] * sy], sx); if (fieldMode) ghostMap(p, q => [q[0] * sx, q[1] * sy], sx); }
+    const oldName = sheetName(p, current);
     const [big, small] = await encodeSheet(canvas);
     URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); p.prevUrl && URL.revokeObjectURL(p.prevUrl);
     p.prevAdd = p.add || "original"; p.prevBlob = prevBlob; p.prevUrl = null;
@@ -6506,6 +6515,7 @@ $("replForm").addEventListener("submit", async e => {
     p.add = label; if (label && !new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(p.name)) p.name = `${p.name || sheetName(p, current)} (${label})`;
     showOld = false;
     savePage(p, current); touchJob();
+    if (fieldMode) shOp({ op: "repl", id: p.id, sx, sy, add: label, sn: oldName, ppi: pxPerInch || null });
     busy(null, null); renderAll();
     toast(`New drawing is in, with your markups. If they sit off, click Line up under Tools. Show old flips back to the old drawing.`);
   } catch (er) { busy(null, null); toast("Couldn't use that drawing. Try the PDF again, or a picture of the sheet."); }
@@ -6542,8 +6552,10 @@ $("sheet").addEventListener("click", e => {
   if (dd < 100) { renderSheet(); return toast("Those two spots were too close together. Click Line up and pick spots farther apart."); }
   // the move that takes the old spots onto the new ones (slide, turn and size), as complex numbers: z' = a z + b
   const ar = (dnx * dox + dny * doy) / dd, ai = (dny * dox - dnx * doy) / dd, br = n1[0] - (ar * o1[0] - ai * o1[1]), bi = n1[1] - (ar * o1[1] + ai * o1[0]);
-  remember();
+  if (fieldMode && !shOk()) { renderSheet(); return fieldNo(); }
+  if (!fieldMode) remember();
   replMap(p, q => [ar * q[0] - ai * q[1] + br, ar * q[1] + ai * q[0] + bi], Math.hypot(ar, ai));
+  if (fieldMode) { ghostMap(p, q => [ar * q[0] - ai * q[1] + br, ar * q[1] + ai * q[0] + bi], Math.hypot(ar, ai)); shOp({ op: "map", id: p.id, a: [ar, ai, br, bi] }); }
   saveMeta(p); renderSheet(); drawOverlay(); renderRuns(); renderCounts();
   toast("Markups moved to match the new drawing. Undo puts them back.");
 }, true);
@@ -9566,7 +9578,10 @@ function go(i) {
 function commitName() {
   const p = pages[current]; if (!p) return;
   const v = $("nameInput").value.trim();
-  if (v !== p.name) { p.name = v; saveMeta(p); }
+  if (v === p.name || p.example) return;
+  if (fieldMode && !shOk()) return;
+  p.name = v; saveMeta(p);
+  if (fieldMode) shOp({ op: "name", id: p.id, name: v });
 }
 $("prevBtn").onclick = () => go(current - 1);
 $("nextNavBtn").onclick = () => go(current + 1);
@@ -10600,6 +10615,8 @@ async function openJob(j) {
   renderAll();
   folderCheck(true);
   if (teamOn) { fieldUrl = null; fieldDirty = false; clearTimeout(fieldTimer); fieldLoad(); }
+  if (teamOn && shList(j).length) setTimeout(shPush, 1000); // sheets a super added without internet
+
   if (teamOn && (!j.teamUrl || lsGet("aj-unsent-" + j.id))) { syncWanted = true; scheduleSync(); } // a job that isn't online yet, or was changed without internet, goes up
   else if (teamOn) teamCheck();
 }
@@ -10746,7 +10763,7 @@ async function roleCheck() {
     aiOk = role !== "field" && ["estimator", "office"].includes(viewAs.key);
   }
   viewAsBar();
-  if (window.AJ_ROLE === "field" || (role === "field" && !myPerms)) myPerms = new Set(["hours", "counts", "order", "marks", "scale"]);
+  if (window.AJ_ROLE === "field" || (role === "field" && !myPerms)) myPerms = new Set(["hours", "counts", "order", "marks", "scale", "sheets"]);
   try { airVis(); aicVis(); } catch (e) {} // v216: the job can open before we know who's signed in, so show the AI Reader button once we do
   applyLang(); meBtnShow();
   if (role === "field" && !fieldMode) { enterField(); applyPerms(); }
@@ -10858,7 +10875,22 @@ async function teamPush(j, list, { force, progress } = {}) {
     const cur = await teamCurrent(j);
     if (cur && cur.url !== (j.teamUrl || null)) return { conflict: cur };
   }
-  const todo = [];
+  await teamSheets(j, list, progress);
+  const { driveJsonId, driveSheetsId, teamUrl, teamForce, folderAt, ...keep } = j;
+  const data = { app: "aj-takeoff", v: 1, kind: "team-job", savedAt: new Date().toISOString(), by: teamWho, job: keep,
+    pages: list.map(p => { const { fileId, ...m } = meta(p); return { id: p.id, ...m }; }) };
+  const url = await teamPut(`team/data/${tid}/m${jobDetails(j, list.length)}.json`, new Blob([JSON.stringify(data)], { type: "application/json" }), "application/json");
+  j.teamUrl = url; delete j.teamForce;
+  await putJobLocal(j);
+  if (!(job === j && syncWanted)) lsSet("aj-unsent-" + j.id, null);
+  teamIndex[tid] = { ...(teamIndex[tid] || {}), id: tid, name: j.name, customer: j.customer, bidDate: j.bidDate, updated: j.updated, sheets: list.length, by: teamWho, url, saved: data.savedAt };
+  if (!teamIndex[tid].no) setTimeout(jobNoRefresh, 500); // a new job gets its number on its first save online
+  fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "tidy", id: tid }) }).catch(() => {});
+  return { url };
+}
+// upload a job's new or changed sheet files (picture, thumbnail, old drawing, sharp PDF, text); each sheet's cloud says where they went
+async function teamSheets(j, list, progress) {
+  const tid = segId(j.id), todo = [];
   list.forEach(p => {
     TEAM_KEYS.forEach(([k, f]) => { const b = p[f]; if (b && !(p.cloud && p.cloud[k] && p.cloud[k][1] === b.size)) todo.push([p, k, b]); });
     const wm = wordsMark(p.words);
@@ -10880,19 +10912,8 @@ async function teamPush(j, list, { force, progress } = {}) {
     }
   };
   if (todo.length) await Promise.all([worker(), worker(), worker()]);
-  const { driveJsonId, driveSheetsId, teamUrl, teamForce, folderAt, ...keep } = j;
-  const data = { app: "aj-takeoff", v: 1, kind: "team-job", savedAt: new Date().toISOString(), by: teamWho, job: keep,
-    pages: list.map(p => { const { fileId, ...m } = meta(p); return { id: p.id, ...m }; }) };
-  const details = b64url({ n: (j.name || "").slice(0, 70), c: (j.customer || "").slice(0, 50), a: (j.address || "").slice(0, 60), b: j.bidDate || "", cr: j.created || "", u: j.updated || "", s: list.length, by: teamWho.slice(0, 30) });
-  const url = await teamPut(`team/data/${tid}/m${details}.json`, new Blob([JSON.stringify(data)], { type: "application/json" }), "application/json");
-  j.teamUrl = url; delete j.teamForce;
-  await putJobLocal(j);
-  if (!(job === j && syncWanted)) lsSet("aj-unsent-" + j.id, null);
-  teamIndex[tid] = { ...(teamIndex[tid] || {}), id: tid, name: j.name, customer: j.customer, bidDate: j.bidDate, updated: j.updated, sheets: list.length, by: teamWho, url, saved: data.savedAt };
-  if (!teamIndex[tid].no) setTimeout(jobNoRefresh, 500); // a new job gets its number on its first save online
-  fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "tidy", id: tid }) }).catch(() => {});
-  return { url };
 }
+const jobDetails = (j, n) => b64url({ n: (j.name || "").slice(0, 70), c: (j.customer || "").slice(0, 50), a: (j.address || "").slice(0, 60), b: j.bidDate || "", cr: j.created || "", u: j.updated || "", s: n, by: teamWho.slice(0, 30) });
 async function runTeamSync() {
   if (fieldMode) { syncWanted = false; return; }
   if (syncing || !syncWanted || !job) return;
@@ -11100,6 +11121,7 @@ const teamDelete = j => teamOn && !fieldMode && fetch("/api/jobs", { method: "PO
 // Every minute, and when the app comes back into view: has someone else saved the open job?
 async function teamCheck() {
   fieldLoad();
+  if (job && shList(job).length) return shPush(); // the super's new sheets go up before any newer copy comes down
   if (!teamOn || !job || document.hidden || syncing || syncWanted || !job.teamUrl) return;
   try {
     const j = job, cur = await teamCurrent(j);
@@ -11152,11 +11174,93 @@ function applyPerms() {
   PERM_KEYS.forEach(k => de.classList.toggle("no-" + k, !can(k)));
   de.classList.toggle("can-scale", can("scale"));
   de.classList.toggle("can-precon", !!myPerms && myPerms.has("precon"));
+  de.classList.toggle("can-sheets", fieldMode && shOk());
+  if (fieldMode) $("nameInput").readOnly = !shOk();
   de.classList.toggle("office-off", lsGet("aj-office-mk") === "off");
   $("brandPos").textContent = posName && !isAdmin ? " · " + posName : "";
   $("officeMkBtn").hidden = !fieldMode;
   $("officeMkBtn").textContent = L(lsGet("aj-office-mk") === "off" ? "Office mark-ups: hidden" : "Office mark-ups: faded");
   if (myPerms && !can("counts") && !can("order") && !can("hours")) $("takeoffBtn").hidden = true;
+}
+/* ---------- Sheets from the field (v226, Jonathan 2026-12-01: "the super said he cant add pages and change out pages") ----------
+   A field login with "Add and replace sheets" (Superintendent by default) can upload plans, photos and blank sheets,
+   replace a sheet with a revised one (addendum), line it up and name sheets. Nothing else in the estimate changes:
+   each sheet change is kept as a small step on this device (aj-shops-<job>), the sheet pictures go up, and then the
+   steps are done again on the NEWEST online copy of the job, so whatever the office saved meanwhile is kept. */
+const shOk = () => !!myPerms && myPerms.has("sheets");
+const shKey = j => "aj-shops-" + j.id;
+function shList(j) { try { const l = JSON.parse(lsGet(shKey(j)) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+let shTimer = null, shBusy = false;
+function shOp(o) {
+  if (!job || !fieldMode) return;
+  lsSet(shKey(job), JSON.stringify([...shList(job), o]));
+  clearTimeout(shTimer); shTimer = setTimeout(shPush, 1500);
+}
+// marks on a sheet that moved with a new drawing: the field's own marks move the same way
+const ghostMap = (p, fn, s) => { const g = ghostOf(p); replMap({ devices: g.devices, runs: g.runs, pins: g.pins, hl: g.hl || [] }, fn, s); if (fieldLayer.scales && fieldLayer.scales[p.id] && p.fieldScale) fieldLayer.scales[p.id][0] = p.ftPerPx; fieldTouch(); };
+// do the field's sheet steps on a copy of the job from online (data = the team-job JSON)
+function shApply(data, ops, mine) {
+  const pgOf = id => data.pages.find(x => x.id === id), loc = id => mine.find(x => x.id === id);
+  const cloudOf = p => { const c = { ...(p.cloud || {}) }; if (!p.vec) delete c.vec; if (!p.words || !p.words.length) delete c.words; if (!p.prevBlob) delete c.prev; return c; };
+  ops.forEach(o => {
+    const pg = pgOf(o.id), p = loc(o.id);
+    if (o.op === "add") {
+      if (pg || !p || !p.cloud || !p.cloud.img) return;
+      const sketch = p.kind === "sketch";
+      data.pages.push({ id: p.id, name: p.name || "", zoom: p.zoom || "FULL", pxPerInch: p.pxPerInch || null, ftPerPx: sketch ? 1 / SK_GRID : p.fieldScale ? null : p.ftPerPx || null,
+        scaleLabel: sketch ? "Grid: 1 square = 1 ft" : p.fieldScale ? "" : p.scaleLabel || "", runs: [], devices: [], hl: [], pins: [], sk: [], kind: p.kind || "", rooms: [], add: p.add || "", prevAdd: p.prevAdd || "", cloud: cloudOf(p) });
+      return;
+    }
+    if (!pg) return; // the office took that sheet out meanwhile
+    ["devices", "runs", "hl", "pins", "sk", "rooms"].forEach(k => { if (!Array.isArray(pg[k])) pg[k] = []; });
+    if (o.op === "repl") {
+      if (!p || !p.cloud || !p.cloud.img) return;
+      if (Math.abs(o.sx - 1) > 1e-3 || Math.abs(o.sy - 1) > 1e-3) replMap(pg, q => [q[0] * o.sx, q[1] * o.sy], o.sx);
+      pg.prevAdd = pg.add || "original"; pg.cloud = cloudOf(p);
+      if (o.ppi && !pg.ftPerPx) pg.pxPerInch = o.ppi;
+      pg.add = o.add || "";
+      if (o.add && !new RegExp(o.add.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(pg.name || "")) pg.name = `${pg.name || o.sn || "Sheet"} (${o.add})`;
+    } else if (o.op === "map") {
+      const [ar, ai, br, bi] = o.a;
+      replMap(pg, q => [ar * q[0] - ai * q[1] + br, ar * q[1] + ai * q[0] + bi], Math.hypot(ar, ai));
+    } else if (o.op === "name") pg.name = String(o.name || "");
+  });
+  return data;
+}
+async function shPush() {
+  const j = job;
+  if (!j || !teamOn || !fieldMode || shBusy) return;
+  const ops = shList(j);
+  if (!ops.length) return;
+  if (loading) { clearTimeout(shTimer); shTimer = setTimeout(shPush, 2000); return; } // still adding sheets
+  shBusy = true;
+  try {
+    const ids = new Set(ops.filter(o => o.op === "add" || o.op === "repl").map(o => o.id)), list = pages.filter(p => ids.has(p.id) && !p.example), tid = segId(j.id);
+    setDrive("busy", "Saving sheets online…");
+    await teamSheets(j, list, (a, n) => setDrive("busy", `Saving sheets online… ${a} of ${n}`));
+    const cur = await teamCurrent(j);
+    if (!cur || cur.deleted) { lsSet(shKey(j), null); setDrive("bad", "This job isn't in the online job list, so the new sheets stay on this device"); return toast("This job isn't in the online job list any more, so the sheets you added stay on this device only. Ask the office."); }
+    const r = await fetch(cur.url, { cache: "no-store" });
+    if (!r.ok) throw new Error("job");
+    const data = shApply(await r.json(), ops, pages);
+    if (data.app !== "aj-takeoff" || !data.job || !Array.isArray(data.pages)) throw new Error("job");
+    data.savedAt = new Date().toISOString(); data.by = teamWho; data.job.updated = data.savedAt;
+    const url = await teamPut(`team/data/${tid}/m${jobDetails(data.job, data.pages.length)}.json`, new Blob([JSON.stringify(data)], { type: "application/json" }), "application/json");
+    const rest = shList(j).slice(ops.length); // steps made while this one was saving go next time
+    lsSet(shKey(j), rest.length ? JSON.stringify(rest) : null);
+    teamIndex[tid] = { ...(teamIndex[tid] || {}), url, saved: data.savedAt, by: teamWho, sheets: data.pages.length, updated: data.savedAt };
+    const upToDate = cur.url === j.teamUrl && job === j;
+    if (upToDate) { j.teamUrl = url; j.updated = data.savedAt; await putJobLocal(j); setDrive("ok", `Sheets saved online ${clockTime(Date.now())}`); }
+    else if (job === j && !shList(j).length) { // the office saved since this device last opened the job: open the newest copy, on the same sheet
+      const on = pages[current] && pages[current].id;
+      shBusy = false; await pullTeam({ url, by: teamWho, name: j.name });
+      const i = pages.findIndex(p => p.id === on); if (i >= 0 && job && job.id === j.id) { current = i; renderAll(); }
+      setDrive("ok", `Sheets saved online ${clockTime(Date.now())}`);
+    }
+  } catch (e) {
+    if (!navigator.onLine || e instanceof TypeError) { teamOffline = true; setDrive("bad", "No internet. New sheets are kept on this device until WiFi is back"); }
+    else { setDrive("bad", "Couldn't save the new sheets online. Check the internet"); clearTimeout(shTimer); shTimer = setTimeout(shPush, 30000); }
+  } finally { shBusy = false; }
 }
 $("officeMkBtn").onclick = () => { lsSet("aj-office-mk", lsGet("aj-office-mk") === "off" ? null : "off"); applyPerms(); };
 // the field sets its own scale: kept in the field layer, used only on field logins, never in the estimate
@@ -11941,6 +12045,7 @@ function sendUnsent() {
   roleCheck(); settingsPull().then(() => { if (setDirty.size) settingsPush(); });
   if (job && (syncWanted || lsGet("aj-unsent-" + job.id))) { syncWanted = true; runSync(); }
   if (job && fieldDirty) { clearTimeout(fieldTimer); fieldPush(); } else if (job) fieldLoad();
+  if (job && shList(job).length) shPush();
   setTimeout(teamMoveUp, 1500);
 }
 $("onSave").onclick = () => { $("onlineModal").hidden = true; sendUnsent(); };
