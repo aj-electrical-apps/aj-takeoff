@@ -858,6 +858,7 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .modal-card.co-card { width: min(980px, 100%); }
 /* v222: pick the change order number before adding one (picked = the next number in line) */
 .co-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-right: auto; }
+.co-tbl select.co-n { width: 96px; font-family: var(--font-mono); }
 .co-num select { width: 110px; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font-size: 16px; font-family: var(--font-mono); }
 .modal-card.pg-card { width: min(1100px, 100%); }
 .pg-tools { display: flex; gap: 8px; align-items: center; }
@@ -6091,6 +6092,12 @@ const coMarks = id => pages.reduce((t, pg) => t + pg.devices.filter(v => v.co ==
 const coNext = () => coList().reduce((m, c) => Math.max(m, +c.n || 0), 0) + 1;
 // v222 (Jonathan 2026-12-01: "Make it a drop down with numbers 1-99"): numbers already on the job are greyed out,
 // the next number in line is picked each time the window shows or a change order is added
+// one row's number picker: its own number picked, numbers other change orders have are greyed out
+function coNumOpts(c) {
+  const used = new Set(coList().filter(x => x !== c).map(x => +x.n)), top = Math.max(99, coNext());
+  let h = ""; for (let i = 1; i <= top; i++) h += `<option value="${i}"${used.has(i) ? " disabled" : ""}${i === +c.n ? " selected" : ""}>CO ${i}${used.has(i) ? " (used)" : ""}</option>`;
+  return h;
+}
 let coNumPick = false; // a number picked by hand stays picked when the list refreshes from online
 function coNumFill() {
   const used = new Set(coList().map(c => +c.n)), was = +$("coNum").value, top = Math.max(99, coNext());
@@ -6103,7 +6110,7 @@ function renderCo() {
   coNumFill();
   $("coEmpty").hidden = !!list.length;
   $("coTbl").innerHTML = list.length ? `<thead><tr><th>#</th><th>Name</th><th>Adds or takes off</th><th>Date</th><th>What changed</th><th>Marks</th><th>Price</th><th></th><th></th></tr></thead><tbody>` + list.map(c => `<tr data-id="${esc(c.id)}" class="${c.id === coScope ? "on" : ""}">
-    <td class="n">CO ${c.n}${c.pend && teamOn ? `<br><small class="hint">saving…</small>` : ""}</td><td><input data-f="name" value="${esc(c.name || "")}" placeholder="${c.deduct ? "e.g. Took out the break room" : "e.g. Added break room"}" aria-label="Name"></td>
+    <td class="n"><select data-f="n" class="co-n" aria-label="Change order number">${coNumOpts(c)}</select>${(c.pend || c.renum) && teamOn ? `<br><small class="hint">saving…</small>` : ""}</td><td><input data-f="name" value="${esc(c.name || "")}" placeholder="${c.deduct ? "e.g. Took out the break room" : "e.g. Added break room"}" aria-label="Name"></td>
     <td><select data-f="deduct" aria-label="Adds or takes off work"><option value=""${c.deduct ? "" : " selected"}>Adds work</option><option value="1"${c.deduct ? " selected" : ""}>Deduct (credit)</option></select></td>
     <td><input type="date" data-f="date" value="${esc(c.date || "")}" aria-label="Date" style="width:140px"></td>
     <td><input data-f="desc" value="${esc(c.desc || "")}" placeholder="What the change is" aria-label="What changed"></td>
@@ -6114,6 +6121,15 @@ function renderCo() {
 $("coTbl").addEventListener("change", e => {
   const tr = e.target.closest("tr[data-id]"), f = e.target.dataset.f; if (!tr || !f) return;
   const c = coList().find(x => x.id === tr.dataset.id); if (!c) return;
+  if (f === "n") { // v222: change the number of a change order already started
+    const to = +e.target.value, had = coList().find(x => x !== c && +x.n === to);
+    if (!to || to === +c.n) return;
+    if (had) { renderCo(); return toast(`${coLabel(had)} already uses #${to}. Pick another number.`); }
+    const was = c.n; c.n = to;
+    if (teamOn) { if (c.pend) c.want = to; else c.renum = to; }
+    coList().sort((a, b) => a.n - b.n); coDirty(c.id); touchJob(); coChip(); drawOverlay(); renderCo();
+    return toast(`Change order #${was} is now #${to}.`);
+  }
   if (f === "deduct") { if (e.target.value) c.deduct = 1; else delete c.deduct; coDirty(c.id); touchJob(); coChip(); drawOverlay(); renderCo(); return; }
   c[f] = e.target.value.trim(); if (f === "desc" && c.prop && c.prop.info) c.prop.info.scope = c.desc;
   coDirty(c.id); touchJob(); coChip();
@@ -6256,7 +6272,7 @@ function coGone(j, id) { if (!teamOn || !j) return; lsSet("aj-cogone-" + j.id, J
 function coSoon(ms) { if (!teamOn || !job) return; clearTimeout(coTimer); coTimer = setTimeout(coPush, ms == null ? 1500 : ms); }
 const coPost = async body => { const r = await fetch("/api/cos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error("cos " + r.status); return r.json(); };
 const coSig = c => { const { pend, ...r } = c; return JSON.stringify(r); };
-const coBody = c => { const { pend, n, by, at, made, want, ...r } = c; return JSON.stringify(r); }; // what people type, not what the website fills in
+const coBody = c => { const { pend, n, by, at, made, want, renum, ...r } = c; return JSON.stringify(r); }; // what people type, not what the website fills in
 function coShow() {
   coChip();
   if (!$("coModal").hidden && !$("coTbl").contains(document.activeElement)) renderCo();
@@ -6275,21 +6291,23 @@ async function coPush() {
     for (const id of coDirtyOf(j)) {
       const c = (j.cos || []).find(x => x.id === id);
       if (!c) { coDirtySet(j, coDirtyOf(j).filter(x => x !== id)); continue; }
-      const was = c.n, mine = coBody(c), { pend, n, want, ...send } = c;
-      const r = await coPost({ op: "save", id: tid, co: pend ? (want ? { ...send, n: want } : send) : { ...send, n } }); // a new one gets the next free number, or the one picked in the CO # box
+      const was = c.n, mine = coBody(c), { pend, n, want, renum, ...send } = c;
+      const r = await coPost({ op: "save", id: tid, ...(renum && !pend ? { renum } : {}), co: pend ? (want ? { ...send, n: want } : send) : { ...send, n } }); // a new one gets the next free number, or the one picked in the CO # box
       if (r.deleted) { j.cos = (j.cos || []).filter(x => x.id !== id); if (coScope === id) coSet(null); changed = true; }
       else {
         const o = r.co || {};
         Object.assign(c, { n: o.n, by: o.by, at: o.at, made: o.made }); delete c.pend; delete c.want;
+        if (c.renum === renum) delete c.renum; else if (c.renum) c.n = c.renum; // picked another number while saving: goes up next
         if (pend && want && o.n !== want) taken = [want, o.n];
+        if (r.taken) { taken = [r.taken, o.n, 1]; changed = true; }
         if (o.n !== was || pend) changed = true;
-        if (o.n !== was && !pend) moved = [was, o.n];
+        if (o.n !== was && !pend && !r.taken) moved = [was, o.n];
       }
       if (r.deleted || coBody(c) === mine) coDirtySet(j, coDirtyOf(j).filter(x => x !== id)); // else it changed while saving: goes up next time
     }
     if (changed) { (j.cos || []).sort((a, b) => a.n - b.n); await putJobLocal(j); if (job === j) coShow(); }
     if (coDirtyOf(j).length) coSoon();
-    if (taken && job === j) toast(`Change order #${taken[0]} was already used on this job (maybe on another computer), so yours is #${taken[1]}.`);
+    if (taken && job === j) toast(taken[2] ? `#${taken[0]} was already used on this job (maybe on another computer), so that change order stays #${taken[1]}.` : `Change order #${taken[0]} was already used on this job (maybe on another computer), so yours is #${taken[1]}.`);
     else if (moved && job === j) toast(`Change order #${moved[0]} is now #${moved[1]}: someone else had already used #${moved[0]} on this job.`);
   } catch (e) {
     clearTimeout(coTimer); coTimer = setTimeout(coPush, 20000); // no internet or the site is busy: try again in a bit
@@ -6307,7 +6325,7 @@ async function coPull() {
   o.cos.forEach(s => {
     const l = j.cos.find(c => c.id === s.id);
     if (!l) { j.cos.push({ ...s }); changed = true; return; }
-    if (dirty.has(l.id) || l.pend) { if (l.n !== s.n) { l.n = s.n; changed = true; } return; } // this computer's changes go up next
+    if (dirty.has(l.id) || l.pend) { if (l.n !== s.n && !l.renum) { l.n = s.n; changed = true; } return; } // this computer's changes go up next
     if (coSig(l) !== coSig(s)) { Object.keys(l).forEach(k => delete l[k]); Object.assign(l, s); changed = true; }
   });
   j.cos.forEach(c => { if (!o.cos.some(s => s.id === c.id)) dirty.add(c.id); }); // made before v185, or without internet: put it online
