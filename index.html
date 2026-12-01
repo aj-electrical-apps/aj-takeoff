@@ -5353,7 +5353,8 @@ function equipBind(t, save) {
   if ($("eqReset")) $("eqReset").onclick = () => { equipRatesCache = JSON.parse(JSON.stringify(EQUIP_DEFAULT)); saveEquipRates(); save(); };
 }
 const fmtH = h => (Math.round(h * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
-const fmt$ = v => (Math.round(v) < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString();
+// v223 (Jonathan 2026-12-01: "10 spots in the number with a period ... just when it's talking about money"): dollars show cents, $20,283.00
+const fmt$ = v => { const c = Math.round((+v || 0) * 100); return (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 // Man hours by category, no dollars (Jonathan 2026-10-30: the super sees the hours allotted to each category)
 function renderHours() {
   const rows = bidRows(), lines = bidOf().lines || [], by = new Map();
