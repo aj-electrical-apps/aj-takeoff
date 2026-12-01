@@ -856,6 +856,10 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .co-tbl tr.on td { background: #fff4e6; }
 .co-tbl .n { font-family: var(--font-mono); white-space: nowrap; }
 .modal-card.co-card { width: min(980px, 100%); }
+/* v222: pick the change order number before adding one (picked = the next number in line) */
+.co-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-right: auto; }
+.co-tbl select.co-n { width: 96px; font-family: var(--font-mono); }
+.co-num select { width: 110px; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font-size: 16px; font-family: var(--font-mono); }
 .modal-card.pg-card { width: min(1100px, 100%); }
 .pg-tools { display: flex; gap: 8px; align-items: center; }
 .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; padding: 2px; }
@@ -1120,7 +1124,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v220<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v222<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -1669,7 +1673,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <p class="hint">Click <b>Work on it</b>, then count and draw the change order's work. It shows on the sheets in orange with its CO number, and gets its own count sheet, material list, bid and proposal (Count sheet button). The base bid doesn't change. <b>Base bid</b> at the top goes back.<br><b>Taking work out?</b> Tap <b>− New deduct (credit)</b>, then Work on it and mark what comes off on the drawing (devices, runs, notes or the pen). Those marks get a red X, the price shows as a credit, and the change order PDF adds the sheets you marked.</p>
     <div class="trk-wrap"><table class="co-tbl" id="coTbl"></table></div>
     <p class="empty" id="coEmpty">No change orders on this job yet.</p>
-    <div class="actions"><button class="btn" type="button" id="coClose">Close</button><button class="btn" type="button" id="coNewDed">− New deduct (credit)</button><button class="btn primary" type="button" id="coNew">+ New change order</button></div>
+    <div class="actions"><button class="btn" type="button" id="coClose">Close</button><label class="co-num" for="coNum">CO # <select id="coNum" aria-label="Number for the next change order"></select></label><button class="btn" type="button" id="coNewDed">− New deduct (credit)</button><button class="btn primary" type="button" id="coNew">+ New change order</button></div>
   </div>
 </div>
 
@@ -6085,11 +6089,28 @@ function coSet(id) {
 // a change order's price, worked out the same way as the proposal
 function coTotal(id) { const was = coScope; coScope = id; let t = 0; try { t = propTotals().total * coSign(); } catch (e) {} coScope = was; return t; }
 const coMarks = id => pages.reduce((t, pg) => t + pg.devices.filter(v => v.co === id).length + pg.runs.filter(r => r.co === id).length + (pg.ghost ? pg.ghost.devices.filter(v => v.co === id).length + pg.ghost.runs.filter(r => r.co === id).length : 0), 0);
+const coNext = () => coList().reduce((m, c) => Math.max(m, +c.n || 0), 0) + 1;
+// v222 (Jonathan 2026-12-01: "Make it a drop down with numbers 1-99"): numbers already on the job are greyed out,
+// the next number in line is picked each time the window shows or a change order is added
+// one row's number picker: its own number picked, numbers other change orders have are greyed out
+function coNumOpts(c) {
+  const used = new Set(coList().filter(x => x !== c).map(x => +x.n)), top = Math.max(99, coNext());
+  let h = ""; for (let i = 1; i <= top; i++) h += `<option value="${i}"${used.has(i) ? " disabled" : ""}${i === +c.n ? " selected" : ""}>CO ${i}${used.has(i) ? " (used)" : ""}</option>`;
+  return h;
+}
+let coNumPick = false; // a number picked by hand stays picked when the list refreshes from online
+function coNumFill() {
+  const used = new Set(coList().map(c => +c.n)), was = +$("coNum").value, top = Math.max(99, coNext());
+  const next = coNumPick && was && !used.has(was) ? was : coNext();
+  let h = ""; for (let i = 1; i <= top; i++) h += `<option value="${i}"${used.has(i) ? " disabled" : ""}${i === next ? " selected" : ""}>${i}${used.has(i) ? " (used)" : ""}</option>`;
+  $("coNum").innerHTML = h; $("coNum").value = String(next);
+}
 function renderCo() {
   const list = coHere();
+  coNumFill();
   $("coEmpty").hidden = !!list.length;
   $("coTbl").innerHTML = list.length ? `<thead><tr><th>#</th><th>Name</th><th>Adds or takes off</th><th>Date</th><th>What changed</th><th>Marks</th><th>Price</th><th></th><th></th></tr></thead><tbody>` + list.map(c => `<tr data-id="${esc(c.id)}" class="${c.id === coScope ? "on" : ""}">
-    <td class="n">CO ${c.n}${c.pend && teamOn ? `<br><small class="hint">saving…</small>` : ""}</td><td><input data-f="name" value="${esc(c.name || "")}" placeholder="${c.deduct ? "e.g. Took out the break room" : "e.g. Added break room"}" aria-label="Name"></td>
+    <td class="n"><select data-f="n" class="co-n" aria-label="Change order number">${coNumOpts(c)}</select>${(c.pend || c.renum) && teamOn ? `<br><small class="hint">saving…</small>` : ""}</td><td><input data-f="name" value="${esc(c.name || "")}" placeholder="${c.deduct ? "e.g. Took out the break room" : "e.g. Added break room"}" aria-label="Name"></td>
     <td><select data-f="deduct" aria-label="Adds or takes off work"><option value=""${c.deduct ? "" : " selected"}>Adds work</option><option value="1"${c.deduct ? " selected" : ""}>Deduct (credit)</option></select></td>
     <td><input type="date" data-f="date" value="${esc(c.date || "")}" aria-label="Date" style="width:140px"></td>
     <td><input data-f="desc" value="${esc(c.desc || "")}" placeholder="What the change is" aria-label="What changed"></td>
@@ -6100,6 +6121,15 @@ function renderCo() {
 $("coTbl").addEventListener("change", e => {
   const tr = e.target.closest("tr[data-id]"), f = e.target.dataset.f; if (!tr || !f) return;
   const c = coList().find(x => x.id === tr.dataset.id); if (!c) return;
+  if (f === "n") { // v222: change the number of a change order already started
+    const to = +e.target.value, had = coList().find(x => x !== c && +x.n === to);
+    if (!to || to === +c.n) return;
+    if (had) { renderCo(); return toast(`${coLabel(had)} already uses #${to}. Pick another number.`); }
+    const was = c.n; c.n = to;
+    if (teamOn) { if (c.pend) c.want = to; else c.renum = to; }
+    coList().sort((a, b) => a.n - b.n); coDirty(c.id); touchJob(); coChip(); drawOverlay(); renderCo();
+    return toast(`Change order #${was} is now #${to}.`);
+  }
   if (f === "deduct") { if (e.target.value) c.deduct = 1; else delete c.deduct; coDirty(c.id); touchJob(); coChip(); drawOverlay(); renderCo(); return; }
   c[f] = e.target.value.trim(); if (f === "desc" && c.prop && c.prop.info) c.prop.info.scope = c.desc;
   coDirty(c.id); touchJob(); coChip();
@@ -6120,14 +6150,25 @@ $("coTbl").addEventListener("click", e => {
     renderCo();
   }
 });
-$("coBtn").onclick = () => { if (!job) return toast("Open a job first."); renderCo(); $("coModal").hidden = false; };
+$("coBtn").onclick = () => { if (!job) return toast("Open a job first."); coNumPick = false; renderCo(); $("coModal").hidden = false; };
 $("coClose").onclick = () => { $("coModal").hidden = true; if (!$("takeoffModal").hidden && tsView === "cos") renderTakeoff(); };
 $("coModal").addEventListener("keydown", e => { if (e.key === "Escape") $("coModal").hidden = true; });
 function coMake(ded) {
-  const list = coList(), n = list.reduce((m, c) => Math.max(m, c.n), 0) + 1;
-  const c = { id: uid(), n, name: "", date: trkToday(), desc: "", ...(altId() ? { alt: altId() } : {}), ...(ded ? { deduct: 1 } : {}), ...(teamOn ? { pend: 1 } : {}) }; list.push(c); coDirty(c.id); touchJob(); renderCo(); coSoon(300);
-  const ins = $("coTbl").querySelectorAll('[data-f="name"]'); ins[ins.length - 1].focus();
+  // v222 (Jonathan 2026-12-01): "let me pick the change order number and when one is added after that it use the next
+  // number in line as a place holder". The CO # drop-down starts on the next number in line; picking another number uses it.
+  const list = coList(), box = $("coNum");
+  let n = coNext(), want = +box.value || 0;
+  if (want) {
+    const had = list.find(c => +c.n === want);
+    if (had) { box.focus(); return toast(`${coLabel(had)} already uses #${want} on this job. Pick another number.`); }
+    n = want;
+  }
+  coNumPick = false;
+  const c = { id: uid(), n, name: "", date: trkToday(), desc: "", ...(altId() ? { alt: altId() } : {}), ...(ded ? { deduct: 1 } : {}), ...(teamOn ? { pend: 1 } : {}), ...(want && teamOn ? { want } : {}) }; list.push(c); list.sort((a, b) => a.n - b.n); coDirty(c.id); touchJob(); renderCo(); coSoon(300);
+  const ins = $("coTbl").querySelector(`tr[data-id="${c.id}"] [data-f="name"]`); if (ins) ins.focus();
 }
+
+$("coNum").onchange = () => { coNumPick = true; };
 $("coNew").onclick = () => coMake(false);
 $("coNewDed").onclick = () => coMake(true);
 $("coChipBase").onclick = () => { coSet(null); toast("Back to the base bid."); };
@@ -6231,7 +6272,7 @@ function coGone(j, id) { if (!teamOn || !j) return; lsSet("aj-cogone-" + j.id, J
 function coSoon(ms) { if (!teamOn || !job) return; clearTimeout(coTimer); coTimer = setTimeout(coPush, ms == null ? 1500 : ms); }
 const coPost = async body => { const r = await fetch("/api/cos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error("cos " + r.status); return r.json(); };
 const coSig = c => { const { pend, ...r } = c; return JSON.stringify(r); };
-const coBody = c => { const { pend, n, by, at, made, ...r } = c; return JSON.stringify(r); }; // what people type, not what the website fills in
+const coBody = c => { const { pend, n, by, at, made, want, renum, ...r } = c; return JSON.stringify(r); }; // what people type, not what the website fills in
 function coShow() {
   coChip();
   if (!$("coModal").hidden && !$("coTbl").contains(document.activeElement)) renderCo();
@@ -6244,26 +6285,30 @@ async function coPush() {
   if (coPulled !== j.id) { await coPull(); if (coPulled !== j.id || job !== j) return coSoon(20000); } // see what's online first
   coBusy = true;
   const tid = segId(j.id);
-  let moved = null, changed = false;
+  let moved = null, taken = null, changed = false;
   try {
     for (const id of coGoneOf(j)) { await coPost({ op: "delete", id: tid, co: { id } }); lsSet("aj-cogone-" + j.id, JSON.stringify(coGoneOf(j).filter(x => x !== id))); }
     for (const id of coDirtyOf(j)) {
       const c = (j.cos || []).find(x => x.id === id);
       if (!c) { coDirtySet(j, coDirtyOf(j).filter(x => x !== id)); continue; }
-      const was = c.n, mine = coBody(c), { pend, n, ...send } = c;
-      const r = await coPost({ op: "save", id: tid, co: pend ? send : { ...send, n } }); // a new one gets the next free number
+      const was = c.n, mine = coBody(c), { pend, n, want, renum, ...send } = c;
+      const r = await coPost({ op: "save", id: tid, ...(renum && !pend ? { renum } : {}), co: pend ? (want ? { ...send, n: want } : send) : { ...send, n } }); // a new one gets the next free number, or the one picked in the CO # box
       if (r.deleted) { j.cos = (j.cos || []).filter(x => x.id !== id); if (coScope === id) coSet(null); changed = true; }
       else {
         const o = r.co || {};
-        Object.assign(c, { n: o.n, by: o.by, at: o.at, made: o.made }); delete c.pend;
+        Object.assign(c, { n: o.n, by: o.by, at: o.at, made: o.made }); delete c.pend; delete c.want;
+        if (c.renum === renum) delete c.renum; else if (c.renum) c.n = c.renum; // picked another number while saving: goes up next
+        if (pend && want && o.n !== want) taken = [want, o.n];
+        if (r.taken) { taken = [r.taken, o.n, 1]; changed = true; }
         if (o.n !== was || pend) changed = true;
-        if (o.n !== was && !pend) moved = [was, o.n];
+        if (o.n !== was && !pend && !r.taken) moved = [was, o.n];
       }
       if (r.deleted || coBody(c) === mine) coDirtySet(j, coDirtyOf(j).filter(x => x !== id)); // else it changed while saving: goes up next time
     }
     if (changed) { (j.cos || []).sort((a, b) => a.n - b.n); await putJobLocal(j); if (job === j) coShow(); }
     if (coDirtyOf(j).length) coSoon();
-    if (moved && job === j) toast(`Change order #${moved[0]} is now #${moved[1]}: someone else had already used #${moved[0]} on this job.`);
+    if (taken && job === j) toast(taken[2] ? `#${taken[0]} was already used on this job (maybe on another computer), so that change order stays #${taken[1]}.` : `Change order #${taken[0]} was already used on this job (maybe on another computer), so yours is #${taken[1]}.`);
+    else if (moved && job === j) toast(`Change order #${moved[0]} is now #${moved[1]}: someone else had already used #${moved[0]} on this job.`);
   } catch (e) {
     clearTimeout(coTimer); coTimer = setTimeout(coPush, 20000); // no internet or the site is busy: try again in a bit
   } finally { coBusy = false; }
@@ -6280,7 +6325,7 @@ async function coPull() {
   o.cos.forEach(s => {
     const l = j.cos.find(c => c.id === s.id);
     if (!l) { j.cos.push({ ...s }); changed = true; return; }
-    if (dirty.has(l.id) || l.pend) { if (l.n !== s.n) { l.n = s.n; changed = true; } return; } // this computer's changes go up next
+    if (dirty.has(l.id) || l.pend) { if (l.n !== s.n && !l.renum) { l.n = s.n; changed = true; } return; } // this computer's changes go up next
     if (coSig(l) !== coSig(s)) { Object.keys(l).forEach(k => delete l[k]); Object.assign(l, s); changed = true; }
   });
   j.cos.forEach(c => { if (!o.cos.some(s => s.id === c.id)) dirty.add(c.id); }); // made before v185, or without internet: put it online
@@ -7219,8 +7264,8 @@ function renderCoTab() {
     const id = b.dataset.coid || null; if (id !== (coScope || null)) coSet(id);
     tsView = b.dataset.cov; renderTakeoff(); tsTop();
   });
-  const nb = $("coTabNew"); if (nb) nb.onclick = () => { renderCo(); $("coModal").hidden = false; $("coNew").click(); };
-  const nd = $("coTabNewDed"); if (nd) nd.onclick = () => { renderCo(); $("coModal").hidden = false; $("coNewDed").click(); };
+  const nb = $("coTabNew"); if (nb) nb.onclick = () => { coNumPick = false; renderCo(); $("coModal").hidden = false; $("coNew").click(); };
+  const nd = $("coTabNewDed"); if (nd) nd.onclick = () => { coNumPick = false; renderCo(); $("coModal").hidden = false; $("coNewDed").click(); };
 }
 $("tsOrderTab").onclick = () => { tsView = "order"; renderTakeoff(); tsTop(); };
 /* All Romex: one click turns every MC feed (and MC cable wire type) into Romex of the same size; job.romexBack remembers what changed so a second click puts it back */

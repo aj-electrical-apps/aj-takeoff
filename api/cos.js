@@ -61,7 +61,7 @@ async function claim(job, want, nums, coId) {
   throw new Error("No change order number free");
 }
 const clean = (co, who) => {
-  const { id, n, deleted, pend, ...rest } = co || {};
+  const { id, n, deleted, pend, want, renum, ...rest } = co || {};
   return { ...rest, id: String(id), at: new Date().toISOString(), by: who ? who.n || "" : String(co.by || "").slice(0, 40) };
 };
 
@@ -82,6 +82,7 @@ export async function GET(request) {
 
 // { op: "save", id: <job>, co }   a new change order gets the next free number (or the one it asks for, when free);
 //                                  one already online keeps its number and the rest is replaced
+//                                  (renum: <number> moves it to that number when free, else { taken: <number> })
 // { op: "delete", id: <job>, co: { id } }
 export async function POST(request) {
   try {
@@ -89,25 +90,52 @@ export async function POST(request) {
     const who = await whoIs(request);
     if (!okId(job) || !co || !co.id || String(co.id).length > 80 || !await mayOpen(who, job)) return Response.json({ error: "Bad request" }, { status: 400 });
     if (JSON.stringify(co).length > 4e6) return Response.json({ error: "Too big" }, { status: 400 });
-    const { nums, recs } = sortOut(job, await blobs(job));
+    const all = await blobs(job), { nums, recs } = sortOut(job, all);
     const older = recs.get(coSeg(co.id)) || [];
     const prev = older[0] ? await readRec(older[0]).catch(() => null) : null;
     if (body.op === "delete") {
       if (!prev) return Response.json({ ok: true });
       await writeRec(job, { id: String(co.id), n: prev.n, deleted: true, at: new Date().toISOString(), by: who ? who.n || "" : "" }, older);
+      // v222: free its number, so a new change order can use it again (Jonathan picks CO numbers himself now)
+      const nb = all.find(b => b.pathname === `team/cos/${job}/n-${prev.n}.json`);
+      if (nb) await del(nb.url).catch(() => {});
       return Response.json({ ok: true });
     }
     if (body.op !== "save") return Response.json({ error: "Unknown request" }, { status: 400 });
     if (prev && prev.deleted && !body.restore) return Response.json({ co: prev, deleted: true });
-    let n = prev && prev.n;
+    // v222: a number picked by hand that only an old deleted change order still holds is free again
+    const freeDead = async pick => {
+      if (!(Number.isInteger(pick) && pick > 0 && nums.has(pick))) return;
+      const live = await Promise.all([...recs.values()].map(l => readRec(l[0]).catch(() => null)));
+      if (live.some(r => r && !r.deleted && +r.n === pick)) return;
+      const nb = all.find(b => b.pathname === `team/cos/${job}/n-${pick}.json`);
+      if (nb) { await del(nb.url).catch(() => {}); nums.delete(pick); }
+    };
+    let n = prev && prev.n, taken = 0;
     if (!n) {
+      await freeDead(+co.n);
       const max = Math.max(0, ...nums);
       const want = Number.isInteger(+co.n) && +co.n > 0 && !nums.has(+co.n) ? +co.n : max + 1;
       n = await claim(job, want, nums, String(co.id));
+    } else if (Number.isInteger(+body.renum) && +body.renum > 0 && +body.renum <= 99999 && +body.renum !== n) {
+      // v222 (Jonathan 2026-12-01): change the number of a change order already started. Only that exact number:
+      // if someone else has it, the change order keeps its number and the app says so.
+      const to = +body.renum;
+      await freeDead(to);
+      let got = false;
+      if (!nums.has(to)) {
+        try { await put(`team/cos/${job}/n-${to}.json`, JSON.stringify({ co: String(co.id), at: new Date().toISOString() }), { access: "public", addRandomSuffix: false, allowOverwrite: false, contentType: "application/json" }); got = true; }
+        catch (e) { if (!/exist/i.test(String(e && e.message))) throw e; }
+      }
+      if (got) {
+        const nb = all.find(b => b.pathname === `team/cos/${job}/n-${n}.json`);
+        if (nb) await del(nb.url).catch(() => {});
+        n = to;
+      } else taken = to;
     }
     const rec = { ...clean(co, who), n, made: (prev && prev.made) || co.made || new Date().toISOString() };
     await writeRec(job, rec, older);
-    return Response.json({ co: rec });
+    return Response.json(taken ? { co: rec, taken } : { co: rec });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }
