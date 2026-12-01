@@ -292,6 +292,18 @@ html.look-new body { font-family: var(--font-ui); }
   .look-new .totals b, .look-new .cnt-n { color: var(--fg); }
 }
 .look-btn { font-size: 12px; }
+/* v225 View as */
+#viewAsBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 60; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100vw - 32px); padding: 8px 10px 8px 16px; border-radius: 999px; background: #ffa41c; color: #131921; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+#viewAsBar small { font-size: 12px; }
+#viewAsBar .btn { background: #131921; color: #fff; border-color: #131921; }
+html.ph-lay #viewAsBar { bottom: 76px; } html.ph-lay #viewAsBar small { display: none; }
+@media (max-width: 760px) { #viewAsBar { bottom: 76px; } #viewAsBar small { display: none; } }
+@media print { #viewAsBar { display: none !important; } }
+.adm-viewas { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin: 0 0 10px; border-radius: 8px; background: #fff4e0; color: #131921; }
+.adm-viewas label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; margin: 0; }
+.adm-viewas select { width: auto; min-width: 180px; color: #131921; background: #fff; }
+.adm-pos-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 8px; }
 .app-switch { color: inherit; text-decoration: none; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 999px; padding: 5px 10px; font-weight: 700; font-size: .85rem; white-space: nowrap; flex: none; align-self: center; }
 .app-switch:hover { background: #f59f00; color: #1c2233; border-color: #f59f00; }
@@ -1146,7 +1158,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v224<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v225<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -1648,6 +1660,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   <div class="modal-card adm-card">
     <h2 id="admTitle">Admin</h2>
     <p class="adm-me"><span id="admMe"></span> <a class="btn sm" id="admOut" href="/api/logout">Sign out</a> <button class="btn sm" type="button" id="admSubs" hidden>Subcontractors</button></p>
+    <p class="adm-viewas" id="admViewAsRow" hidden><label><span>👁 View the app as</span> <select id="admViewAs" aria-label="View the app as a position"></select></label><small>See exactly what that position sees. Tap <b>Back to Admin</b> on the orange strip to come back.</small></p>
     <div id="admBody">
       <p class="adm-warn" id="admSignin" hidden></p>
       <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-at="people" aria-selected="true">People</button><button type="button" role="tab" data-at="positions" aria-selected="false">Positions</button><button type="button" role="tab" data-at="company" aria-selected="false">Company &amp; settings</button><button type="button" role="tab" data-at="approve" aria-selected="false">Changes to approve</button><button type="button" role="tab" data-at="backup" aria-selected="false">Backup</button></div>
@@ -10710,7 +10723,7 @@ async function roleCheck() {
     if (r.status === 401) { location.href = "/login.html"; return; }
     if (r.ok) {
       const o = await r.json();
-      role = window.AJ_ROLE || o.role; isAdmin = !!o.admin && role !== "field"; signedIn = !!o.signin;
+      role = window.AJ_ROLE || o.role; isAdmin = !!o.admin && role !== "field"; signedIn = !!o.signin; realAdmin = !!o.admin;
       if (Array.isArray(o.perms) && !window.AJ_ROLE) { myPerms = new Set(o.perms); posName = o.positionName || ""; lsSet("aj-perms", o.perms.join(",")); lsSet("aj-pos", posName || null); }
       if (signedIn && o.name) { teamWho = o.name.slice(0, 30); lsSet("aj-who", teamWho); }
       const wasSub = subJobs();
@@ -10721,13 +10734,50 @@ async function roleCheck() {
       lsSet("aj-role", role); lsSet("aj-admin", isAdmin ? "1" : null); lsSet("aj-signed", signedIn ? "1" : null);
     }
   } catch (e) {
-    isAdmin = lsGet("aj-admin") === "1"; aiOk = isAdmin || lsGet("aj-aiok") === "1"; signedIn = lsGet("aj-signed") === "1";
+    isAdmin = lsGet("aj-admin") === "1"; realAdmin = isAdmin; aiOk = isAdmin || lsGet("aj-aiok") === "1"; signedIn = lsGet("aj-signed") === "1";
     const pp = lsGet("aj-perms"); if (pp != null && !window.AJ_ROLE) { myPerms = new Set(pp.split(",").filter(Boolean)); posName = lsGet("aj-pos") || ""; }
   }
+  // v225 "View as" (Admin only): this tab shows the app the way the picked position sees it. Only this screen changes:
+  // the website still knows it's the Admin, and the real sign-in stays saved for next time.
+  viewAs = realAdmin ? viewAsGet() : null;
+  if (viewAs) {
+    role = viewAs.perms.includes("edit") ? "office" : "field"; isAdmin = false;
+    myPerms = new Set(viewAs.perms); posName = viewAs.name;
+    aiOk = role !== "field" && ["estimator", "office"].includes(viewAs.key);
+  }
+  viewAsBar();
   if (window.AJ_ROLE === "field" || (role === "field" && !myPerms)) myPerms = new Set(["hours", "counts", "order", "marks", "scale"]);
   try { airVis(); aicVis(); } catch (e) {} // v216: the job can open before we know who's signed in, so show the AI Reader button once we do
   applyLang(); meBtnShow();
   if (role === "field" && !fieldMode) { enterField(); applyPerms(); }
+  else if (viewAs) applyPerms();
+}
+/* ---------- View as (v225, Jonathan 2026-12-01: "option to view how each position sees it") ----------
+   Admin picks a position on the Admin page (or on the orange strip). The pick is kept for this browser tab only
+   (sessionStorage aj-viewas), the app reloads and roleCheck uses that position's access instead of Admin's.
+   The orange strip at the bottom always has the way back. */
+let viewAs = null, realAdmin = false;
+function viewAsGet() { try { const o = JSON.parse(sessionStorage.getItem("aj-viewas") || "null"); return o && o.key && Array.isArray(o.perms) ? o : null; } catch (e) { return null; } }
+async function viewAsSet(pos) {
+  try { if (pos) sessionStorage.setItem("aj-viewas", JSON.stringify({ key: pos.key, name: pos.name, perms: pos.perms || [] })); else sessionStorage.removeItem("aj-viewas"); } catch (e) { return toast("This browser won't allow View as. Try a normal (not private) window.", true); }
+  try { if (typeof runSync === "function" && !fieldMode && syncWanted) await runSync(); } catch (e) {}
+  location.reload();
+}
+const viewAsList = () => (admInfo && admInfo.positions || []).filter(p => p.key !== "admin");
+function viewAsBar() {
+  let bar = $("viewAsBar");
+  if (!viewAs) { if (bar) bar.remove(); document.documentElement.classList.remove("viewing-as"); return; }
+  document.documentElement.classList.add("viewing-as");
+  if (!bar) { bar = document.createElement("div"); bar.id = "viewAsBar"; bar.setAttribute("role", "status"); document.body.appendChild(bar); }
+  bar.innerHTML = `<span>👁 Viewing as <b>${escH(viewAs.name)}</b><small> · changes still save as you</small></span><button type="button" class="btn sm" id="viewAsBack">Back to Admin</button>`;
+  $("viewAsBack").onclick = () => viewAsSet(null);
+}
+function viewAsPicker() {
+  const sel = $("admViewAs");
+  if (!sel) return;
+  const list = viewAsList();
+  $("admViewAsRow").hidden = !realAdmin || !list.length;
+  sel.innerHTML = `<option value="">${viewAs ? "Admin (you)" : "Pick a position…"}</option>` + list.map(p => `<option value="${escH(p.key)}"${viewAs && viewAs.key === p.key ? " selected" : ""}>${escH(p.name)}</option>`).join("");
 }
 // the job list changed for this login (signed in as a sub, or back as office): reload the jobs here and close one they can't open
 async function subRecheck() {
@@ -11130,6 +11180,7 @@ function meBtnShow() {
   if (n) { const d = document.createElement("span"); d.className = "me-dot"; d.textContent = n; d.title = `${n} change${n === 1 ? "" : "s"} to approve`; b.appendChild(d); }
 }
 $("meBtn").onclick = () => showAdmin();
+$("admViewAs").onchange = e => { const k = e.target.value; viewAsSet(k ? viewAsList().find(p => p.key === k) : null); };
 $("admClose").onclick = () => { $("adminModal").hidden = true; };
 $("adminModal").addEventListener("keydown", e => { if (e.key === "Escape") $("adminModal").hidden = true; });
 let admInfo = null;
@@ -11149,10 +11200,12 @@ async function showAdmin() {
   $("admTitle").textContent = isAdmin ? "Admin" : "Signed in";
   admSay(""); admDraft = null; admConfirm = null; admSaved = null;
   $("adminModal").hidden = false;
+  viewAsPicker();
+  if (viewAs && realAdmin && !admInfo) { try { admInfo = await admCall(); viewAsPicker(); } catch (e) {} }
   if (!isAdmin) return;
   drawCompanyBox(); drawSetNote(); drawEditLinks(); if (teamOn) aiAdminBox();
   if (teamOffline) return admSay("No internet right now. People and passwords can be changed once WiFi is back.", true);
-  try { admInfo = await admCall(); drawAdmin(); } catch (e) { admSay(e.message, true); }
+  try { admInfo = await admCall(); drawAdmin(); viewAsPicker(); } catch (e) { admSay(e.message, true); }
   settingsPull().then(drawSetNote);
 }
 let admOpen = null, admConfirm = null, admDraft = null, admSaved = null;
@@ -11242,7 +11295,7 @@ function drawPositions() {
     card.innerHTML = `<div class="adm-top"><span class="adm-av r-${escH(pos.key)}" aria-hidden="true">${escH(initials(pos.name))}</span><input class="adm-nm" maxlength="40" value="${escH(pos.name)}"${adm ? " disabled" : ""} aria-label="Position name"><span class="adm-sub">${n} ${n === 1 ? "person" : "people"}</span></div>`
       + (adm ? `<div class="adm-sub">Admin has everything, plus this Admin page.</div>`
         : `<div class="adm-perms">${o.perms.map(([k, l, h]) => `<label class="adm-perm"><input type="checkbox" data-k="${k}"${pos.perms.includes(k) ? " checked" : ""}><span><b>${escH(l)}</b>${h ? `<small>${escH(h)}</small>` : ""}</span></label>`).join("")}</div>`
-        + (n || pos.key === "sub" ? "" : `<div><button class="btn sm warn" type="button" data-a="del">Remove this position</button></div>`));
+        + `<div class="adm-pos-btns"><button class="btn sm" type="button" data-a="view">👁 View the app as ${escH(pos.name)}</button>${n || pos.key === "sub" ? "" : `<button class="btn sm warn" type="button" data-a="del">Remove this position</button>`}</div>`);
     const nm = card.querySelector(".adm-nm");
     nm.onchange = () => { const v = nm.value.trim(); if (!v) { nm.value = pos.name; return; } pos.name = v; savePositions(`Renamed to ${v}.`); };
     card.querySelectorAll("[data-k]").forEach(c => c.onchange = () => {
@@ -11250,6 +11303,8 @@ function drawPositions() {
       pos.perms = c.checked ? [...new Set([...pos.perms, k])] : pos.perms.filter(x => x !== k);
       savePositions(`${pos.name}: ${c.checked ? "can now use" : "no longer has"} ${l}.`);
     });
+    const vw = card.querySelector('[data-a="view"]');
+    if (vw) vw.onclick = () => viewAsSet(pos);
     const del = card.querySelector('[data-a="del"]');
     if (del) del.onclick = () => { o.positions = o.positions.filter(x => x !== pos); savePositions(`${pos.name} was removed.`); };
     box.appendChild(card);
