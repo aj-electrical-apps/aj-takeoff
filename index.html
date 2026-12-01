@@ -6107,21 +6107,25 @@ function coSet(id) {
 // a change order's price, worked out the same way as the proposal
 function coTotal(id) { const was = coScope; coScope = id; let t = 0; try { t = propTotals().total * coSign(); } catch (e) {} coScope = was; return t; }
 const coMarks = id => pages.reduce((t, pg) => t + pg.devices.filter(v => v.co === id).length + pg.runs.filter(r => r.co === id).length + (pg.ghost ? pg.ghost.devices.filter(v => v.co === id).length + pg.ghost.runs.filter(r => r.co === id).length : 0), 0);
-const coNext = () => coList().reduce((m, c) => Math.max(m, +c.n || 0), 0) + 1;
+const coNext = () => Math.floor(coList().reduce((m, c) => Math.max(m, +c.n || 0), 0)) + 1;
+// v223 (Jonathan 2026-12-01: "I would like to have the 10 spots in the number with a period"): every whole number has
+// 10 spots, 5, 5.1 ... 5.9, so a change order can go in between two others
+const coNumHtml = (used, sel, pre) => {
+  let h = ""; const top = Math.max(99, coNext());
+  for (let i = 1; i <= top; i++) for (let d = 0; d < 10; d++) { const v = d ? i + d / 10 : i, u = used.has(v); h += `<option value="${v}"${u ? " disabled" : ""}${v === sel ? " selected" : ""}>${pre}${v}${u ? " (used)" : ""}</option>`; }
+  return h;
+};
 // v222 (Jonathan 2026-12-01: "Make it a drop down with numbers 1-99"): numbers already on the job are greyed out,
 // the next number in line is picked each time the window shows or a change order is added
 // one row's number picker: its own number picked, numbers other change orders have are greyed out
 function coNumOpts(c) {
-  const used = new Set(coList().filter(x => x !== c).map(x => +x.n)), top = Math.max(99, coNext());
-  let h = ""; for (let i = 1; i <= top; i++) h += `<option value="${i}"${used.has(i) ? " disabled" : ""}${i === +c.n ? " selected" : ""}>CO ${i}${used.has(i) ? " (used)" : ""}</option>`;
-  return h;
+  return coNumHtml(new Set(coList().filter(x => x !== c).map(x => +x.n)), +c.n, "CO ");
 }
 let coNumPick = false; // a number picked by hand stays picked when the list refreshes from online
 function coNumFill() {
-  const used = new Set(coList().map(c => +c.n)), was = +$("coNum").value, top = Math.max(99, coNext());
+  const used = new Set(coList().map(c => +c.n)), was = +$("coNum").value;
   const next = coNumPick && was && !used.has(was) ? was : coNext();
-  let h = ""; for (let i = 1; i <= top; i++) h += `<option value="${i}"${used.has(i) ? " disabled" : ""}${i === next ? " selected" : ""}>${i}${used.has(i) ? " (used)" : ""}</option>`;
-  $("coNum").innerHTML = h; $("coNum").value = String(next);
+  $("coNum").innerHTML = coNumHtml(used, next, ""); $("coNum").value = String(next);
 }
 function renderCo() {
   const list = coHere();
