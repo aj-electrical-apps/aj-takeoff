@@ -590,6 +590,20 @@ li.cnt.pc .cnt-main b::after { content: " · Precon"; font-weight: 600; color: #
 .cnt-find { width: 30px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); padding: 0; cursor: pointer; }
 .cnt-find:hover { border-color: var(--line); color: var(--fg); }
 .cnt-find[aria-pressed="true"] { background: #ffd43b; border-color: #f59f00; color: #000; }
+/* v224 Hide one item: eye on each count and run type row */
+.cnt-hide { width: 30px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); padding: 0; cursor: pointer; }
+.cnt-hide:hover { border-color: var(--line); color: var(--fg); }
+.cnt-hide[aria-pressed="true"] { background: #495057; border-color: #495057; color: #fff; }
+li.cnt.hid .cnt-main { opacity: .45; }
+.cnt-showall { width: 100%; margin: 2px 0 6px; padding: 6px 8px; border: 1px solid #495057; border-radius: 6px; background: #495057; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
+/* v224 Cloud note */
+.mk-cloud { stroke-linejoin: round; }
+.mk-cloud.draft { stroke-dasharray: 6 4; }
+.mk-cloud-t { fill: #111; stroke: #fff; paint-order: stroke; font-weight: 600; font-family: system-ui, sans-serif; pointer-events: none; }
+.cl-cols { display: flex; gap: 8px; flex-wrap: wrap; }
+.cl-col { min-width: 64px; padding: 8px 10px; border-radius: 8px; border: 2px solid transparent; font-weight: 700; cursor: pointer; color: #111; }
+.cl-col[aria-pressed="true"] { border-color: #111; box-shadow: 0 0 0 2px #fff inset; }
+#clText { width: 100%; min-height: 90px; font-size: 16px; }
 .cnt-sec { display: flex; align-items: center; gap: 2px; }
 .cnt-sec > button.cnt-sh { flex: 1; width: auto; }
 .cnt-sec .sec-eye, .cnt-sec .sec-only { flex: none; width: auto; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); font-size: 11px; font-weight: 500; color: var(--muted); }
@@ -1132,7 +1146,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v223<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v224<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -1342,6 +1356,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
             <button class="btn tool pin-find" id="pinFindBtn" type="button" title="Find pins: every sheet with pins on it, and how many aren't marked in the field yet. Click one to go to it.">Find pins</button>
           </div>
           <button class="btn tool sk-tool" id="drawBtn" type="button" aria-pressed="false" title="Sketch: draw freehand on any sheet, like a scratch sheet or a photo. Erase takes a line off (D)">✏️ Sketch</button>
+          <button class="btn tool cl-tool" id="cloudBtn" type="button" aria-pressed="false" title="Cloud note: drag a box (or just tap) on the drawing and type a note. It shows inside a shaded cloud. Tap a cloud to change or delete it.">☁️ Cloud note</button>
           <button class="btn tool hl-send" id="sendBtn" type="button" aria-pressed="false" hidden title="Drag a box around part of the drawing and send it to the people you pick. They can answer back.">Highlight &amp; send</button>
           <button class="btn tool hl-send" id="askPhotoBtn" type="button" hidden title="Take a picture, draw on it to show what you mean, and send your question to the people you pick">📷 Ask with a photo</button>
           <p class="tool-sub">Mark up</p>
@@ -1909,6 +1924,20 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn primary" type="button" id="tsClose">Done</button>
     </div>
   </div>
+</div>
+
+<div class="modal" id="cloudModal" hidden role="dialog" aria-modal="true" aria-labelledby="clTitle">
+  <form class="modal-card" id="cloudForm" autocomplete="off">
+    <h2 id="clTitle">Cloud note</h2>
+    <div class="opt"><label for="clText">Note</label><textarea id="clText" placeholder="e.g. Verify panel location with GC"></textarea></div>
+    <div class="opt"><label>Cloud color</label><div class="cl-cols" id="clCols"></div></div>
+    <div class="actions">
+      <button class="btn danger" type="button" id="clDelete">Delete cloud</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="clCancel">Cancel</button>
+      <button class="btn primary" type="submit" id="clSave">Save</button>
+    </div>
+  </form>
 </div>
 
 <div class="modal" id="roomModal" hidden role="dialog" aria-modal="true" aria-labelledby="roomTitle">
@@ -3720,6 +3749,24 @@ const specOf = d => d.custom
    section header hides that section's marks (Only hides everything else). Just for viewing, nothing is changed. */
 let findId = null;
 const hideSecs = new Set();
+/* v224 (Jonathan 2026-12-01: "the hide feature won't work and it needs to be for each item"): an eye on every count and
+   run type hides just that one item's marks on the drawing, office and field marks both. Just for looking, nothing changes. */
+const hideIds = new Set();
+function hideBtn(id, name) {
+  const on = hideIds.has(id), x = document.createElement("button");
+  x.type = "button"; x.className = "cnt-hide"; x.setAttribute("aria-pressed", on);
+  x.title = on ? `Show the ${name} marks on the drawing again` : `Hide the ${name} marks on the drawing (nothing is deleted)`;
+  x.setAttribute("aria-label", (on ? "Show " : "Hide ") + name);
+  x.innerHTML = on
+    ? `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2 14 14 2"/></svg>`
+    : `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
+  x.onclick = ev => { ev.stopPropagation();
+    if (on) hideIds.delete(id); else { hideIds.add(id); if (findId === id) findId = null; }
+    drawOverlay(); renderCounts(); renderWires();
+    toast(on ? `${name} is showing again.` : `${name} is hidden on the drawing. Tap the eye again to show it.`); };
+  return x;
+}
+const markHidden = (d, id) => hideIds.has(id) || (d && hideSecs.has(cntSecKey(d)));
 const cntSecKey = d => catOf(d.group) ? d.group : (GROUPS.find(g => g.key === d.group) ? d.group : "other");
 function findCount(id) {
   findId = findId === id ? null : id; drawOverlay(); renderCounts();
@@ -3727,6 +3774,7 @@ function findCount(id) {
   const d = devInfo(id), here = pages[current] ? qtyOn(pages[current], id) : 0;
   const other = pages.map((pg, i) => [i, qtyOn(pg, id)]).filter(x => x[1] && x[0] !== current).map(x => `${sheetName(pages[x[0]], x[0])} (${x[1]})`);
   if (d && hideSecs.has(cntSecKey(d))) { hideSecs.delete(cntSecKey(d)); drawOverlay(); renderCounts(); }
+  if (hideIds.has(id)) { hideIds.delete(id); drawOverlay(); renderCounts(); }
   toast(`${here} ${nameOf(d)} on this sheet lit up.${other.length ? ` Also on: ${other.slice(0, 4).join(", ")}${other.length > 4 ? "…" : ""}.` : ""} Click the target again to stop.`);
 }
 function renderCounts() {
@@ -3744,6 +3792,12 @@ function renderCounts() {
   const all = [...items, ...legacy];
   const ul = $("cntList"); ul.replaceChildren();
   $("countsEmpty").hidden = all.length > 0;
+  if (hideIds.size || hideSecs.size) {
+    const li = document.createElement("li"), sa = document.createElement("button"); sa.type = "button"; sa.className = "cnt-showall";
+    sa.textContent = `👁 Show everything again (${hideIds.size + hideSecs.size} hidden)`;
+    sa.onclick = () => { hideIds.clear(); hideSecs.clear(); if (typeof estOnlyOn !== "undefined" && estOnlyOn) { estOnlyOn = false; const b = $("estOnly"); if (b) b.setAttribute("aria-pressed", "false"); } drawOverlay(); renderCounts(); renderWires(); toast("Every mark is showing again."); };
+    li.appendChild(sa); ul.appendChild(li);
+  }
   $("cntTotals").hidden = !all.length;
   let sheetTot = 0, allTot = 0;
   // sections in toolbox order; a closed section hides its counts until it's clicked open again
@@ -3787,7 +3841,7 @@ function renderCounts() {
     if (isClosed) { const nS = p ? qtyOn(p, d.id) : 0, nA = pages.reduce((t, pg) => t + qtyOn(pg, d.id), 0) + impQty(d.id); sheetTot += nS; allTot += nA; return; }
     const nS = p ? qtyOn(p, d.id) : 0, nA = pages.reduce((t, pg) => t + qtyOn(pg, d.id), 0) + impQty(d.id);
     sheetTot += nS; allTot += nA;
-    const li = document.createElement("li"); li.className = "cnt" + (rawOf(d.id).pc ? " pc" : "") + (skip[d.id] ? " skipped" : "");
+    const li = document.createElement("li"); li.className = "cnt" + (rawOf(d.id).pc ? " pc" : "") + (skip[d.id] ? " skipped" : "") + (markHidden(d, d.id) ? " hid" : "");
     const b = document.createElement("button"); b.type = "button"; b.className = "cnt-main";
     b.setAttribute("aria-pressed", tool === "place" && placeType === d.id);
     b.title = "Place on this sheet";
@@ -3807,6 +3861,7 @@ function renderCounts() {
     fd.innerHTML = `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/><path d="M8 .5v3M8 12.5v3M.5 8h3M12.5 8h3"/></svg>`;
     fd.onclick = () => findCount(d.id);
     li.appendChild(fd);
+    li.appendChild(hideBtn(d.id, nameOf(d)));
     if (isPc() && !rawOf(d.id).pc) li.appendChild(skipBtn(d.id, nameOf(d)));
     if (d.custom) {
       const e = document.createElement("button"); e.type = "button"; e.className = "cnt-edit"; e.title = "Edit this count"; e.setAttribute("aria-label", "Edit " + nameOf(d));
@@ -6447,7 +6502,7 @@ function replMap(p, fn, s) {
   p.devices.forEach(v => { [v.x, v.y] = fn([v.x, v.y]); });
   p.runs.forEach(r => { r.pts = r.pts.map(fn); r.px = polyLen(r.pts); });
   (p.pins || []).forEach(m => { [m.x, m.y] = fn([m.x, m.y]).map(Math.round); });
-  (p.sk || []).forEach(m => { m.pts = m.pts.map(q => fn(q).map(Math.round)); m.w *= s; });
+  (p.sk || []).forEach(m => { m.pts = m.pts.map(q => fn(q).map(Math.round)); m.w *= s; if (m.fs) m.fs *= s; });
   [...(p.hl || []), ...(p.rooms || [])].forEach(m => { const a = fn([m.x, m.y]), b = fn([m.x + m.w, m.y + m.h]); m.x = Math.round(Math.min(a[0], b[0])); m.y = Math.round(Math.min(a[1], b[1])); m.w = Math.round(Math.abs(b[0] - a[0])); m.h = Math.round(Math.abs(b[1] - a[1])); });
   if (p.ftPerPx) p.ftPerPx /= s;
   if (p.pxPerInch) p.pxPerInch *= s;
@@ -7481,6 +7536,7 @@ function setTool(t, dev) {
   $("eraseBtn").setAttribute("aria-pressed", tool === "erase");
   $("pinBtn").setAttribute("aria-pressed", tool === "pin");
   $("drawBtn").setAttribute("aria-pressed", tool === "draw");
+  $("cloudBtn").setAttribute("aria-pressed", tool === "cloud");
   renderCounts(); renderWires();
   $("sheet").classList.toggle("tooling", !!tool);
   updateHint(); drawOverlay();
@@ -7500,6 +7556,7 @@ function updateHint() {
     t.querySelector("b").textContent = nameOf(d);
   } else if (tool === "erase") t.textContent = "Click a symbol, a pin, a sketch line, or inside a yellow or red note box, to remove it.";
   else if (tool === "draw") skHint(t);
+  else if (tool === "cloud") t.textContent = "Drag a box where the note goes (or just tap the spot), then type your note. Tap a cloud to change or delete it.";
   else if (tool === "pin") t.textContent = "Click the spot on the drawing, then pick what it is. Click any pin to change it or mark it done in the field.";
   else if (tool === "calibrate") t.textContent = draft.length ? "Now click the other end of the known dimension." : "Click one end of a dimension you know.";
   else if (tool === "measure") {
@@ -7560,6 +7617,7 @@ function drawOverlay() {
   const coN = id => { const c = coList().find(x => x.id === id); return c ? "CO" + c.n : "CO"; };
   for (const r of p.runs) {
     if (r === contRun || !inAlt(r)) continue; // drawn below as the draft that's growing
+    if (hideIds.has(r.typeId) && !sel.has(r)) continue; // v224 hidden run type
     const w = wireOf(r.typeId), col = w ? { style: `stroke:${w.color}${inScope(r) ? "" : ";opacity:.3"}` } : inScope(r) ? {} : { style: "opacity:.3" };
     if (sel.has(r)) g.appendChild(svgEl("polyline", { points: ptsAttr(r.pts), class: "mk-glow-run", ...ns }));
     const line = svgEl("polyline", { points: ptsAttr(r.pts), class: "mk-run", ...col, ...ns });
@@ -7571,7 +7629,7 @@ function drawOverlay() {
   }
   for (const v of p.devices) {
     const d = devInfo(v.t); if (!d || !inAlt(v)) continue;
-    if (hideSecs.has(cntSecKey(d)) && v.t !== findId) continue;
+    if (markHidden(d, v.t) && v.t !== findId) continue;
     if (findId && v.t === findId) g.appendChild(svgEl("circle", { cx: v.x, cy: v.y, r: 20 / k, class: "mk-find", ...ns }));
     const lit = sel.has(v) || v === ctxTarget;
     if (lit || v === hoverDev) g.appendChild(svgEl("circle", { cx: v.x, cy: v.y, r: 14 / k, class: "mk-glow" + (lit ? "" : " hover"), ...ns }));
@@ -7649,6 +7707,7 @@ $("overlay").addEventListener("click", e => {
     saveMeta(p); drawOverlay(); updateHint(); renderCounts(); return;
   }
   if (tool === "pin") { if (e.detail > 1) return; return pinClick(p, q); }
+  if (tool === "cloud") return; // v224 cloud notes use the pointer handlers in the Cloud note section
   if (tool === "draw") return; // drawn with the finger or mouse held down (pointer handlers in the Sketch section)
   if (tool === "erase") {
     if (noteErase(p, q)) return;
@@ -7656,7 +7715,7 @@ $("overlay").addEventListener("click", e => {
     const pn = pinAt(p.pins, q);
     if (pn) { remember(); p.pins = p.pins.filter(x => x !== pn); saveMeta(p); drawOverlay(); return toast(`Pin “${pn.label}” removed. Undo brings it back.`); }
     const sk = skAt(p, q);
-    if (sk) { remember(); p.sk = p.sk.filter(x => x !== sk); saveMeta(p); drawOverlay(); return toast("Sketch line erased. Undo brings it back."); }
+    if (sk) { remember(); p.sk = p.sk.filter(x => x !== sk); saveMeta(p); drawOverlay(); return toast((sk.cl ? "Cloud note" : "Sketch line") + " erased. Undo brings it back."); }
     let best = null, bd = 14 / k;
     p.devices.filter(inAlt).forEach(v => { const dd = dist([v.x, v.y], q); if (dd < bd) { bd = dd; best = v; } });
     if (best) { remember(); p.devices = p.devices.filter(v => v !== best); if (dropEmptyRooms(p, [best])) toast("That was the last mark in the typical room, so its box is gone too. Undo brings it back."); hoverDev = null; saveMeta(p); drawOverlay(); renderCounts(); }
@@ -7699,6 +7758,7 @@ $("undoBtn").onclick = () => {
 $("eraseBtn").onclick = () => setTool("erase");
 $("pinBtn").onclick = () => setTool("pin");
 $("drawBtn").onclick = () => setTool("draw");
+$("cloudBtn").onclick = () => setTool("cloud");
 $("cancelToolBtn").onclick = () => { if (tool === "calibrate") { setTool(null); showScaleModal(false); } else setTool(null); };
 $("measureBtn").onclick = () => setTool("measure");
 $("runBtn").onclick = () => { if (tool !== "run") { runType = null; contRun = null; } setTool("run"); };
@@ -7709,7 +7769,7 @@ function symbolAt(e) {
   const p = pages[current]; if (!p) return null;
   const q = imgPoint(e);
   let best = null, bd = 14 / k;
-  p.devices.filter(inAlt).forEach(v => { const dd = dist([v.x, v.y], q); if (dd < bd) { bd = dd; best = v; } });
+  p.devices.filter(v => inAlt(v) && !(markHidden(devInfo(v.t), v.t) && v.t !== findId)).forEach(v => { const dd = dist([v.x, v.y], q); if (dd < bd) { bd = dd; best = v; } });
   return best;
 }
 // hovering (or tapping on a phone) a panel or disconnect on the drawing shows what it is and its amps (Jonathan 2026-10-30)
@@ -8371,7 +8431,7 @@ function renderWires() {
   const lfOf = id => pages.reduce((t, pg) => t + (pg.ftPerPx ? pg.runs.filter(r => r.typeId === id && inScope(r)).reduce((a, r) => a + runPx(pg, r) * pg.ftPerPx, 0) : 0), 0);
   list.forEach(w => {
     const lf = lfOf(w.id) + impWireFt(w.id);
-    const li = document.createElement("li"); li.className = "cnt" + (w.pc ? " pc" : "") + (skip[w.id] ? " skipped" : "");
+    const li = document.createElement("li"); li.className = "cnt" + (w.pc ? " pc" : "") + (skip[w.id] ? " skipped" : "") + (hideIds.has(w.id) ? " hid" : "");
     const b = document.createElement("button"); b.type = "button"; b.className = "cnt-main";
     b.setAttribute("aria-pressed", tool === "run" && runType === w.id && !contRun);
     b.title = "Draw a run of this type";
@@ -8387,7 +8447,7 @@ function renderWires() {
     const e = document.createElement("button"); e.type = "button"; e.className = "cnt-edit"; e.title = "Edit this run type"; e.setAttribute("aria-label", "Edit " + wireLabel(w));
     e.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2.5 13.5 5 6 12.5H3.5V10z"/></svg>`;
     e.onclick = () => fieldMode && !w.pc ? fieldNo() : openWire(w.id);
-    li.append(b); if (isPc() && !w.pc) li.append(skipBtn(w.id, wireShort(w))); li.append(e); ul.appendChild(li);
+    li.append(b, hideBtn(w.id, wireShort(w))); if (isPc() && !w.pc) li.append(skipBtn(w.id, wireShort(w))); li.append(e); ul.appendChild(li);
   });
 }
 function startRunType(id) {
@@ -8752,7 +8812,7 @@ $("stage").addEventListener("pointerdown", e => {
       const [a, b] = [...touches.values()], v = viewOf(p);
       pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v: { ...v } };
       gestureOn = true; sharpHold(); $("sheet").classList.add("free");
-      panMoved = true; penDrag = null; drawOverlay();
+      panMoved = true; penDrag = null; clDrag = null; drawOverlay();
       e.stopPropagation();
     }
     return;
@@ -10062,6 +10122,7 @@ async function sheetCanvas(pg, only) { // only: draw just the runs it passes, no
     x.beginPath(); r.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
   });
   (only ? [] : pg.sk || []).forEach(m => {
+    if (m.cl) return cloudCv(x, m, 1.5 * u);
     x.strokeStyle = SK_COLORS[m.c] || "#111"; x.lineWidth = m.w; x.beginPath(); m.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
   });
   (only ? [] : pg.pins || []).forEach(m => {
@@ -10120,7 +10181,7 @@ async function coSheetCanvas(pg, id) {
     x.strokeStyle = h.c === "q" ? "#1864ab" : h.c === "r" ? "#d33" : "#d4b100"; x.lineWidth = 2 * u; x.strokeRect(h.x, h.y, h.w, h.h);
     if (h.note) { x.font = `700 ${10 * u}px sans-serif`; x.lineWidth = 3 * u; x.strokeStyle = "#fff"; x.textBaseline = "bottom"; const t = h.note.length > 60 ? h.note.slice(0, 57) + "…" : h.note; x.strokeText(t, h.x, h.y - 3 * u); x.fillStyle = "#111"; x.fillText(t, h.x, h.y - 3 * u); }
   });
-  m.sk.forEach(k2 => { x.strokeStyle = SK_COLORS[k2.c] || "#111"; x.lineWidth = Math.max(k2.w, 1.5 * u); x.beginPath(); k2.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); });
+  m.sk.forEach(k2 => { if (k2.cl) return cloudCv(x, k2, 2 * u); x.strokeStyle = SK_COLORS[k2.c] || "#111"; x.lineWidth = Math.max(k2.w, 1.5 * u); x.beginPath(); k2.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); });
   m.runs.forEach(r => {
     const w = wireOf(r.typeId), path = () => { x.beginPath(); r.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); };
     x.setLineDash([]); x.strokeStyle = w ? w.color : "#0b6fb8"; x.lineWidth = 4 * u; path(); x.stroke();
@@ -12087,14 +12148,124 @@ function skHint(t) {
   });
 }
 function drawSketch(g, p) {
-  const line = m => g.appendChild(svgEl("polyline", { points: m.pts.map(q => q.join(",")).join(" "), class: "mk-sk", stroke: SK_COLORS[m.c] || "#111", "stroke-width": m.w }));
+  const line = m => m.cl ? cloudSvg(g, m) : g.appendChild(svgEl("polyline", { points: m.pts.map(q => q.join(",")).join(" "), class: "mk-sk", stroke: SK_COLORS[m.c] || "#111", "stroke-width": m.w }));
   (p.sk || []).forEach(line);
   if (penDrag && penDrag.p === p) line(penDrag);
+  if (clDrag && clDrag.p === p && clDrag.moved) cloudSvg(g, { cl: 1, c: clColor, pts: [clDrag.a, clDrag.b], w: 2 / k, fs: 14 / k, t: "" }, true);
 }
+/* v224 Cloud note (Jonathan 2026-12-01: "I need a text box to add a note on the drawing in a shaded color cloud"):
+   a revision-cloud outline, shaded inside, with the note written in it. Kept with the sketch lines in p.sk as
+   { id, cl: 1, c: color, pts: [corner, corner], w: line width, fs: letter size, t: text }, so it saves, syncs,
+   undoes, erases and prints with them. */
+const CL_COLORS = { y: ["#e8a500", "rgba(255,212,59,.38)", "Yellow"], r: ["#e03131", "rgba(255,107,107,.28)", "Red"], b: ["#1c7ed6", "rgba(77,171,247,.28)", "Blue"], g: ["#2f9e44", "rgba(105,219,124,.30)", "Green"] };
+var clDrag = null, clEdit = null, clColor = "y", clPick = "y";
+try { clColor = localStorage.getItem("aj-cl-color") || "y"; } catch (e) {}
+const clBox = m => { const [a, b] = m.pts; return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) }; };
+const clR = m => Math.max(3, (m.fs || 14) * .7);
+function cloudD(x, y, w, h, r) { // scallops all the way around, bulging out
+  const f = n => Math.round(n * 10) / 10, edge = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / (2 * r))), rr = f(L / n / 2 * 1.05); let o = "";
+    for (let i = 1; i <= n; i++) o += ` A${rr},${rr} 0 0 1 ${f(x0 + (x1 - x0) * i / n)},${f(y0 + (y1 - y0) * i / n)}`;
+    return o; };
+  return `M${f(x)},${f(y)}` + edge(x, y, x + w, y) + edge(x + w, y, x + w, y + h) + edge(x + w, y + h, x, y + h) + edge(x, y + h, x, y) + "Z";
+}
+function clLines(t, maxW, fs) {
+  const per = Math.max(4, Math.floor(maxW / (fs * .56))), out = [];
+  String(t || "").split(/\n/).forEach(par => {
+    let line = "";
+    par.split(/\s+/).filter(Boolean).forEach(wd => {
+      if (!line) line = wd; else if ((line + " " + wd).length <= per) line += " " + wd; else { out.push(line); line = wd; }
+      while (line.length > per) { out.push(line.slice(0, per)); line = line.slice(per); }
+    });
+    out.push(line);
+  });
+  while (out.length > 1 && !out[out.length - 1]) out.pop();
+  return out;
+}
+const clLayout = m => { const b = clBox(m), fs = m.fs || 14, pad = clR(m) * 1.2, lines = clLines(m.t, b.w - pad * 2, fs), lh = fs * 1.22;
+  return { b, fs, lines, lh, y0: b.y + (b.h - lines.length * lh) / 2 + fs * .9 }; };
+function cloudSvg(g, m, draft) {
+  const L = clLayout(m), col = CL_COLORS[m.c] || CL_COLORS.y;
+  const el = svgEl("path", { d: cloudD(L.b.x, L.b.y, L.b.w, L.b.h, clR(m)), class: "mk-cloud" + (draft ? " draft" : ""), fill: col[1], stroke: col[0], "stroke-width": m.w || 2 });
+  if (m.t) el.appendChild(svgEl("title", {}, "Cloud note: " + m.t + (fieldMode ? "" : ". Tap it to change or delete it.")));
+  g.appendChild(el);
+  L.lines.forEach((ln, i) => g.appendChild(svgEl("text", { x: L.b.x + L.b.w / 2, y: L.y0 + i * L.lh, "font-size": L.fs, "stroke-width": L.fs * .22, "text-anchor": "middle", class: "mk-cloud-t" }, ln)));
+}
+function cloudCv(x, m, minW) { // the same cloud on a printed / PDF sheet
+  const L = clLayout(m), col = CL_COLORS[m.c] || CL_COLORS.y, pa = new Path2D(cloudD(L.b.x, L.b.y, L.b.w, L.b.h, clR(m)));
+  x.save(); x.setLineDash([]); x.fillStyle = col[1]; x.fill(pa); x.strokeStyle = col[0]; x.lineWidth = Math.max(m.w || 2, minW || 0); x.stroke(pa);
+  x.font = `600 ${L.fs}px sans-serif`; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.lineJoin = "round";
+  L.lines.forEach((ln, i) => { const cx = L.b.x + L.b.w / 2, cy = L.y0 + i * L.lh; x.lineWidth = L.fs * .22; x.strokeStyle = "#fff"; x.strokeText(ln, cx, cy); x.fillStyle = "#111"; x.fillText(ln, cx, cy); });
+  x.restore();
+}
+const clAt = (p, q) => (p.sk || []).slice().reverse().find(m => { if (!m.cl) return false; const b = clBox(m), pad = clR(m); return q[0] >= b.x - pad && q[0] <= b.x + b.w + pad && q[1] >= b.y - pad && q[1] <= b.y + b.h + pad; });
+function clCols() {
+  const box = $("clCols"); box.replaceChildren();
+  Object.entries(CL_COLORS).forEach(([c, v]) => { const b = document.createElement("button"); b.type = "button"; b.className = "cl-col"; b.textContent = v[2];
+    b.style.background = v[1].replace(/[\d.]+\)$/, ".6)"); b.style.borderColor = clPick === c ? "#111" : v[0]; b.setAttribute("aria-pressed", clPick === c);
+    b.onclick = () => { clPick = c; clCols(); }; box.appendChild(b); });
+}
+function openCloud(p, m, pts) {
+  clEdit = { p, m, pts }; clPick = m ? m.c || "y" : clColor;
+  $("clTitle").textContent = m ? "Change cloud note" : "Cloud note";
+  $("clText").value = m ? m.t || "" : ""; $("clDelete").hidden = !m; clCols();
+  $("cloudModal").hidden = false; setTimeout(() => $("clText").focus(), 50);
+}
+function cloudDone() { $("cloudModal").hidden = true; clEdit = null; drawOverlay(); }
+$("clCancel").onclick = cloudDone;
+$("cloudForm").onsubmit = ev => {
+  ev.preventDefault(); if (!clEdit) return cloudDone();
+  const { p, m, pts } = clEdit, t = $("clText").value.trim();
+  if (!t) { if (!m) return cloudDone(); return toast("Type a note, or tap Delete cloud to take it off."); }
+  clColor = clPick; try { localStorage.setItem("aj-cl-color", clPick); } catch (e) {}
+  remember();
+  let n = m;
+  if (m) { m.t = t; m.c = clPick; }
+  else { n = { id: uid(), cl: 1, c: clPick, pts, w: Math.max(.5, Math.round(25 / k) / 10), fs: Math.max(4, Math.round(140 / k) / 10), t, ...scopeTag() }; (p.sk || (p.sk = [])).push(n); }
+  // grow the cloud so the whole note fits inside
+  const L = clLayout(n), need = L.lines.length * L.lh + clR(n) * 2.6;
+  if (L.b.h < need) { const [a, b] = n.pts, lo = a[1] <= b[1] ? a : b; const top = L.b.y, hi = lo === a ? b : a; lo[1] = Math.round(top); hi[1] = Math.round(top + need); }
+  saveMeta(p); cloudDone(); if (tool === "cloud") setTool(null);
+  toast(m ? "Cloud note changed." : "Cloud note added. Tap it any time to change or delete it.");
+};
+$("clDelete").onclick = () => {
+  if (!clEdit || !clEdit.m) return cloudDone();
+  const { p, m } = clEdit; remember(); p.sk = (p.sk || []).filter(x => x !== m); saveMeta(p); cloudDone(); toast("Cloud note deleted. Undo brings it back.");
+};
+$("overlay").addEventListener("pointerdown", e => {
+  const p = pages[current];
+  if (tool !== "cloud" || !p || pinch || spaceDown || panMode || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const q = imgPoint(e).map(Math.round); clDrag = { p, id: e.pointerId, a: q, b: q, moved: false };
+  try { $("overlay").setPointerCapture(e.pointerId); } catch (_) {}
+});
+$("overlay").addEventListener("pointermove", e => {
+  if (!clDrag || e.pointerId !== clDrag.id || pinch) return;
+  clDrag.b = imgPoint(e).map(Math.round); if (dist(clDrag.a, clDrag.b) * k > 10) clDrag.moved = true; drawOverlay();
+});
+function clEnd(e) {
+  if (!clDrag || e.pointerId !== clDrag.id) return;
+  const d = clDrag; clDrag = null;
+  if (d.p !== pages[current]) return drawOverlay();
+  if (!d.moved) { // a tap: open the cloud under it, or start a cloud of a good size there
+    const hit = clAt(d.p, d.a); if (hit) return openCloud(d.p, hit);
+    const W = 200 / k, H = 90 / k; d.a = [d.a[0] - W / 2, d.a[1] - H / 2]; d.b = [d.a[0] + W, d.a[1] + H];
+  }
+  drawOverlay(); openCloud(d.p, null, [d.a.map(Math.round), d.b.map(Math.round)]);
+}
+$("overlay").addEventListener("pointerup", clEnd);
+$("overlay").addEventListener("pointercancel", e => { if (clDrag && e.pointerId === clDrag.id) { clDrag = null; drawOverlay(); } });
+// with no tool picked, tapping a cloud opens it (office logins; field logins just read it)
+$("sheet").addEventListener("click", e => {
+  if (tool || longPressed || hlMode || cmp || fieldMode || !pages[current]) return;
+  const hit = clAt(pages[current], imgPoint(e));
+  if (hit) { e.stopImmediatePropagation(); openCloud(pages[current], hit); }
+}, true);
 // the sketch line under a click, if any
 function skAt(p, q) {
   let best = null, bd = Infinity;
+  const cl = clAt(p, q); if (cl) return cl;
   (p.sk || []).forEach(m => {
+    if (m.cl) return;
     const tol = 10 / k + m.w / 2;
     for (let i = 0; i < m.pts.length; i++) {
       const a = m.pts[i], b = m.pts[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
@@ -12146,13 +12317,13 @@ function drawPins(g0, p) {
 function drawGhost(g0, p, ns, ptsAttr) {
   if (!(fieldMode || showGhost) || !p.ghost) return;
   p.ghost.runs.forEach(r => {
-    if (!inAlt(r)) return;
+    if (!inAlt(r) || hideIds.has(r.typeId)) return;
     const w = wireOf(r.typeId), line = svgEl("polyline", { points: ptsAttr(r.pts), class: "mk-run mk-ghost", ...(w ? { style: `stroke:${w.color}${inScope(r) ? "" : ";opacity:.25"}` } : inScope(r) ? {} : { style: "opacity:.25" }), ...ns });
     line.appendChild(svgEl("title", {}, `Field: ${r.name}${w ? " · " + wireLabel(w) : ""}${p.ftPerPx ? " · " + fmtLF(r.px * p.ftPerPx) : ""}${r.by ? " · by " + r.by : ""}`));
     g0.appendChild(line);
   });
   p.ghost.devices.forEach(v => {
-    const d = devInfo(v.t); if (!d || !inAlt(v)) return;
+    const d = devInfo(v.t); if (!d || !inAlt(v) || (markHidden(d, v.t) && v.t !== findId)) return;
     g0.appendChild(svgEl("circle", { cx: v.x, cy: v.y, r: 13 / k, class: "mk-ghost-ring", ...ns }));
     const e = shapeEl(d, v.x, v.y, 8 / k, "mk-dev"); e.setAttribute("vector-effect", "non-scaling-stroke"); e.setAttribute("opacity", inScope(v) ? ".5" : ".2");
     e.appendChild(svgEl("title", {}, `Field: ${nameOf(d)}${v.by ? " · by " + v.by : ""}`)); g0.appendChild(e);
