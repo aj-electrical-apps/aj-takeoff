@@ -644,7 +644,15 @@ li.cnt.pc .cnt-main b::after { content: " · Precon"; font-weight: 600; color: #
 
 /* Scale dialog */
 .modal { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: rgb(0 0 0 / .35); padding: 16px; }
-#coModal, #altModal { z-index: 26; } /* v189: opens over the Change orders tab */
+#coModal, #altModal { z-index: 26; }
+/* v223: deleting a change order asks first, and you type its number to be sure */
+#coDelModal { z-index: 28; }
+#coDelModal .modal-card { width: min(460px, 100%); }
+#coDelModal .co-del-what { background: #fff0f0; border: 1px solid #f3b5b5; color: #7a1010; border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }
+#coDelModal label { display: block; font-weight: 600; margin-bottom: 6px; }
+#coDelNum { width: 110px; height: 44px; font-size: 20px; padding: 0 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--font-mono); }
+#coDelGo { background: #c62828; color: #fff; border-color: #c62828; }
+#coDelGo:disabled { opacity: .4; } /* v189: opens over the Change orders tab */
 .modal-card { width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; }
 .modal-card h2 { margin: 0; font-size: 20px; text-wrap: balance; cursor: move; user-select: none; }
 .modal-card.dragging { user-select: none; box-shadow: 0 10px 30px rgb(0 0 0 / .3); }
@@ -1124,7 +1132,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v222<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v223<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -1674,6 +1682,16 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="trk-wrap"><table class="co-tbl" id="coTbl"></table></div>
     <p class="empty" id="coEmpty">No change orders on this job yet.</p>
     <div class="actions"><button class="btn" type="button" id="coClose">Close</button><label class="co-num" for="coNum">CO # <select id="coNum" aria-label="Number for the next change order"></select></label><button class="btn" type="button" id="coNewDed">− New deduct (credit)</button><button class="btn primary" type="button" id="coNew">+ New change order</button></div>
+  </div>
+</div>
+
+<div class="modal" id="coDelModal" hidden role="dialog" aria-modal="true" aria-labelledby="coDelTitle">
+  <div class="modal-card">
+    <h2 id="coDelTitle">Delete this change order?</h2>
+    <div class="co-del-what" id="coDelWhat"></div>
+    <label for="coDelNum" id="coDelLbl">To delete it, type its number:</label>
+    <input type="number" id="coDelNum" inputmode="numeric" autocomplete="off">
+    <div class="actions"><button class="btn" type="button" id="coDelGo" disabled>Delete</button><button class="btn primary" type="button" id="coDelKeep">Keep it</button></div>
   </div>
 </div>
 
@@ -6138,18 +6156,39 @@ $("coTbl").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-id]"); if (!tr) return;
   const c = coList().find(x => x.id === tr.dataset.id); if (!c) return;
   if (e.target.closest("[data-work]")) { $("coModal").hidden = true; coSet(c.id); return toast(`Now counting ${coLabel(c)}. Anything you place or draw goes on it.`); }
-  if (e.target.closest("[data-del]")) {
-    const n = coMarks(c.id);
-    if (!confirm(`Delete ${coLabel(c)}${n ? ` and its ${n} mark${n === 1 ? "" : "s"} on the sheets` : ""}? This can't be undone.`)) return;
+  if (e.target.closest("[data-del]")) return coAskDel(c);
+});
+// v223 (Jonathan 2026-12-01: "it's too easy to delete a change order we need to make sure it ask that we want it deleted"):
+// the ✕ opens a warning that says what goes with it, and Delete only works after typing the change order's number
+let coDelC = null;
+function coAskDel(c) {
+  coDelC = c;
+  const n = coMarks(c.id), t = coTotal(c.id);
+  $("coDelTitle").textContent = `Delete change order #${c.n}?`;
+  $("coDelWhat").innerHTML = `<b>${esc(coLabel(c))}</b>${c.desc ? `<br>${esc(c.desc)}` : ""}<br>${n ? `Its ${n} mark${n === 1 ? "" : "s"} on the sheets` : "Its count"}, material list, bid and proposal${t ? ` (${fmt$(t)})` : ""} go too, for everyone on this job. This can't be undone.`;
+  $("coDelLbl").textContent = `To delete it, type ${c.n}:`;
+  $("coDelNum").value = ""; $("coDelGo").disabled = true; $("coDelGo").textContent = `Delete CO #${c.n}`;
+  $("coDelModal").hidden = false; setTimeout(() => $("coDelNum").focus(), 50);
+}
+const coDelClose = () => { $("coDelModal").hidden = true; coDelC = null; };
+$("coDelNum").oninput = () => { $("coDelGo").disabled = !coDelC || $("coDelNum").value.trim() !== String(coDelC.n); };
+$("coDelNum").addEventListener("keydown", e => { if (e.key === "Enter" && !$("coDelGo").disabled) $("coDelGo").click(); });
+$("coDelKeep").onclick = () => { coDelClose(); toast("Kept it. Nothing was deleted."); };
+$("coDelModal").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); coDelClose(); } });
+$("coDelGo").onclick = () => {
+  const c = coDelC; if (!c || $("coDelNum").value.trim() !== String(c.n)) return;
+  coDelClose();
+  if (!coList().includes(c)) return;
+  {
     pages.forEach(pg => { const d = pg.devices.length + pg.runs.length; pg.devices = pg.devices.filter(v => v.co !== c.id); pg.runs = pg.runs.filter(r => r.co !== c.id); if (d !== pg.devices.length + pg.runs.length && !fieldMode) saveMeta(pg); });
     let gq = 0; pages.forEach(pg => { if (!pg.ghost) return; [pg.ghost.devices, pg.ghost.runs].forEach(L => L.forEach(x => { if (x.co === c.id) { fieldLayer.gone = [...(fieldLayer.gone || []), x.id]; gq++; } })); pg.ghost.devices = pg.ghost.devices.filter(v => v.co !== c.id); pg.ghost.runs = pg.ghost.runs.filter(r => r.co !== c.id); });
     if (gq) fieldTouch();
     coGone(job, c.id);
     job.cos = coList().filter(x => x !== c); touchJob();
     if (coScope === c.id) coSet(null); else drawOverlay();
-    renderCo();
+    renderCo(); toast(`Deleted change order #${c.n}.`);
   }
-});
+};
 $("coBtn").onclick = () => { if (!job) return toast("Open a job first."); coNumPick = false; renderCo(); $("coModal").hidden = false; };
 $("coClose").onclick = () => { $("coModal").hidden = true; if (!$("takeoffModal").hidden && tsView === "cos") renderTakeoff(); };
 $("coModal").addEventListener("keydown", e => { if (e.key === "Escape") $("coModal").hidden = true; });
