@@ -1221,7 +1221,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v233<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v234<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -5966,16 +5966,17 @@ function cmJob(P = cmPrices()) {
   out.wire = Math.round(out.wire * 100) / 100; out.conduit = Math.round(out.conduit * 100) / 100;
   return out;
 }
-const cmLine = q => q.k === "wire" || q.k === "conduit" || q.k === "misc";
-const cmAuto = (p, q) => dboOn() && (q.k === "misc" ? mpHas() : (q.k === "wire" || q.k === "conduit") && cmHas()) && (q.cm === true || (q.cm == null && !+q.base));
+const MP_LINES = ["gear", "light", "misc"];
+const cmLine = q => q.k === "wire" || q.k === "conduit" || MP_LINES.includes(q.k);
+const cmAuto = (p, q) => dboOn() && (MP_LINES.includes(q.k) ? mpHas(q.k) : (q.k === "wire" || q.k === "conduit") && cmHas()) && (q.cm === true || (q.cm == null && !+q.base));
 // design build: Wire and Conduit quote lines follow the commodity sheet, Misc material your typed prices (v233), until a number is typed over them
 function cmSync(p) {
   if (!p.quotes || !dboOn()) return;
   const qs = p.quotes.filter(q => cmAuto(p, q)); if (!qs.length) return;
-  const j = qs.some(q => q.k !== "misc") ? cmJob() : {}, src = cmSrc();
-  if (qs.some(q => q.k === "misc")) j.misc = mpJob().tot;
+  const j = qs.some(q => !MP_LINES.includes(q.k)) ? cmJob() : {}, src = cmSrc();
+  if (qs.some(q => MP_LINES.includes(q.k))) Object.assign(j, mpJob().tot);
   let ch = false;
-  qs.forEach(q => { const v = j[q.k]; if (q.cm !== true || +q.base !== v) { q.cm = true; q.base = v; ch = true; } if (q.k !== "misc" && src && !q.vendor) { q.vendor = src; ch = true; } });
+  qs.forEach(q => { const v = j[q.k]; if (q.cm !== true || +q.base !== v) { q.cm = true; q.base = v; ch = true; } if (!MP_LINES.includes(q.k) && src && !q.vendor) { q.vendor = src; ch = true; } });
   if (ch && job) saveJob(job);
 }
 /* v233 (Jonathan 2026-12-02: "i need the material that needs pricing still have a place i can put in pricing for each thing"):
@@ -5989,17 +5990,29 @@ function mpPrices() {
   if (!mpCache) { try { mpCache = JSON.parse(localStorage.getItem(MP_KEY) || "{}") || {}; } catch (e) { mpCache = {}; } }
   return mpCache;
 }
-const mpHas = () => Object.keys(mpPrices()).length > 0;
+/* v234 (Jonathan 2026-12-02: "I just need the big stuff for now like panels and transformers and other stuff"): the big items
+   (each panel, transformer, disconnect, service and meter base, and each light fixture type) come first, priced each, key "big:" +
+   name (+ description). They fill the proposal's Gear and Lighting lines on a design build job. The small parts sit folded away
+   underneath and are never counted as still needing a price. */
+const mpBig = k => k.startsWith("big:");
+const mpHas = line => Object.keys(mpPrices()).some(k => line === "misc" ? !mpBig(k) : mpBig(k));
+let mpSmallOpen = false;
 function saveMp(o) { mpCache = o; try { localStorage.setItem(MP_KEY, JSON.stringify(o)); } catch (e) {} settingsTouch(MP_KEY); }
 function mpJob(P = mpPrices()) {
   const s = supplierRows(), rows = [];
-  s.parts.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "Parts" }));
-  s.need.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "As needed (type a quantity on the Supplier sheet to price it)" }));
-  s.fittings.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "Conduit fittings" }));
-  cmJob().miss.forEach(r => rows.push({ key: "ft:" + r.name, name: r.name, qty: r.lf, u: "ft", g: "Wire and conduit not on the commodity sheet" }));
-  let tot = 0, need = 0;
-  rows.forEach(r => { const pr = P[r.key]; r.price = pr; r.usd = pr != null && r.qty ? r.qty * pr : 0; tot += r.usd; if (pr == null && r.qty) need++; });
-  return { rows, tot: Math.round(tot * 100) / 100, need };
+  s.counts.filter(c => !c.dbo && !c.brk && c.qty && !c.misc).forEach(c => {
+    const f = famOf(c.group), b = f === "gear" ? "gear" : f === "lights" ? "light" : null; if (!b) return;
+    rows.push({ key: "big:" + c.name + (c.what ? " · " + c.what : ""), name: c.name, sub: c.what || "", qty: c.qty, u: "each", b, big: true, g: b === "gear" ? "Panels & gear" : "Light fixtures" });
+  });
+  rows.sort((x, y) => (x.b === "gear" ? 0 : 1) - (y.b === "gear" ? 0 : 1));
+  s.parts.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", b: "misc", g: "Parts" }));
+  s.need.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", b: "misc", g: "As needed (type a quantity on the Supplier sheet to price it)" }));
+  s.fittings.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", b: "misc", g: "Conduit fittings" }));
+  cmJob().miss.forEach(r => rows.push({ key: "ft:" + r.name, name: r.name, qty: r.lf, u: "ft", b: "misc", g: "Wire and conduit not on the commodity sheet" }));
+  const tot = { gear: 0, light: 0, misc: 0 }, need = { gear: 0, light: 0 };
+  rows.forEach(r => { const pr = P[r.key]; r.price = pr; r.usd = pr != null && r.qty ? r.qty * pr : 0; tot[r.b] += r.usd; if (r.big && pr == null) need[r.b]++; });
+  Object.keys(tot).forEach(k => { tot[k] = Math.round(tot[k] * 100) / 100; });
+  return { rows, tot, need, needBig: need.gear + need.light };
 }
 const cmSrc = () => { const m = cmPrices()._ || {}; return m.src || ""; };
 const cmWhen = () => { const m = cmPrices()._ || {}; return [m.src, m.date ? `pricing from ${m.date}` : "", m.at ? `loaded ${new Date(m.at).toLocaleDateString()}` : ""].filter(Boolean).join(", "); };
@@ -6027,31 +6040,38 @@ function renderCm() {
     if (cmNew.skip.length) h += `<tr class="pr-head cm-new"><td colspan="4">On the sheet but not used by the app · ${cmNew.skip.length}</td></tr><tr class="cm-new"><td colspan="4"><small>${cmNew.skip.map(s => esc(`${s.sec ? s.sec + " " : ""}${s.label}`)).join(" · ")}</small></td></tr>`;
   }
   if (!has && !cmNew) h += `<tr><td colspan="4"><p class="hint">No commodity prices yet. ${mayEdit ? "Drop this week's commodity sheet in the box above." : "Ask an admin or estimator to load this week's commodity sheet."}</p></td></tr>`;
+  let mpSmall = "";
+  if (job && !cmNew) {
+    const m = mpJob(), mayP = !fieldMode && (can("lists") || isAdmin);
+    const box = r => mayP ? `$<input type="number" class="bid-q mp-in${r.big && r.price == null ? " mp-need" : ""}" min="0" step="0.01" inputmode="decimal" data-mp="${esc(r.key)}" value="${r.price != null ? r.price : ""}" placeholder="0.00" aria-label="Price for ${esc(r.name)}">` : r.price != null ? fmt$(r.price) : "–";
+    const row = r => `<tr class="${r.qty ? "" : "cm-miss"}"><td>${esc(r.name)}${r.sub ? `<br><small>${esc(r.sub)}</small>` : ""}</td><td class="n">${r.u === "ft" ? fmtLF(r.qty) : r.qty.toLocaleString()}</td><td class="n mp-p">${box(r)} <small>${r.u}</small></td><td class="n">${r.usd ? fmt$(r.usd) : "–"}</td></tr>`;
+    const big = m.rows.filter(r => r.big), small = m.rows.filter(r => !r.big);
+    const needTxt = n => n ? `<b class="cm-up">${n} still need${n === 1 ? "s" : ""} a price.</b>` : big.length ? "Everything here has a price." : "";
+    h += `<tr class="sec" id="mpSec"><td colspan="4">Big items: panels, gear and light fixtures</td></tr>
+    <tr class="no-print"><td colspan="4"><small>Type what each one costs you. Prices are saved for every job. <span id="mpNeed">${needTxt(m.needBig)}</span></small></td></tr>
+    <tr class="pr-head"><td>Item</td><td class="n">Qty</td><td class="n">Price</td><td class="n">Cost</td></tr>`;
+    let g = null;
+    big.forEach(r => { if (r.g !== g) { g = r.g; h += `<tr class="pr-head"><td colspan="4">${esc(g)}</td></tr>`; } h += row(r); });
+    if (!big.length) h += `<tr><td colspan="4"><small>No panels, gear or light fixtures counted${coCur() ? " on this change order" : ""} yet.</small></td></tr>`;
+    h += `<tr class="bid-tot"><td>Panels &amp; gear</td><td></td><td></td><td class="n"><b id="mpTot-gear">${fmt$(m.tot.gear)}</b></td></tr><tr class="bid-tot"><td>Light fixtures</td><td></td><td></td><td class="n"><b id="mpTot-light">${fmt$(m.tot.light)}</b></td></tr>
+    <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so these fill the <b>Gear</b> and <b>Lighting</b> lines on the Proposal tab." : "Turn on <b>Design build options</b> above and these fill the <b>Gear</b> and <b>Lighting</b> lines on the Proposal tab."}</small></td></tr>`;
+    // the small stuff, folded away until asked for
+    mpSmall = `<tr class="sec"><td colspan="4">Small parts (fittings, boxes, plates…) <button class="btn sm no-print" type="button" id="mpSmallBtn" style="float:right">${mpSmallOpen ? "Hide small parts" : `Show small parts (${small.length})`}</button></td></tr>
+    <tr class="no-print"><td colspan="4"><small>Optional. Price these only if you want to. ${dboOn() ? "They fill the <b>Misc material</b> line." : ""}</small></td></tr>`;
+    if (mpSmallOpen) { g = null; small.forEach(r => { if (r.g !== g) { g = r.g; mpSmall += `<tr class="pr-head"><td colspan="4">${esc(g)}</td></tr>`; } mpSmall += row(r); }); }
+    mpSmall += `<tr class="bid-tot"><td>Small parts</td><td></td><td></td><td class="n"><b id="mpTot-misc">${fmt$(m.tot.misc)}</b></td></tr>`;
+  }
   if (has && job && !cmNew) {
     const j = cmJob();
     h += `<tr class="sec"><td colspan="4">This job's wire and conduit at these prices</td></tr>
     <tr class="pr-head"><td>Material</td><td class="n">Feet</td><td class="n">Per foot</td><td class="n">Cost</td></tr>`;
     j.rows.forEach(r => { h += `<tr><td>${esc(r.name)}</td><td class="n">${fmtLF(r.lf)}</td><td class="n">${fmtPf(r.f)}</td><td class="n">${fmt$(r.usd)}</td></tr>`; });
-    j.miss.forEach(r => { h += `<tr class="cm-miss"><td>${esc(r.name)} <small>(not on the commodity sheet, price it with a supplier quote)</small></td><td class="n">${fmtLF(r.lf)}</td><td class="n">–</td><td class="n">–</td></tr>`; });
+    j.miss.forEach(r => { h += `<tr class="cm-miss"><td>${esc(r.name)} <small>(not on the commodity sheet: price it under Small parts)</small></td><td class="n">${fmtLF(r.lf)}</td><td class="n">–</td><td class="n">–</td></tr>`; });
     if (!j.rows.length && !j.miss.length) h += `<tr><td colspan="4"><small>No wire or conduit drawn${coCur() ? " on this change order" : ""} yet.</small></td></tr>`;
     h += `<tr class="bid-tot"><td>Wire and cable</td><td></td><td></td><td class="n"><b>${fmt$(j.wire)}</b></td></tr><tr class="bid-tot"><td>Conduit</td><td></td><td></td><td class="n"><b>${fmt$(j.conduit)}</b></td></tr>
-    <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab (fittings, boxes and fixtures still come from supplier quotes)." : "Turn on <b>Design build options</b> above and these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab."}</small></td></tr>`;
+    <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab." : "Turn on <b>Design build options</b> above and these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab."}</small></td></tr>`;
   }
-  if (job && !cmNew) {
-    const m = mpJob(), mayP = !fieldMode && (can("lists") || isAdmin);
-    h += `<tr class="sec" id="mpSec"><td colspan="4">Everything else on this job's supplier list: your prices</td></tr>
-    <tr class="no-print"><td colspan="4"><small>Type what each one costs you. Prices are saved for every job, so you only type a part once. <span id="mpNeed">${m.need ? `<b class="cm-up">${m.need} still need${m.need === 1 ? "s" : ""} a price.</b>` : m.rows.length ? "Everything here has a price." : ""}</span></small></td></tr>
-    <tr class="pr-head"><td>Material</td><td class="n">Qty</td><td class="n">Price</td><td class="n">Cost</td></tr>`;
-    let g = null;
-    m.rows.forEach(r => {
-      if (r.g !== g) { g = r.g; h += `<tr class="pr-head"><td colspan="4">${esc(g)}</td></tr>`; }
-      const box = mayP ? `$<input type="number" class="bid-q mp-in${r.price == null && r.qty ? " mp-need" : ""}" min="0" step="0.01" inputmode="decimal" data-mp="${esc(r.key)}" value="${r.price != null ? r.price : ""}" placeholder="0.00" aria-label="Price for ${esc(r.name)}">` : r.price != null ? fmt$(r.price) : "–";
-      h += `<tr class="${r.qty ? "" : "cm-miss"}"><td>${esc(r.name)}</td><td class="n">${r.u === "ft" ? fmtLF(r.qty) : r.qty.toLocaleString()}</td><td class="n mp-p">${box} <small>${r.u}</small></td><td class="n">${r.usd ? fmt$(r.usd) : "–"}</td></tr>`;
-    });
-    if (!m.rows.length) h += `<tr><td colspan="4"><small>Nothing on this ${coCur() ? "change order's" : "job's"} supplier list yet.</small></td></tr>`;
-    h += `<tr class="bid-tot"><td>Other material</td><td></td><td></td><td class="n"><b id="mpTot">${fmt$(m.tot)}</b></td></tr>
-    <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so this fills the <b>Misc material</b> line on the Proposal tab." : "Turn on <b>Design build options</b> above and this fills the <b>Misc material</b> line on the Proposal tab."}</small></td></tr>`;
-  }
+  if (mpSmall) h += mpSmall;
   if (has && !cmNew) {
     h += `<tr class="sec"><td colspan="4">Prices now (${esc(cmWhen())})</td></tr>`;
     Object.keys(CM_KINDS).forEach(kind => {
@@ -6071,13 +6091,14 @@ function renderCm() {
     const P = { ...mpPrices() }, v = inp.value.trim();
     if (v === "") delete P[inp.dataset.mp]; else P[inp.dataset.mp] = Math.max(0, Math.round((+v || 0) * 100) / 100);
     saveMp(P);
-    // no repaint (the iPad keyboard would close): just this row's cost, the total and the count still to price
+    // no repaint (the iPad keyboard would close): just this row's cost, the totals and the count still to price
     const m = mpJob(), r = m.rows.find(x => x.key === inp.dataset.mp);
-    inp.classList.toggle("mp-need", !!(r && r.price == null && r.qty));
+    inp.classList.toggle("mp-need", !!(r && r.big && r.price == null));
     if (r) inp.closest("tr").lastElementChild.textContent = r.usd ? fmt$(r.usd) : "–";
-    $("mpTot").textContent = fmt$(m.tot);
-    const nd = $("mpNeed"); if (nd) nd.innerHTML = m.need ? `<b class="cm-up">${m.need} still need${m.need === 1 ? "s" : ""} a price.</b>` : "Everything here has a price.";
+    Object.keys(m.tot).forEach(k => { const e = $("mpTot-" + k); if (e) e.textContent = fmt$(m.tot[k]); });
+    const nd = $("mpNeed"); if (nd) nd.innerHTML = m.needBig ? `<b class="cm-up">${m.needBig} still need${m.needBig === 1 ? "s" : ""} a price.</b>` : "Everything here has a price.";
   });
+  if ($("mpSmallBtn")) $("mpSmallBtn").onclick = () => { mpSmallOpen = !mpSmallOpen; renderTakeoff(); };
   if (cmNew) {
     $("cmCancel").onclick = () => { cmNew = null; renderTakeoff(); };
     $("cmSave").onclick = () => {
@@ -6092,11 +6113,12 @@ const cmLabel = k => { const [kind, a, b] = k.split("|"); return cmPipe(kind) ? 
 let cmJ = null;
 function cmQRow(p, q, i) {
   if (!cmLine(q) || !dboOn()) return "";
-  if (q.k === "misc") {
-    if (!mpHas()) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: type a price for each part on the Material prices tab and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
-    const mj = mpJob();
-    if (cmAuto(p, q)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>↑ From your prices on the Material prices tab${mj.need ? ` (<b>${mj.need} item${mj.need === 1 ? "" : "s"} still need${mj.need === 1 ? "s" : ""} a price</b>)` : ""}. Type your own number to use it instead. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
-    return `<tr class="no-print cm-qrow"><td colspan="3"><small>Your prices add up to <b>${fmt$(mj.tot)}</b>. </small><button class="btn sm" type="button" data-cmuse="${i}">Use my prices</button></td></tr>`;
+  if (MP_LINES.includes(q.k)) {
+    const what = { gear: "each panel and piece of gear", light: "each light fixture type", misc: "small parts" }[q.k];
+    if (!mpHas(q.k)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: type a price for ${what} on the Material prices tab and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
+    const mj = mpJob(), n = mj.need[q.k] || 0;
+    if (cmAuto(p, q)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>↑ From your prices on the Material prices tab${n ? ` (<b>${n} still need${n === 1 ? "s" : ""} a price</b>)` : ""}. Type your own number to use it instead. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
+    return `<tr class="no-print cm-qrow"><td colspan="3"><small>Your prices add up to <b>${fmt$(mj.tot[q.k])}</b>. </small><button class="btn sm" type="button" data-cmuse="${i}">Use my prices</button></td></tr>`;
   }
   if (!cmHas()) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: load your supplier's commodity sheet and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
   if (cmAuto(p, q)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>↑ From the commodity sheet (${esc(cmWhen())}). It updates when a new sheet is loaded. Type your own number to use it instead.</small></td></tr>`;
@@ -13604,12 +13626,13 @@ const HELP = [
     { p: "Tap the dashed box and pick the commodity sheet PDF your supplier emailed (it's in Files or your email).", d: "Drag the commodity sheet PDF from your email or desktop onto the dashed box. Or click the box and pick it." },
     "Look over the prices it read (red = went up, green = went down), then tap **Save these prices**.",
     "On a design build job (**Design build options** on), the **Wire** and **Conduit** lines on the **Proposal** tab fill in by themselves. Type your own number there to override it, or clear it to go back."] },
-  { s: "Bid & proposal", t: "Type prices for parts, fittings and boxes (design build)", k: "material price parts fittings boxes plates devices misc material design build price each", ok: () => helpOffice() && can("cost"), steps: [
+  { s: "Bid & proposal", t: "Price panels, transformers and light fixtures (design build)", k: "material price panel transformer gear disconnect fixture light big items parts fittings boxes design build price each", ok: () => helpOffice() && can("cost"), steps: [
     "{top:Bid & proposal}",
-    "Tap the **Material prices** tab and scroll down to **Everything else on this job's supplier list**.",
-    "Tap the box beside each item and type what one costs you. Red boxes still need a price.",
-    "Prices are saved for every job, so next time that part already has its price.",
-    "On a design build job, the total fills the **Misc material** line on the **Proposal** tab. Type your own number there to override it."] },
+    "Tap the **Material prices** tab. **Big items** (panels, transformers, disconnects, light fixtures) are near the top.",
+    "Tap the box beside each one and type what one costs you. Red boxes still need a price.",
+    "Prices are saved for every job, so next time the same item already has its price.",
+    "On a design build job they fill the **Gear** and **Lighting** lines on the **Proposal** tab. Type your own number there to override it.",
+    "Want to price small parts too? Tap **Show small parts** further down. That's optional."] },
   { s: "Bid & proposal", t: "Make another proposal in the same job", k: "alternate proposal second option fresh count", ok: helpOffice, steps: [
     "{top:Proposals}",
     "Tap **+ New proposal**. It starts with a fresh count on the same sheets.",
