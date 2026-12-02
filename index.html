@@ -1794,7 +1794,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <p class="sty-was" id="styWas"></p>
     <div id="styBody"></div>
     <h3>Or type the exact part name</h3>
-    <input type="text" id="styOwn" autocomplete="off" placeholder="Example: 1-gang decorator plate, stainless steel">
+    <input type="text" id="styOwn" autocomplete="off" placeholder="Type it the way your supplier calls it">
     <div class="sty-out" id="styOut"></div>
     <label class="sty-all" id="styAllRow"><input type="checkbox" id="styAll"> <span id="styAllTxt"></span></label>
     <div class="actions"><button class="btn" type="button" id="styReset">Back to normal</button><button class="btn" type="button" id="styCancel">Cancel</button><button class="btn primary" type="button" id="stySave">Save</button></div>
@@ -5297,53 +5297,88 @@ const PRICE_BY_DESC = ["rmt|Floor box", "rmt|Poke-through", "rmt|Ceiling box"];
    a plate, mud ring or cover on the supplier sheet gets a 🎨 Style button. The pick is kept in the same supOver, under "s:" + its key
    ({k: kind, f: finish, r: raise, n: a typed name}), so each proposal and change order has its own. The line keeps its key (typed
    quantities and Not needed stay put); only the name that goes out changes, on the screen, Copy, Email, Print and the Order page. */
-const STY = {
-  plate: { title: "plate", kinds: [["dec", "Decorator", "decorator"], ["tog", "Toggle", "toggle switch"], ["dup", "Duplex", "duplex receptacle"], ["sgl", "Single receptacle", "single receptacle"], ["blk", "Blank", "blank"], ["lv", "Low-voltage / data", "low-voltage"]],
-    finishes: ["White", "Ivory", "Light almond", "Gray", "Black", "Brown", "Stainless steel", "Industrial (galvanized steel)", "Nylon (unbreakable)", "Weatherproof in-use cover"] },
-  ring: { title: "mud ring", raises: ["1/4\"", "1/2\"", "5/8\"", "3/4\"", "1\"", "1-1/4\""],
-    kinds: [["mud", "Mud ring (drywall)"], ["ind-dec", "Industrial cover, decorator"], ["ind-tog", "Industrial cover, toggle"], ["ind-dup", "Industrial cover, duplex"], ["ind-blk", "Industrial cover, blank"]] },
-  cover: { title: "blank cover", kinds: [["flat", "Flat blank (steel)", "blank cover"], ["raised", "Raised blank", "raised blank cover"], ["ind", "Industrial (galvanized)", "industrial blank cover (galvanized)"], ["ss", "Stainless steel", "stainless steel blank cover"], ["wht", "White plastic", "white plastic blank cover"], ["wp", "Weatherproof", "weatherproof blank cover"]] },
-};
-function styFam(n) {
-  if (/mud ring|plaster ring|low-voltage ring/i.test(n)) return "ring";
-  if (/blank cover$/i.test(n)) return "cover";
-  if (/plate$/i.test(n) && !/mounting|splice|floor-box|poke-through|data plate/i.test(n)) return "plate";
-  if (/plate|ring|cover/i.test(n)) return "other";
-  return null;
-}
+const STY_TRADE = ["1/2\"", "3/4\"", "1\"", "1-1/4\"", "1-1/2\"", "2\"", "2-1/2\"", "3\"", "4\""];
+const styOpts = list => list.map(x => Array.isArray(x) ? x : [x, x]);
 const styGang = n => { const m = n.match(/^(\d)-gang|^(two|three|four)-gang/i); return m ? (m[1] || { two: 2, three: 3, four: 4 }[m[2].toLowerCase()]) : (/single-gang/i.test(n) ? 1 : /two-gang/i.test(n) ? 2 : 0); };
-const styBox = n => /4-11\/16/.test(n) ? "4-11/16" : "4x4";
-function styKindOf(fam, n) {
-  if (fam === "plate") return /decorator/i.test(n) ? "dec" : /toggle/i.test(n) ? "tog" : /duplex/i.test(n) ? "dup" : /blank/i.test(n) ? "blk" : /low-voltage/i.test(n) ? "lv" : "";
-  if (fam === "ring") return "mud";
-  if (fam === "cover") return /raised/i.test(n) ? "raised" : "flat";
-  return "";
-}
+const styBoxOf = n => /4-11\/16/.test(n) ? "4-11/16\"" : /4x4/.test(n) ? "4x4" : /4" round/.test(n) ? "4\" round" : "";
+const styRaiseOf = n => (n.match(/(\d[\d\/-]*)" raised/) || [])[1];
+// plain parts: a Type (replaces the name), then sizes added after it, like "Wire nuts, yellow (#18-#12)"
+const styPlain = (title, all, groups, test) => ({ title, all, test, groups, plain: true });
+const STY = {
+  plate: { title: "Plate size, style and color", all: "Use this color on every plate on this list", spread: ["f"],
+    test: n => /plate$/i.test(n) && !/mounting|splice|floor-box|poke-through|data plate/i.test(n),
+    groups: [{ key: "g", title: "Size", opts: [["1", "1-gang"], ["2", "2-gang"], ["3", "3-gang"], ["4", "4-gang"]] },
+      { key: "k", title: "Style", opts: [["dec", "Decorator"], ["tog", "Toggle"], ["dup", "Duplex"], ["sgl", "Single receptacle"], ["blk", "Blank"], ["lv", "Low-voltage / data"]] },
+      { key: "f", title: "Color / finish", opts: styOpts([["", "Not picked"], "White", "Ivory", "Light almond", "Gray", "Black", "Brown", "Stainless steel", "Industrial (galvanized steel)", "Nylon (unbreakable)", "Weatherproof in-use cover"]) }],
+    start: n => ({ g: String(styGang(n) || ""), k: /decorator/i.test(n) ? "dec" : /toggle/i.test(n) ? "tog" : /duplex/i.test(n) ? "dup" : /single receptacle/i.test(n) ? "sgl" : /blank/i.test(n) ? "blk" : /low-voltage/i.test(n) ? "lv" : "" }),
+    build(n, st, s0) {
+      const noun = { dec: "decorator", tog: "toggle switch", dup: "duplex receptacle", sgl: "single receptacle", blk: "blank", lv: "low-voltage" };
+      let nm = n;
+      if ((st.k && st.k !== s0.k) || (st.g && st.g !== s0.g)) {
+        const g = st.g || s0.g, k = st.k || s0.k;
+        nm = k ? `${g ? g + "-gang " : ""}${noun[k]} plate` : `${g}-gang ${n.replace(/^(\d|two|three|four|single)-gang /i, "").replace(/^./, c => c.toLowerCase())}`;
+      }
+      return st.f ? `${nm}, ${st.f.toLowerCase()}` : nm;
+    } },
+  ring: { title: "Mud ring", all: "Use this on every mud ring on this list", spread: ["k", "r", "b"],
+    test: n => /mud ring|plaster ring|low-voltage ring/i.test(n),
+    groups: [{ key: "g", title: "Size", opts: [["1", "1-gang"], ["2", "2-gang"]] },
+      { key: "b", title: "Box it goes on", opts: styOpts(["4x4", "4-11/16\""]) },
+      { key: "r", title: "How far it sticks out (raised)", opts: styOpts(["1/4\"", "1/2\"", "5/8\"", "3/4\"", "1\"", "1-1/4\""]) },
+      { key: "k", title: "Type", opts: [["mud", "Mud ring (drywall)"], ["ind-dec", "Industrial cover, decorator"], ["ind-tog", "Industrial cover, toggle"], ["ind-dup", "Industrial cover, duplex"], ["ind-blk", "Industrial cover, blank"]] }],
+    start: n => ({ k: "mud", g: String(styGang(n) || (/low-voltage ring/i.test(n) ? 1 : "")), b: /mud ring/i.test(n) ? styBoxOf(n) : "", r: styRaiseOf(n) ? styRaiseOf(n) + "\"" : "" }),
+    build(n, st, s0) {
+      const g = st.g || s0.g || 1, b = st.b || s0.b || "4x4", r = st.r || s0.r;
+      if (st.k && st.k.startsWith("ind-")) return `${b} industrial raised cover, ${g}-gang ${{ dec: "decorator", tog: "toggle", dup: "duplex", blk: "blank" }[st.k.slice(4)]}${st.r && st.r !== s0.r ? `, ${st.r} raised` : ""}`;
+      if (/mud ring/i.test(n) || st.g !== s0.g || st.b !== s0.b) return `${g}-gang mud ring (${b}${r ? `, ${r} raised` : ""})`;
+      if (!st.r || st.r === s0.r) return n;
+      return /\d[\d\/-]*" raised/.test(n) ? n.replace(/\d[\d\/-]*" raised/, `${st.r} raised`) : `${n} (${st.r} raised)`;
+    } },
+  cover: { title: "Blank cover", all: "Use this on every blank cover on this list", spread: ["k", "b"],
+    test: n => /blank cover$/i.test(n),
+    groups: [{ key: "b", title: "Box size", opts: styOpts(["4x4", "4-11/16\"", "4\" round", "4\" octagon"]) },
+      { key: "k", title: "Type", opts: [["flat", "Flat blank (steel)"], ["raised", "Raised blank"], ["ind", "Industrial (galvanized)"], ["ss", "Stainless steel"], ["wht", "White plastic"], ["wp", "Weatherproof"]] }],
+    start: n => ({ b: styBoxOf(n), k: /raised/i.test(n) ? "raised" : "flat" }),
+    build(n, st, s0) {
+      if ((!st.k || st.k === s0.k) && (!st.b || st.b === s0.b)) return n;
+      const noun = { flat: "blank cover", raised: "raised blank cover", ind: "industrial blank cover (galvanized)", ss: "stainless steel blank cover", wht: "white plastic blank cover", wp: "weatherproof blank cover" }[st.k || s0.k];
+      const b = st.b || s0.b, nm = (b ? b + " " : "") + noun;
+      return nm.charAt(0).toUpperCase() + nm.slice(1);
+    } },
+  wirecon: styPlain("Wire connectors", "Use this on every wire connector line", [
+    { key: "t", title: "Type", opts: styOpts(["Wire nuts", "Lever connectors (Wago)", "Push-in connectors", "Crimp sleeves", "Split bolts", "Insulated multi-tap (Polaris)"]) },
+    { key: "z", title: "Size / color", opts: styOpts(["Gray (#22-#16)", "Blue (#22-#14)", "Orange (#22-#14)", "Yellow (#18-#12)", "Red (#18-#10)", "Tan (#14-#8)", "2-port", "3-port", "5-port", "#6", "#4", "#2", "1/0", "2/0", "4/0"]) }],
+    n => /wire connectors?$/i.test(n)),
+  screws: styPlain("Screws and anchors", "Use this on every screw line", [
+    { key: "t", title: "Type", opts: styOpts(["Wood screws", "Drywall screws", "TEK (self-drilling) screws", "Sheet metal screws", "Machine screws", "Tapcon concrete screws", "Plastic anchors", "Toggle bolts", "Wedge anchors", "Lag bolts"]) },
+    { key: "z", title: "Size", opts: styOpts(["#6", "#8", "#10", "#12", "#14", "1/4\"", "5/16\"", "3/8\""]) },
+    { key: "l", title: "Length", opts: styOpts(["1/2\"", "3/4\"", "1\"", "1-1/4\"", "1-1/2\"", "2\"", "2-1/2\"", "3\"", "4\""]) }],
+    n => /mounting screws?$|mounting hardware$|beam clamp or mounting screw/i.test(n)),
+  cord: styPlain("Cord and cable", "Use this on every cord line", [
+    { key: "t", title: "Type", opts: styOpts(["SO cord", "SOOW cord", "SJOOW cord", "SEOOW cord", "Thermostat wire", "Control cable (shielded)"]) },
+    { key: "z", title: "Size", opts: styOpts(["18/2", "18/3", "18/5", "16/3", "14/3", "14/4", "12/3", "12/4", "10/3", "10/4", "8/4", "6/4"]) }],
+    n => /^cord$|control cable$/i.test(n)),
+  support: styPlain("Support hardware", "Use this on every support line", [
+    { key: "t", title: "Type", opts: styOpts(["All-thread rod", "Strut (Unistrut)", "Beam clamps", "Caddy clips", "Tie wire", "Jack chain", "Aircraft cable kit", "Bar hangers", "Strut straps", "Pipe straps (1-hole)", "Pipe straps (2-hole)", "Conduit hangers"]) },
+    { key: "z", title: "Size", opts: styOpts(["1/4\"", "3/8\"", "1/2\"", "1-5/8\" strut", "13/16\" strut", "#12 wire", "10 ft", "20 ft"]) }],
+    n => /support hardware|support brackets|hanging chain|support wire|^straps$|mounting hardware/i.test(n)),
+  fitting: styPlain("Connectors and fittings", "Use this on every connector line", [
+    { key: "t", title: "Type", opts: styOpts(["EMT set-screw connectors", "EMT compression connectors", "EMT raintight connectors", "EMT couplings", "MC connectors (screw-in)", "MC snap-in connectors", "Flex connectors", "Liquidtight connectors", "PVC male adapters", "PVC couplings", "Rigid couplings", "Myers hubs", "Romex (NM) connectors", "Plastic bushings", "Insulated grounding bushings", "End caps"]) },
+    { key: "z", title: "Size", opts: styOpts(["3/8\"", ...STY_TRADE]) }],
+    n => /connectors$|couplings$|hubs|bushings?$|end caps$/i.test(n) && !/^wire connectors?$/i.test(n)),
+  other: styPlain("Size and type", "", [{ key: "z", title: "Size", opts: styOpts(["3/8\"", ...STY_TRADE]) }], () => true),
+};
+const STY_ORDER = ["ring", "cover", "plate", "wirecon", "screws", "cord", "fitting", "support", "other"];
+const styFam = n => STY_ORDER.find(f => STY[f].test(n)) || null;
+const styStart = (fam, n) => (STY[fam].start ? STY[fam].start(n) : {});
 function styName(base, st) {
   if (!st) return base;
   if (st.n) return st.n;
-  const fam = styFam(base), F = STY[fam], g = styGang(base);
-  if (fam === "plate") {
-    const kd = st.k && F.kinds.find(x => x[0] === st.k);
-    let nm = kd && st.k !== styKindOf(fam, base) ? `${g ? g + "-gang " : ""}${kd[2]} plate` : base;
-    return st.f ? `${nm}, ${st.f.toLowerCase()}` : nm;
-  }
-  if (fam === "ring") {
-    if (st.k && st.k.startsWith("ind-")) {
-      const dv = { dec: "decorator", tog: "toggle", dup: "duplex", blk: "blank" }[st.k.slice(4)];
-      return `${styBox(base)} industrial raised cover, ${g || 1}-gang ${dv}${st.r ? `, ${st.r} raised` : ""}`;
-    }
-    if (!st.r) return base;
-    return /\d[\d\/-]*" raised/.test(base) ? base.replace(/\d[\d\/-]*" raised/, `${st.r} raised`) : `${base} (${st.r} raised)`;
-  }
-  if (fam === "cover") {
-    const kd = st.k && F.kinds.find(x => x[0] === st.k);
-    if (!kd || st.k === styKindOf(fam, base)) return base;
-    const pre = (base.match(/^(.*?)(raised )?blank cover$/i) || [])[1] || "";
-    const nm = pre + kd[2];
-    return nm.charAt(0).toUpperCase() + nm.slice(1);
-  }
-  return base;
+  const fam = styFam(base), F = STY[fam];
+  if (!F) return base;
+  if (!F.plain) return F.build(base, st, styStart(fam, base));
+  const extra = F.groups.filter(g => g.key !== "t" && st[g.key]).map(g => st[g.key]);
+  return (st.t || base) + (extra.length ? `, ${extra.join(" x ")}` : "");
 }
 function supplierRows(withSkipped) {
   const { counts, foot } = takeoffRows(), mat = new Map(), parts = new Map(), need = new Map(), fit = new Map();
@@ -6391,21 +6426,16 @@ function coAskDel(c) {
 // v230 the Style and color window (see STY)
 let styM = null, styRows = [], stySt = {};
 function styOpen(m, rows) {
-  styM = m; styRows = rows; stySt = { ...(m.sty || {}) };
-  const base = m.base || m.name, fam = styFam(base), F = STY[fam];
-  if (fam !== "other" && !stySt.k) stySt.k = styKindOf(fam, base);
-  $("styTitle").textContent = fam === "plate" ? "Plate style and color" : fam === "ring" ? "Mud ring" : fam === "cover" ? "Blank cover" : "Part name";
+  styM = m; styRows = rows;
+  const base = m.base || m.name, fam = styFam(base), F = STY[fam], s0 = styStart(fam, base);
+  stySt = { ...s0, ...(m.sty || {}) };
+  $("styTitle").textContent = F.title;
   $("styWas").textContent = `Normally: ${base}`;
-  const chips = (title, key, list) => `<h3>${title}</h3><div class="sty-chips" data-key="${key}">` + list.map(([v, l]) => `<button type="button" data-v="${esc(v)}">${esc(l)}</button>`).join("") + `</div>`;
-  let h = "";
-  if (fam === "plate") h = chips("Style", "k", F.kinds) + chips("Color / finish", "f", [["", "Not picked"]].concat(F.finishes.map(f => [f, f])));
-  if (fam === "ring") h = chips("Type", "k", F.kinds) + chips("How far it sticks out (raised)", "r", [["", "As listed"]].concat(F.raises.map(r => [r, r])));
-  if (fam === "cover") h = chips("Type", "k", F.kinds);
-  $("styBody").innerHTML = h;
+  $("styBody").innerHTML = F.groups.map(g => `<h3>${esc(g.title)}</h3><div class="sty-chips" data-key="${g.key}">` + (F.plain ? [["", g.key === "t" ? "As listed" : "Not picked"]] : []).concat(g.opts).map(([v, l]) => `<button type="button" data-v="${esc(v)}">${esc(l)}</button>`).join("") + `</div>`).join("");
   $("styOwn").value = stySt.n || "";
-  const same = rows.filter(x => x !== m && styFam(x.base || x.name) === fam && fam !== "other");
+  const same = F.all ? rows.filter(x => x !== m && styFam(x.base || x.name) === fam) : [];
   $("styAllRow").hidden = !same.length; $("styAll").checked = false;
-  $("styAllTxt").textContent = fam === "plate" ? `Use this color on every plate on this list (${same.length} more)` : fam === "ring" ? `Use this on every mud ring on this list (${same.length} more)` : `Use this on every blank cover on this list (${same.length} more)`;
+  $("styAllTxt").textContent = `${F.all} (${same.length} more)`;
   $("styBody").querySelectorAll(".sty-chips button").forEach(b => b.onclick = () => { stySt[b.parentNode.dataset.key] = b.dataset.v; $("styOwn").value = ""; delete stySt.n; styShow(); });
   styShow();
   $("styModal").hidden = false;
@@ -6421,7 +6451,8 @@ $("styCancel").onclick = styClose;
 $("styModal").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); styClose(); } });
 function stySaveTo(m, st) {
   const ov = overOf(), base = m.base || m.name, k = "s:" + m.key, keep = {};
-  Object.keys(st).forEach(x => { if (st[x]) keep[x] = st[x]; });
+  const fam = styFam(base), s0 = fam ? styStart(fam, base) : {};
+  Object.keys(st).forEach(x => { if (st[x] && (x === "n" || st[x] !== s0[x])) keep[x] = st[x]; });
   if (!Object.keys(keep).length || styName(base, keep) === base) delete ov[k]; else ov[k] = keep;
 }
 $("stySave").onclick = () => {
@@ -6429,10 +6460,9 @@ $("stySave").onclick = () => {
   const fam = styFam(styM.base || styM.name);
   stySaveTo(styM, stySt);
   if ($("styAll").checked) styRows.filter(x => x !== styM && styFam(x.base || x.name) === fam).forEach(x => {
-    const st = { ...(x.sty || {}) }; delete st.n;
-    if (fam === "plate") st.f = stySt.f || ""; // the color goes on every plate; each keeps its own style (toggle, decorator...)
-    else if (fam === "ring") { st.k = stySt.k; st.r = stySt.r || ""; }
-    else st.k = stySt.k;
+    // plates take the color only (each keeps its own size and style); the rest take every pick
+    const F = STY[fam], st = { ...(x.sty || {}) }; delete st.n;
+    (F.spread || F.groups.map(g => g.key)).forEach(k => { st[k] = stySt[k] || ""; });
     stySaveTo(x, st);
   });
   styClose(); if (job) saveJob(job); renderTakeoff(); toast("Saved. The supplier list shows the new name.");
@@ -7121,7 +7151,7 @@ function renderTakeoffView() {
     const { mat, parts, fittings, need } = supplierRows(true);
     // a fitting/part/checklist row: "Not needed" button, then the name; skipped rows are crossed out, can't be typed in, and don't print
     const skipBtn = m => `<button class="btn sm no-print sup-skip" type="button" data-x="${esc(m.key)}" aria-pressed="${m.skip}" title="${m.skip ? "Put this back on the supplier list" : "Leave this off what goes to the supplier"}">${m.skip ? "↺ Put back" : "✕ Not needed"}</button>`;
-    const qRow = (m, ph, sub) => `<tr class="${m.skip ? "sup-off" : ""}${sub && !m.qty ? " need-blank" : ""}"><td>${skipBtn(m)}<span class="sup-name">${esc(m.name)}</span>${!m.skip && styFam(m.base || m.name) ? `<button class="btn sm no-print sup-sty${m.base ? " on" : ""}" type="button" data-s="${esc(m.key)}" title="Pick the style and color">🎨 Style</button>` : ""}${m.base ? `<small class="sup-styd no-print">Normally: ${esc(m.base)}</small>` : ""}${sub ? `<small>For ${esc(m.for)}</small>` : ""}${m.skip ? `<small class="sup-offtxt">Not needed · not sent to the supplier</small>` : ""}</td><td class="n">${m.skip ? "" : `<input type="number" class="sup-q${m.qty !== m.calc ? " over" : ""}" min="0" step="1" data-k="${esc(m.key)}" value="${m.qty || ""}" placeholder="${ph}" aria-label="Quantity of ${esc(m.name)}"> ea${m.qty !== m.calc ? `<span class="sup-was">was ${m.calc || "as needed"}</span>` : ""}`}</td></tr>`;
+    const qRow = (m, ph, sub) => `<tr class="${m.skip ? "sup-off" : ""}${sub && !m.qty ? " need-blank" : ""}"><td>${skipBtn(m)}<span class="sup-name">${esc(m.name)}</span>${!m.skip && styFam(m.base || m.name) ? `<button class="btn sm no-print sup-sty${m.base ? " on" : ""}" type="button" data-s="${esc(m.key)}" title="Pick the size, style or color">🎨 Size / style</button>` : ""}${m.base ? `<small class="sup-styd no-print">Normally: ${esc(m.base)}</small>` : ""}${sub ? `<small>For ${esc(m.for)}</small>` : ""}${m.skip ? `<small class="sup-offtxt">Not needed · not sent to the supplier</small>` : ""}</td><td class="n">${m.skip ? "" : `<input type="number" class="sup-q${m.qty !== m.calc ? " over" : ""}" min="0" step="1" data-k="${esc(m.key)}" value="${m.qty || ""}" placeholder="${ph}" aria-label="Quantity of ${esc(m.name)}"> ea${m.qty !== m.calc ? `<span class="sup-was">was ${m.calc || "as needed"}</span>` : ""}`}</td></tr>`;
     let h = `<thead><tr><th>Material</th><th class="n">Quantity</th></tr></thead><tbody>`;
     bySection(counts.filter(c => !c.misc && !c.brk)).forEach(sec => h += `<tr class="sec"><td colspan="2">${esc(sec.title)}</td></tr>` + sec.rows.map(c => `<tr><td>${esc(c.name)}${c.what ? `<small>${esc(c.what)}</small>` : ""}</td><td class="n">${c.qty} ea</td></tr>`).join(""));
     const miscSup = counts.filter(c => c.misc && c.sup);
@@ -13275,11 +13305,11 @@ const HELP = [
   { s: "Bid & proposal", t: "Leave an \"as needed\" item off the supplier list", k: "not needed supplier skip as needed checklist", ok: () => helpOffice() && can("counts"), steps: [
     "{top:Count sheet}, then tap the **Supplier sheet** tab.",
     "Tap **Not needed** on the item. It won't go to the supplier."] },
-  { s: "Bid & proposal", t: "Change a plate, mud ring or cover (color, toggle, industrial)", k: "style color plate decorator toggle stainless industrial ivory white black mud ring raised blank cover finish", ok: () => helpOffice() && can("counts"), steps: [
+  { s: "Bid & proposal", t: "Pick the size, style or color of a part (plates, rings, wire nuts, screws, cord)", k: "style color size plate decorator toggle stainless industrial ivory white black mud ring raised blank cover finish wire connectors nuts wago screws anchors cord so support strut rod connectors bushings", ok: () => helpOffice() && can("counts"), steps: [
     "{top:Count sheet}, then tap the **Supplier sheet** tab.",
-    "Find the plate, ring or cover under **Installation parts** and tap **🎨 Style** next to its name.",
-    "Tap the style (like **Toggle** or **Decorator**) and the color (like **Ivory** or **Stainless steel**). For a ring, tap how far it's raised or an **Industrial cover**.",
-    "Want the same color on every plate? Tick **Use this color on every plate**.",
+    "Find the part under **Installation parts** or **Your checklist** and tap **🎨 Size / style** next to its name.",
+    "Tap what you want: the size (like **2-gang**, **#10**, **12/3**, **3/4\"**), the type (like **Toggle**, **Wire nuts**, **TEK screws**) and the color (like **Ivory** or **Stainless steel**).",
+    "Want the same on every plate or line like it? Tick the **Use this...on every** box.",
     "Tap **Save**. The new name goes to the supplier. **Back to normal** undoes it."] },
   { s: "Bid & proposal", t: "Order material from the drawings", k: "order material page send", ok: () => can("order"), steps: [
     "{top:Count sheet}, then tap the **Order** tab.",
