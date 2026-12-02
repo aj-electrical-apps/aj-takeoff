@@ -310,6 +310,9 @@ html.ph-lay #viewAsBar { bottom: 76px; } html.ph-lay #viewAsBar small { display:
 @media print { .app-switch { display: none !important; } }
 .brand-logo { height: 28px; width: auto; flex: none; background: #fff; border-radius: 6px; padding: 3px 5px; box-sizing: content-box; }
 /* v229 Commodity prices */
+#tsTable .mp-in { width: 92px; }
+#tsTable .mp-in.mp-need { border-color: #e03131; }
+#tsTable td.mp-p { white-space: nowrap; }
 .cm-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 12px; border: 2px dashed var(--accent, #3a62c8); border-radius: 10px; text-align: center; cursor: pointer; }
 .cm-drop span { font-size: 13px; opacity: .8; }
 .cm-drop.over, .cm-drop:hover { background: color-mix(in srgb, var(--accent, #3a62c8) 12%, transparent); }
@@ -1218,7 +1221,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v232<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v233<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -2006,7 +2009,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsBidTab" aria-pressed="false">Bid sheet</button>
       <button class="btn" type="button" id="tsHoursTab" aria-pressed="false">Man hours</button>
       <button class="btn" type="button" id="tsRateTab" aria-pressed="false">Labor rates</button>
-      <button class="btn" type="button" id="tsCmTab" aria-pressed="false">Commodity prices</button>
+      <button class="btn" type="button" id="tsCmTab" aria-pressed="false">Material prices</button>
       <button class="btn" type="button" id="tsPropTab" aria-pressed="false">Proposal</button>
       <button class="btn" type="button" id="tsCoTab" aria-pressed="false">Change orders</button>
       <button class="btn ts-dbo" type="button" id="tsDbo" aria-pressed="false" title="Adds a breaker for every dedicated item, plus one 20A breaker per 5 lights and per 6 receptacles">Design build options</button>
@@ -5963,15 +5966,40 @@ function cmJob(P = cmPrices()) {
   out.wire = Math.round(out.wire * 100) / 100; out.conduit = Math.round(out.conduit * 100) / 100;
   return out;
 }
-const cmAuto = (p, q) => (q.k === "wire" || q.k === "conduit") && dboOn() && cmHas() && (q.cm === true || (q.cm == null && !+q.base));
-// design build: Wire and Conduit quote lines follow the commodity sheet until a number is typed over them
+const cmLine = q => q.k === "wire" || q.k === "conduit" || q.k === "misc";
+const cmAuto = (p, q) => dboOn() && (q.k === "misc" ? mpHas() : (q.k === "wire" || q.k === "conduit") && cmHas()) && (q.cm === true || (q.cm == null && !+q.base));
+// design build: Wire and Conduit quote lines follow the commodity sheet, Misc material your typed prices (v233), until a number is typed over them
 function cmSync(p) {
-  if (!p.quotes || !dboOn() || !cmHas()) return;
+  if (!p.quotes || !dboOn()) return;
   const qs = p.quotes.filter(q => cmAuto(p, q)); if (!qs.length) return;
-  const j = cmJob(), src = cmSrc();
+  const j = qs.some(q => q.k !== "misc") ? cmJob() : {}, src = cmSrc();
+  if (qs.some(q => q.k === "misc")) j.misc = mpJob().tot;
   let ch = false;
-  qs.forEach(q => { const v = j[q.k]; if (q.cm !== true || +q.base !== v) { q.cm = true; q.base = v; ch = true; } if (src && !q.vendor) { q.vendor = src; ch = true; } });
+  qs.forEach(q => { const v = j[q.k]; if (q.cm !== true || +q.base !== v) { q.cm = true; q.base = v; ch = true; } if (q.k !== "misc" && src && !q.vendor) { q.vendor = src; ch = true; } });
   if (ch && job) saveJob(job);
+}
+/* v233 (Jonathan 2026-12-02: "i need the material that needs pricing still have a place i can put in pricing for each thing"):
+   everything else on the job's supplier list (parts, conduit fittings, as-needed items, and wire or conduit the commodity sheet
+   doesn't have) gets a price box on the Material prices tab. Prices are one shared price book for every job (aj-mat-prices:
+   { part name: $ each, "ft:" + name: $ per foot }), keyed by the name that goes to the supplier (style picks included).
+   On a design build job the total fills the proposal's Misc material line. */
+const MP_KEY = "aj-mat-prices";
+let mpCache = null;
+function mpPrices() {
+  if (!mpCache) { try { mpCache = JSON.parse(localStorage.getItem(MP_KEY) || "{}") || {}; } catch (e) { mpCache = {}; } }
+  return mpCache;
+}
+const mpHas = () => Object.keys(mpPrices()).length > 0;
+function saveMp(o) { mpCache = o; try { localStorage.setItem(MP_KEY, JSON.stringify(o)); } catch (e) {} settingsTouch(MP_KEY); }
+function mpJob(P = mpPrices()) {
+  const s = supplierRows(), rows = [];
+  s.parts.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "Parts" }));
+  s.need.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "As needed (type a quantity on the Supplier sheet to price it)" }));
+  s.fittings.forEach(m => rows.push({ key: m.name, name: m.name, qty: m.qty, u: "each", g: "Conduit fittings" }));
+  cmJob().miss.forEach(r => rows.push({ key: "ft:" + r.name, name: r.name, qty: r.lf, u: "ft", g: "Wire and conduit not on the commodity sheet" }));
+  let tot = 0, need = 0;
+  rows.forEach(r => { const pr = P[r.key]; r.price = pr; r.usd = pr != null && r.qty ? r.qty * pr : 0; tot += r.usd; if (pr == null && r.qty) need++; });
+  return { rows, tot: Math.round(tot * 100) / 100, need };
 }
 const cmSrc = () => { const m = cmPrices()._ || {}; return m.src || ""; };
 const cmWhen = () => { const m = cmPrices()._ || {}; return [m.src, m.date ? `pricing from ${m.date}` : "", m.at ? `loaded ${new Date(m.at).toLocaleDateString()}` : ""].filter(Boolean).join(", "); };
@@ -6009,6 +6037,21 @@ function renderCm() {
     h += `<tr class="bid-tot"><td>Wire and cable</td><td></td><td></td><td class="n"><b>${fmt$(j.wire)}</b></td></tr><tr class="bid-tot"><td>Conduit</td><td></td><td></td><td class="n"><b>${fmt$(j.conduit)}</b></td></tr>
     <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab (fittings, boxes and fixtures still come from supplier quotes)." : "Turn on <b>Design build options</b> above and these fill the <b>Wire</b> and <b>Conduit</b> lines on the Proposal tab."}</small></td></tr>`;
   }
+  if (job && !cmNew) {
+    const m = mpJob(), mayP = !fieldMode && (can("lists") || isAdmin);
+    h += `<tr class="sec" id="mpSec"><td colspan="4">Everything else on this job's supplier list: your prices</td></tr>
+    <tr class="no-print"><td colspan="4"><small>Type what each one costs you. Prices are saved for every job, so you only type a part once. <span id="mpNeed">${m.need ? `<b class="cm-up">${m.need} still need${m.need === 1 ? "s" : ""} a price.</b>` : m.rows.length ? "Everything here has a price." : ""}</span></small></td></tr>
+    <tr class="pr-head"><td>Material</td><td class="n">Qty</td><td class="n">Price</td><td class="n">Cost</td></tr>`;
+    let g = null;
+    m.rows.forEach(r => {
+      if (r.g !== g) { g = r.g; h += `<tr class="pr-head"><td colspan="4">${esc(g)}</td></tr>`; }
+      const box = mayP ? `$<input type="number" class="bid-q mp-in${r.price == null && r.qty ? " mp-need" : ""}" min="0" step="0.01" inputmode="decimal" data-mp="${esc(r.key)}" value="${r.price != null ? r.price : ""}" placeholder="0.00" aria-label="Price for ${esc(r.name)}">` : r.price != null ? fmt$(r.price) : "–";
+      h += `<tr class="${r.qty ? "" : "cm-miss"}"><td>${esc(r.name)}</td><td class="n">${r.u === "ft" ? fmtLF(r.qty) : r.qty.toLocaleString()}</td><td class="n mp-p">${box} <small>${r.u}</small></td><td class="n">${r.usd ? fmt$(r.usd) : "–"}</td></tr>`;
+    });
+    if (!m.rows.length) h += `<tr><td colspan="4"><small>Nothing on this ${coCur() ? "change order's" : "job's"} supplier list yet.</small></td></tr>`;
+    h += `<tr class="bid-tot"><td>Other material</td><td></td><td></td><td class="n"><b id="mpTot">${fmt$(m.tot)}</b></td></tr>
+    <tr class="no-print"><td colspan="4"><small>${dboOn() ? "This is a design build job, so this fills the <b>Misc material</b> line on the Proposal tab." : "Turn on <b>Design build options</b> above and this fills the <b>Misc material</b> line on the Proposal tab."}</small></td></tr>`;
+  }
   if (has && !cmNew) {
     h += `<tr class="sec"><td colspan="4">Prices now (${esc(cmWhen())})</td></tr>`;
     Object.keys(CM_KINDS).forEach(kind => {
@@ -6024,6 +6067,17 @@ function renderCm() {
     d.ondragover = e => { e.preventDefault(); d.classList.add("over"); }; d.ondragleave = () => d.classList.remove("over");
     d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) cmLoad(f); };
   }
+  t.querySelectorAll("[data-mp]").forEach(inp => inp.onchange = () => {
+    const P = { ...mpPrices() }, v = inp.value.trim();
+    if (v === "") delete P[inp.dataset.mp]; else P[inp.dataset.mp] = Math.max(0, Math.round((+v || 0) * 100) / 100);
+    saveMp(P);
+    // no repaint (the iPad keyboard would close): just this row's cost, the total and the count still to price
+    const m = mpJob(), r = m.rows.find(x => x.key === inp.dataset.mp);
+    inp.classList.toggle("mp-need", !!(r && r.price == null && r.qty));
+    if (r) inp.closest("tr").lastElementChild.textContent = r.usd ? fmt$(r.usd) : "–";
+    $("mpTot").textContent = fmt$(m.tot);
+    const nd = $("mpNeed"); if (nd) nd.innerHTML = m.need ? `<b class="cm-up">${m.need} still need${m.need === 1 ? "s" : ""} a price.</b>` : "Everything here has a price.";
+  });
   if (cmNew) {
     $("cmCancel").onclick = () => { cmNew = null; renderTakeoff(); };
     $("cmSave").onclick = () => {
@@ -6037,8 +6091,14 @@ const cmLabel = k => { const [kind, a, b] = k.split("|"); return cmPipe(kind) ? 
 // under the proposal's Wire and Conduit quotes on a design build job: where the number comes from, or a button to use the sheet
 let cmJ = null;
 function cmQRow(p, q, i) {
-  if (!(q.k === "wire" || q.k === "conduit") || !dboOn()) return "";
-  if (!cmHas()) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: load your supplier's commodity sheet and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Commodity prices</button></td></tr>`;
+  if (!cmLine(q) || !dboOn()) return "";
+  if (q.k === "misc") {
+    if (!mpHas()) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: type a price for each part on the Material prices tab and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
+    const mj = mpJob();
+    if (cmAuto(p, q)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>↑ From your prices on the Material prices tab${mj.need ? ` (<b>${mj.need} item${mj.need === 1 ? "" : "s"} still need${mj.need === 1 ? "s" : ""} a price</b>)` : ""}. Type your own number to use it instead. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
+    return `<tr class="no-print cm-qrow"><td colspan="3"><small>Your prices add up to <b>${fmt$(mj.tot)}</b>. </small><button class="btn sm" type="button" data-cmuse="${i}">Use my prices</button></td></tr>`;
+  }
+  if (!cmHas()) return `<tr class="no-print cm-qrow"><td colspan="3"><small>Design build: load your supplier's commodity sheet and this line fills itself. </small><button class="btn sm" type="button" data-cmtab="1">Material prices</button></td></tr>`;
   if (cmAuto(p, q)) return `<tr class="no-print cm-qrow"><td colspan="3"><small>↑ From the commodity sheet (${esc(cmWhen())}). It updates when a new sheet is loaded. Type your own number to use it instead.</small></td></tr>`;
   cmJ = cmJ || cmJob();
   return `<tr class="no-print cm-qrow"><td colspan="3"><small>Commodity sheet price: <b>${fmt$(cmJ[q.k])}</b>. </small><button class="btn sm" type="button" data-cmuse="${i}">Use the commodity sheet</button></td></tr>`;
@@ -6134,7 +6194,7 @@ function renderProp() {
   t.innerHTML = h + Object.keys(VLISTS).map(k => `<datalist id="prList-${k}">${vendors(k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
   const save = (re = true) => { if (job) saveJob(job); if (re) renderTakeoff(); };
   const num = v => Math.max(0, +v || 0);
-  t.querySelectorAll("[data-q]").forEach(el => el.onchange = () => { const q = p.quotes[el.dataset.q], f = el.dataset.f; if (f === "natl") { q.natl = el.value.trim(); addVendor("natl", q.natl); return save(false); } if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } if (f === "base" && (q.k === "wire" || q.k === "conduit")) q.cm = el.value.trim() === "" ? null : false; q[f] = f === "name" ? el.value : f === "useVe" ? el.checked : f === "tax" ? (el.value === "" ? null : num(el.value)) : num(el.value); save(); });
+  t.querySelectorAll("[data-q]").forEach(el => el.onchange = () => { const q = p.quotes[el.dataset.q], f = el.dataset.f; if (f === "natl") { q.natl = el.value.trim(); addVendor("natl", q.natl); return save(false); } if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } if (f === "base" && cmLine(q)) q.cm = el.value.trim() === "" ? null : false; q[f] = f === "name" ? el.value : f === "useVe" ? el.checked : f === "tax" ? (el.value === "" ? null : num(el.value)) : num(el.value); save(); });
   t.querySelectorAll("[data-s]").forEach(el => el.onchange = () => { const q = p.subs[el.dataset.s], f = el.dataset.f; if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } q[f] = f === "name" ? el.value : f === "useVe" ? el.checked : num(el.value); save(); });
   t.querySelectorAll("[data-vsel]").forEach(sel => sel.onchange = () => {
     const [kind, i] = sel.dataset.vsel.split("="), q = (kind === "data-q" ? p.quotes : p.subs)[i], box = sel.nextElementSibling;
@@ -6151,7 +6211,7 @@ function renderProp() {
   t.querySelectorAll("[data-qdel]").forEach(b => b.onclick = () => { p.quotes.splice(+b.dataset.qdel, 1); save(); });
   t.querySelectorAll("[data-sdel]").forEach(b => b.onclick = () => { p.subs.splice(+b.dataset.sdel, 1); save(); });
   t.querySelectorAll("[data-cmuse]").forEach(b => b.onclick = () => { p.quotes[+b.dataset.cmuse].cm = true; save(); });
-  t.querySelectorAll("[data-cmtab]").forEach(b => b.onclick = () => { tsView = "cm"; renderTakeoff(); });
+  t.querySelectorAll("[data-cmtab]").forEach(b => b.onclick = () => { const misc = /prices on|part on/.test(b.parentElement.textContent); tsView = "cm"; renderTakeoff(); if (misc && $("mpSec")) $("mpSec").scrollIntoView({ block: "start" }); });
   $("prAddQ").onclick = () => { p.quotes.push({ k: uid(), name: "Other material", base: 0, ve: 0, useVe: false }); save(); };
   $("prAddS").onclick = () => { p.subs.push({ name: "Sub", amt: 0, ve: 0, useVe: false }); save(); };
   t.querySelectorAll("[data-mk]").forEach(el => el.onchange = () => { p.mk[el.dataset.mk] = num(el.value); save(); });
@@ -7279,9 +7339,9 @@ function renderTakeoffView() {
   $("tsCoTab").setAttribute("aria-pressed", tsView === "cos"); $("tsCopy").hidden = $("tsEmail").hidden = tsView === "cos" || tsView === "cm";
   $("tsCmTab").setAttribute("aria-pressed", tsView === "cm");
   if (tsView === "cm") {
-    $("tsTitle").textContent = "Commodity prices"; $("tsAllBox").hidden = true;
+    $("tsTitle").textContent = "Material prices"; $("tsAllBox").hidden = true;
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
-    $("tsHint").textContent = "Wire, cable and conduit prices from your supplier's weekly commodity sheet. Drop in the new sheet each week. Design build jobs use these for the Wire and Conduit lines on the proposal.";
+    $("tsHint").textContent = "Wire, cable and conduit prices come from your supplier's weekly commodity sheet (drop in the new one each week). Everything else gets a price you type, further down. Design build jobs use these for the Wire, Conduit and Misc material lines on the proposal.";
     return renderCm();
   }
   if (tsView === "cos") {
@@ -12377,8 +12437,8 @@ function drawCompanyBox() {
 /* Shared settings: the same localStorage values as always, copied to and from api/settings.
    Admins' changes go to everyone straight away. Office people's changes are sent as suggestions and stay on their own
    computer until an admin approves them on the Admin page (Jonathan 2026-10-30: "I want to approve before it saves"). */
-const SET_KEYS = ["aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity"];
-const SET_NAMES = { "aj-commodity": "Commodity prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors" };
+const SET_KEYS = ["aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity", "aj-mat-prices"];
+const SET_NAMES = { "aj-commodity": "Commodity prices", "aj-mat-prices": "Material prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors" };
 const SET_ARRAYS = k => k === "aj-excl-std" || k.startsWith("aj-list-");
 var setInfo = null, setTimer = null, setDirty = new Set((lsGet("aj-set-dirty") || "").split(",").filter(Boolean));
 const setSnap = () => { const o = {}; SET_KEYS.forEach(k => { const v = lsGet(k); if (v != null) o[k] = v; }); return o; };
@@ -12386,7 +12446,7 @@ const setBase = () => { try { return JSON.parse(lsGet("aj-set-base") || "{}"); }
 const setPending = () => { try { return JSON.parse(lsGet("aj-set-pending") || "[]"); } catch (e) { return []; } }; // my suggestions: [{ id, keys }]
 function setApply(data, skip) {
   SET_KEYS.forEach(k => { if (k in data && !(skip && skip.has(k))) lsSet(k, data[k]); });
-  companyCache = null; laborEditsCache = null; asmEditsCache = null; equipRatesCache = null; cmCache = null;
+  companyCache = null; laborEditsCache = null; asmEditsCache = null; equipRatesCache = null; cmCache = null; mpCache = null;
 }
 // the first time a device syncs: whatever only this device had is kept and shared too
 function setMerge(team, local) {
@@ -13540,10 +13600,16 @@ const HELP = [
     "Tap **Make the proposal PDF**."] },
   { s: "Bid & proposal", t: "Load this week's commodity sheet (design build prices)", k: "commodity sheet supplier price wire conduit design build elliott update prices", ok: () => helpOffice() && can("cost"), steps: [
     "{top:Bid & proposal}",
-    "Tap the **Commodity prices** tab.",
+    "Tap the **Material prices** tab.",
     { p: "Tap the dashed box and pick the commodity sheet PDF your supplier emailed (it's in Files or your email).", d: "Drag the commodity sheet PDF from your email or desktop onto the dashed box. Or click the box and pick it." },
     "Look over the prices it read (red = went up, green = went down), then tap **Save these prices**.",
     "On a design build job (**Design build options** on), the **Wire** and **Conduit** lines on the **Proposal** tab fill in by themselves. Type your own number there to override it, or clear it to go back."] },
+  { s: "Bid & proposal", t: "Type prices for parts, fittings and boxes (design build)", k: "material price parts fittings boxes plates devices misc material design build price each", ok: () => helpOffice() && can("cost"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Material prices** tab and scroll down to **Everything else on this job's supplier list**.",
+    "Tap the box beside each item and type what one costs you. Red boxes still need a price.",
+    "Prices are saved for every job, so next time that part already has its price.",
+    "On a design build job, the total fills the **Misc material** line on the **Proposal** tab. Type your own number there to override it."] },
   { s: "Bid & proposal", t: "Make another proposal in the same job", k: "alternate proposal second option fresh count", ok: helpOffice, steps: [
     "{top:Proposals}",
     "Tap **+ New proposal**. It starts with a fresh count on the same sheets.",
