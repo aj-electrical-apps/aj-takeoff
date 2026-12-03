@@ -1221,7 +1221,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v234<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v235<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -5780,13 +5780,17 @@ const propOf = () => {
 };
 /* Standard exclusions (Jonathan 2026-10-29): a prefilled list kept on this device for every job. Each proposal checks the ones
    it prints (all checked to start; p.exclOff holds the ones turned off). The job's own exclusions (p.excl) always print under them. */
+const EXCL_EDWG = "This proposal includes only the electrical work clearly shown on the E (electrical) drawings. Any work not shown or specifically called out on the E drawings, including items shown only on other trades' drawings (architectural, mechanical, plumbing and others) or only in the specifications, is excluded and will be priced as a change order if required.";
 const EXCL_DEF = ["Utility company fees, charges and back charges", "Permit and inspection fees", "Bonds (payment and performance)", "Cutting, patching and painting",
   "Concrete work, including housekeeping pads, light pole bases and encasement", "Excavation in rock, hand digging and hauling off spoils", "Temporary power and lighting",
   "Fire alarm system", "Low voltage, data, phone, security and camera cabling", "Control wiring for HVAC, plumbing and building automation", "Lightning protection",
   "Roof penetrations, curbs and flashing", "Firestopping of penetrations made by others", "Engineering, design and stamped drawings",
   "Arc flash, short circuit and coordination studies", "Removal or disposal of hazardous materials (asbestos, PCB ballasts, lamps)", "Overtime, shift and weekend work",
-  "Repair of damage caused by other trades", "Work not shown on the drawings or listed in this proposal"];
-const exclStd = () => { try { const v = JSON.parse(localStorage.getItem("aj-excl-std") || "null"); if (Array.isArray(v)) return v; } catch (e) {} return EXCL_DEF.slice(); };
+  "Repair of damage caused by other trades", EXCL_EDWG];
+/* v235 (Jonathan 2026-12-03): the old catch-all line is swapped for a clearer E-drawings-only line. Swapped when read, so the
+   shared list saved before v235 shows the new wording everywhere; it is saved in the new wording the next time the list is edited. */
+const EXCL_EDWG_OLD = "Work not shown on the drawings or listed in this proposal";
+const exclStd = () => { try { const v = JSON.parse(localStorage.getItem("aj-excl-std") || "null"); if (Array.isArray(v)) return [...new Set(v.map(x => x === EXCL_EDWG_OLD ? EXCL_EDWG : x))]; } catch (e) {} return EXCL_DEF.slice(); };
 const setExclStd = l => { try { localStorage.setItem("aj-excl-std", JSON.stringify(l.map(x => String(x).trim()).filter(Boolean))); } catch (e) {} settingsTouch("aj-excl-std"); };
 const exclPrinted = p => [...exclStd().filter(x => !(p.exclOff || []).includes(x)), ...p.excl];
 let exclEditing = false;
@@ -6179,7 +6183,7 @@ function renderProp() {
         return head + `<tr class="${on ? "" : "no-print ex-off"}"><td colspan="3"><label class="ex-row"><input type="checkbox" data-scon="${esc(l.key)}"${on ? " checked" : ""} aria-label="Show this line"> <input class="bid-ln" data-sct="${esc(l.key)}" value="${esc(tx[l.key] != null ? tx[l.key] : l.def)}" style="flex:1"></label></td></tr>`; }).join("") +
       `<tr class="pr-head"><td colspan="3">Your own lines</td></tr>` + listRows("scopeAdd", p.scopeAdd || (p.scopeAdd = []), "Add a line, like: Gravel backfill is not included") +
       `<tr class="no-print"><td colspan="3"><small>Uncheck a line to leave it off the proposal. Type over any line to reword it.</small></td></tr>`; })() : ""}
-  <tr class="sec"><td colspan="3"><label class="ex-row" style="display:inline-flex"><input type="checkbox" id="fxShow"${fxShow(p) ? " checked" : ""}> <span>Design build: list the light fixture and panel counts</span></label>${fxShow(p) && fxLines().length ? ` <span class="no-print" style="float:right"><button class="btn sm" type="button" id="fxAll">${fxLines().every(l => !(p.fxOff || {})[l.key]) ? "Uncheck all" : "Check all"}</button></span>` : ""}</td></tr>
+  <tr class="sec${fxShow(p) ? "" : " no-print"}"><td colspan="3"><label class="ex-row" style="display:inline-flex"><input type="checkbox" id="fxShow"${fxShow(p) ? " checked" : ""}> <span>Also list the light fixture and panel counts on the proposal (off unless you check it)</span></label>${fxShow(p) && fxLines().length ? ` <span class="no-print" style="float:right"><button class="btn sm" type="button" id="fxAll">${fxLines().every(l => !(p.fxOff || {})[l.key]) ? "Uncheck all" : "Check all"}</button></span>` : ""}</td></tr>
   ${fxShow(p) ? (() => { const L = fxLines(), off = p.fxOff || {}, tx = p.fxTxt || {}; let last = null;
     return (L.length ? "" : `<tr class="no-print"><td colspan="3"><small>No light fixtures or panels counted${coCur() ? " on this change order" : ""} yet.</small></td></tr>`) +
       L.map(l => { const on = !off[l.key], head = l.sec !== last ? `<tr class="pr-head"><td colspan="3">${esc(l.sec)}</td></tr>` : ""; last = l.sec;
@@ -6245,7 +6249,7 @@ function renderProp() {
     t.querySelectorAll("[data-scon]").forEach(el => el.onchange = () => { const o = p.scopeOff || (p.scopeOff = {}); if (el.checked) delete o[el.dataset.scon]; else o[el.dataset.scon] = 1; save(); });
     t.querySelectorAll("[data-sct]").forEach(el => el.onchange = () => { const o = p.scopeTxt || (p.scopeTxt = {}), d = (scopeLines().find(l => l.key === el.dataset.sct) || {}).def; if (!el.value.trim() || el.value.trim() === d) delete o[el.dataset.sct]; else o[el.dataset.sct] = el.value.trim(); save(false); });
   }
-  $("fxShow").onchange = e => { p.fxShow = e.target.checked; save(); };
+  $("fxShow").onchange = e => { p.fxOn = e.target.checked; save(); };
   if (fxShow(p)) {
     t.querySelectorAll("[data-fxon]").forEach(el => el.onchange = () => { const o = p.fxOff || (p.fxOff = {}); if (el.checked) delete o[el.dataset.fxon]; else o[el.dataset.fxon] = 1; save(); });
     t.querySelectorAll("[data-fxt]").forEach(el => el.onchange = () => { const o = p.fxTxt || (p.fxTxt = {}), d = (fxLines().find(l => l.key === el.dataset.fxt) || {}).def; if (!el.value.trim() || el.value.trim() === d) delete o[el.dataset.fxt]; else o[el.dataset.fxt] = el.value.trim(); save(false); });
@@ -6318,7 +6322,9 @@ function scopePrinted(p) {
 /* Fixture and panel counts (v212, Jonathan 2026-11-25): on a design build job the proposal can list each light fixture type and
    each panel with its count, like "24  Type A, 2x4 lay-in". Each line has a pick box (like ✓ Send on the Order page) and can be
    reworded; p.fxOff / p.fxTxt hold that by line key "x:<count id>". On by default when Design build options is on. */
-const fxShow = p => p.fxShow != null ? !!p.fxShow : dboOn();
+// v235 (Jonathan 2026-12-03: "remove this off the proposal, it seems redundant"): off unless this proposal's box is checked.
+// New key fxOn, so proposals that had it on from the old default (or old p.fxShow) stop printing it.
+const fxShow = p => p.fxOn === true;
 const FX_PANELS = ["gr", "gear"];
 function fxLines() {
   const out = [];
@@ -13620,6 +13626,12 @@ const HELP = [
     "Check the **Bid sheet** tab (labor and price).",
     "Tap the **Proposal** tab. Add your supplier quotes and subs, and tick **Show the price breakdown in the proposal** if you want it.",
     "Tap **Make the proposal PDF**."] },
+  { s: "Bid & proposal", t: "Exclusions, and the E drawings only line", k: "exclusion excluded e drawings electrical drawings not shown specifications other trades change order fixture list panel counts remove", ok: () => helpShown("bidBtn"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Proposal** tab and scroll down to **Excluded**.",
+    "The line that starts **This proposal includes only the electrical work clearly shown on the E (electrical) drawings** is checked on every proposal. Uncheck it to leave it off this one proposal.",
+    "To reword it for every job, tap **Edit standard list**, type over the line, then tap **Done editing**.",
+    "The light fixture and panel count list no longer prints. To put it back on one proposal, check **Also list the light fixture and panel counts on the proposal**."] },
   { s: "Bid & proposal", t: "Load this week's commodity sheet (design build prices)", k: "commodity sheet supplier price wire conduit design build elliott update prices", ok: () => helpOffice() && can("cost"), steps: [
     "{top:Bid & proposal}",
     "Tap the **Material prices** tab.",
