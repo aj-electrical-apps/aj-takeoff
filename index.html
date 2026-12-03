@@ -341,7 +341,7 @@ tr.cm-qrow td { padding-top: 0; }
 #helpModal { z-index: 40; }
 @media print { #helpModal { display: none !important; } }
 /* what each position can do (Admin page, Positions) */
-.no-cost :is(#bidBtn, #tsBidTab, #tsPropTab, #tsCoTab, #tsCmTab), .no-tracker #trkBtn, .no-lists :is(#tsAsmTab, #tsRateTab), .no-hours #tsHoursTab,
+.no-cost :is(#bidBtn, #tsBidTab, #tsPropTab, #tsCoTab, #tsCmTab, #tsSavedTab, #prSaved), .no-tracker #trkBtn, .no-lists :is(#tsAsmTab, #tsRateTab), .no-hours #tsHoursTab,
 .no-counts :is(#tsCountTab, #tsSupTab, #tsUgTab), .no-order #tsOrderTab, .no-scale :is(#measureBtn, #scaleBtn) { display: none !important; }
 .role-field.can-scale:not(.no-scale) #scaleBtn { display: inline-flex !important; }
 .role-field .mk-office { opacity: .3; }
@@ -1221,7 +1221,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v235<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v236<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -2012,6 +2012,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsCmTab" aria-pressed="false">Material prices</button>
       <button class="btn" type="button" id="tsPropTab" aria-pressed="false">Proposal</button>
       <button class="btn" type="button" id="tsCoTab" aria-pressed="false">Change orders</button>
+      <button class="btn" type="button" id="tsSavedTab" aria-pressed="false">Saved proposals</button>
       <button class="btn ts-dbo" type="button" id="tsDbo" aria-pressed="false" title="Adds a breaker for every dedicated item, plus one 20A breaker per 5 lights and per 6 receptacles">Design build options</button>
       <button class="btn" type="button" id="tsRomex" aria-pressed="false" title="Switches every MC feed and every MC cable wire type to Romex (NM-B) of the same size. Conduit and low-voltage feeds stay as they are. Click again to put them back to MC.">All Romex</button>
       <label class="ts-all" id="tsAllBox"><span>Add to all footage</span><input type="number" id="tsAll" class="ts-pct" min="0" max="100" step="1" placeholder="%"><span>%</span><button class="btn sm" type="button" id="tsAllSet">Apply</button></label>
@@ -6215,7 +6216,7 @@ function renderProp() {
     <label>Address<input data-c="address" value="${esc(c.address)}"></label>
     <label>License #<input data-c="license" value="${esc(c.license)}"></label>
   </div></td></tr>
-  <tr class="no-print"><td colspan="3"><button class="btn primary" type="button" id="prMake">Make the proposal PDF</button> <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prBreak"${p.showBreak ? " checked" : ""}> Show the price breakdown in the proposal</label>${coCur() ? ` <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prSheets"${p.coSheets !== false ? " checked" : ""}> Add the sheets I marked (${coSheets(coScope).length})</label>` : ""}<input type="file" id="prFile" accept="application/pdf,image/*" hidden></td></tr>
+  <tr class="no-print"><td colspan="3"><button class="btn primary" type="button" id="prMake">Make the proposal PDF</button> <button class="btn" type="button" id="prSaved">🗂 Saved proposals</button> <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prBreak"${p.showBreak ? " checked" : ""}> Show the price breakdown in the proposal</label>${coCur() ? ` <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prSheets"${p.coSheets !== false ? " checked" : ""}> Add the sheets I marked (${coSheets(coScope).length})</label>` : ""}<input type="file" id="prFile" accept="application/pdf,image/*" hidden></td></tr>
   </tbody>`;
   t.innerHTML = h + Object.keys(VLISTS).map(k => `<datalist id="prList-${k}">${vendors(k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
   const save = (re = true) => { if (job) saveJob(job); if (re) renderTakeoff(); };
@@ -6277,6 +6278,7 @@ function renderProp() {
   $("prBreak").onchange = e => { p.showBreak = e.target.checked; save(false); };
   if ($("prSheets")) $("prSheets").onchange = e => { p.coSheets = e.target.checked; save(false); };
   $("prMake").onclick = () => saveProposal();
+  $("prSaved").onclick = () => { tsView = "saved"; propSavedFor = ""; renderTakeoff(); tsTop(); };
 }
 function listRows(k, list, ph) {
   return list.map((x, i) => `<tr><td colspan="2"><input class="bid-ln" data-l="${k}" data-li="${i}" value="${esc(x)}"></td><td class="n no-print"><button class="btn sm" type="button" data-ldel="${k}" data-li="${i}">Delete</button></td></tr>`).join("") +
@@ -6433,14 +6435,102 @@ async function makeProposal() {
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120); const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(); doc.text(`${c.name || "AJ Electrical"} · ${j.name} · page ${i} of ${n}`, pw / 2, ph - 14, { align: "center" }); doc.setTextColor(0); }
   return new File([doc.output("blob")], coCur() ? `${safeName(j.name)}${altCur() ? " P" + altCur().n : ""} CO${coCur().n}.pdf` : `${safeName(j.name)} proposal${altCur() ? " " + altCur().n : ""}.pdf`, { type: "application/pdf" });
 }
+/* Saved proposals (v236, Jonathan 2026-12-03: "I need the proposal to save some where on the app when i say make proposal it
+   saves that copy so i can look back later at the date and time printed it and i can view it"). Every Make the proposal PDF
+   and change order Print or save PDF uploads that exact PDF (api/prop-upload) and adds a line to the job's list (api/props):
+   when it was made, who made it, base bid or which change order, and the price. Everyone with "Prices, bid sheet and
+   proposal" sees the same list on any device. If the internet is down, the copy waits on this device and goes up later. */
+let propSaved = null, propSavedFor = "", propSavedErr = "", propKeepQ = [];
+async function propPut(path, file) {
+  if (window.AJ_PROP_PUT) return window.AJ_PROP_PUT(path, file); // tests only
+  blobClient = blobClient || await import("./blob-client.js");
+  return (await blobClient.uploadPresigned(path, file, { access: "public", handleUploadUrl: "/api/prop-upload", contentType: "application/pdf" })).url;
+}
+async function propSend(it) {
+  if (!it.url) it.url = await propPut(`team/props/${it.jid}/p-${it.stamp}.pdf`, it.file);
+  const r = await fetch("/api/props", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "add", id: it.jid, url: it.url, name: it.file.name, made: it.made, ...it.info }) });
+  if (r.status === 409) return null;
+  if (!r.ok) throw new Error("props " + r.status);
+  return (await r.json()).rec;
+}
+async function propKeep(file, info) {
+  if (!file || !job || job.example || !can("cost") || !(teamOn || window.AJ_PROP_PUT)) return;
+  const made = new Date().toISOString(), it = { jid: segId(job.id), file, info: info || {}, made, stamp: made.replace(/[^\dT]/g, "").slice(0, 15) };
+  propKeepQ.push(it);
+  await propFlush(true);
+}
+let propFlushing = null;
+function propFlush(say) {
+  if (propFlushing) return propFlushing.then(() => propFlush(say));
+  return propFlushing = (async () => {
+    let bad = 0;
+    for (const it of propKeepQ.slice()) {
+      try {
+        const rec = await propSend(it);
+        propKeepQ = propKeepQ.filter(x => x !== it);
+        if (rec && propSaved && propSavedFor === it.jid && !propSaved.some(p => p.key === rec.key)) propSaved.unshift(rec);
+        if (say) setTimeout(() => toast("A copy of this proposal is saved. See it any time in Saved proposals."), 3300);
+      } catch (e) { bad++; }
+    }
+    if (bad && say) setTimeout(() => toast("Couldn't save a copy of the proposal online yet. The app keeps trying while it's open."), 3300);
+    if (!$("takeoffModal").hidden && tsView === "saved") renderSaved();
+  })().finally(() => { propFlushing = null; });
+}
+setInterval(() => { if (propKeepQ.length && navigator.onLine) propFlush(false); }, 60000);
+async function propLoad(jid) {
+  propSavedFor = jid; propSaved = null; propSavedErr = "";
+  try {
+    const r = await fetch(`/api/props?id=${encodeURIComponent(jid)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error("props " + r.status);
+    const d = await r.json();
+    if (propSavedFor === jid) propSaved = d.props || [];
+  } catch (e) { if (propSavedFor === jid) { propSaved = []; propSavedErr = navigator.onLine ? "Couldn't load the saved proposals. Tap Saved proposals again to retry." : "No internet. Saved proposals show when you're back online."; } }
+  if (!$("takeoffModal").hidden && tsView === "saved") renderSaved();
+}
+const propWhat = p => {
+  const alt = p.alt ? `Proposal ${p.alt.n}${p.alt.name ? ": " + p.alt.name : ""} · ` : "";
+  if (p.co) return alt + `${p.co.deduct ? "Deduct change order" : "Change order"} #${p.co.n}${p.co.name ? ": " + p.co.name : ""}`;
+  return alt + "Base bid proposal";
+};
+function renderSaved() {
+  const t = $("tsTable"); $("tsEmpty").hidden = true;
+  if (!job || job.example) { t.innerHTML = `<tbody><tr><td><p class="hint">Open a job to see its saved proposals.</p></td></tr></tbody>`; return; }
+  const jid = segId(job.id);
+  if (propSavedFor !== jid) { propLoad(jid); }
+  const waiting = propKeepQ.filter(it => it.jid === jid);
+  if (!propSaved && !waiting.length) { t.innerHTML = `<tbody><tr><td><p class="hint">Loading the saved proposals…</p></td></tr></tbody>`; return; }
+  const list = propSaved || [], when = d => { const x = new Date(d); return isNaN(x) ? "" : `<b>${x.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</b><br><small>${x.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>`; };
+  const rows = waiting.map(it => `<tr class="sp-wait"><td>${when(it.made)}</td><td>${esc(propWhat(it.info))}<br><small class="hint">Waiting for internet to save online</small></td><td>${esc(teamWho || "You")}</td><td class="n">${it.info.total != null ? fmt$(it.info.total) : ""}</td><td class="no-print"></td></tr>`).join("") +
+    list.map(p => `<tr><td>${when(p.made || p.at)}</td><td>${esc(propWhat(p))}${p.number ? `<br><small class="hint">Proposal # ${esc(p.number)}</small>` : ""}</td><td>${esc(p.by || "")}</td><td class="n"><b>${p.total != null ? fmt$(p.total) : ""}</b></td>
+      <td class="no-print" style="text-align:right"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><a class="btn sm primary" href="${esc(p.url)}" target="_blank" rel="noopener" style="text-decoration:none">View</a>${isAdmin ? `<button class="btn sm" type="button" data-spdel="${esc(p.key)}" title="Admin only">✕ Delete</button>` : ""}</div></td></tr>`).join("");
+  t.innerHTML = `<thead><tr><th>Made</th><th>What</th><th>Made by</th><th class="n">Price</th><th class="no-print"></th></tr></thead><tbody>` +
+    (propSavedErr ? `<tr><td colspan="5"><p class="hint">${esc(propSavedErr)}</p></td></tr>` : "") +
+    (rows || (propSavedErr ? "" : `<tr><td colspan="5"><p class="hint">No proposals saved on this job yet. Every time you tap Make the proposal PDF (or Print or save PDF on a change order), that copy shows up here.</p></td></tr>`)) + `</tbody>`;
+  t.querySelectorAll("[data-spdel]").forEach(b => b.onclick = async () => {
+    const p = list.find(x => x.key === b.dataset.spdel); if (!p) return;
+    if (!confirm(`Delete the saved ${propWhat(p)} made ${new Date(p.made || p.at).toLocaleString()}? This can't be undone.`)) return;
+    try {
+      const r = await fetch("/api/props", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "delete", id: jid, key: p.key }) });
+      if (!r.ok) throw new Error("del");
+      propSaved = list.filter(x => x !== p); renderSaved(); toast("Deleted that saved proposal.");
+    } catch (e) { toast("Couldn't delete it. Check your internet and try again."); }
+  });
+}
 async function saveProposal(forCo) {
   let file;
   busy("Making the proposal…", 0.2);
   // forCo (Change orders tab): make that change order's proposal (null = the base bid) without switching what's being worked on
   const was = coScope; if (forCo !== undefined && typeof forCo !== "object") coScope = forCo || null;
-  try { file = await makeProposal(); } catch (e) { coScope = was; busy(null, null); return toast("Couldn't make the proposal. Check your internet and try again."); }
+  let keep = null;
+  try {
+    file = await makeProposal();
+    // v236: what this PDF is, for the Saved proposals list (read while its change order is still the one picked)
+    const co = coCur(), alt = altCur(), tt = propTotals();
+    keep = { co: co ? { n: co.n, name: co.name || "", deduct: !!co.deduct } : null, alt: alt ? { n: alt.n, name: alt.name || "" } : null, total: tt.total * (co && co.deduct ? -1 : 1), number: (propOf().info || {}).number || "" };
+  } catch (e) { coScope = was; busy(null, null); return toast("Couldn't make the proposal. Check your internet and try again."); }
   coScope = was;
   busy(null, null);
+  propKeep(file, keep); // saves this exact copy online in the background
   trkAddJob(true); // the base bid's numbers and every change order's, whichever was just made
   if (await mcpReady) {
     try {
@@ -7364,13 +7454,20 @@ function renderTakeoffView() {
   $("tsCountTab").setAttribute("aria-pressed", tsView === "count"); $("tsSupTab").setAttribute("aria-pressed", sup); $("tsNotesTab").setAttribute("aria-pressed", notes); $("tsAsmTab").setAttribute("aria-pressed", tsView === "asm");
   $("tsBidTab").setAttribute("aria-pressed", tsView === "bid"); $("tsRateTab").setAttribute("aria-pressed", tsView === "rate"); $("tsPropTab").setAttribute("aria-pressed", tsView === "prop"); $("tsDbo").setAttribute("aria-pressed", dboOn()); $("tsRomex").setAttribute("aria-pressed", romexOn()); $("tsRomex").textContent = romexOn() ? "Back to MC" : "All Romex"; $("tsRomex").hidden = tsView !== "count";
   $("tsOrderTab").setAttribute("aria-pressed", tsView === "order"); $("tsHoursTab").setAttribute("aria-pressed", tsView === "hours");
-  $("tsCoTab").setAttribute("aria-pressed", tsView === "cos"); $("tsCopy").hidden = $("tsEmail").hidden = tsView === "cos" || tsView === "cm";
+  $("tsCoTab").setAttribute("aria-pressed", tsView === "cos"); $("tsCopy").hidden = $("tsEmail").hidden = tsView === "cos" || tsView === "cm" || tsView === "saved";
+  $("tsSavedTab").setAttribute("aria-pressed", tsView === "saved");
   $("tsCmTab").setAttribute("aria-pressed", tsView === "cm");
   if (tsView === "cm") {
     $("tsTitle").textContent = "Material prices"; $("tsAllBox").hidden = true;
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
     $("tsHint").textContent = "Wire, cable and conduit prices come from your supplier's weekly commodity sheet (drop in the new one each week). Everything else gets a price you type, further down. Design build jobs use these for the Wire, Conduit and Misc material lines on the proposal.";
     return renderCm();
+  }
+  if (tsView === "saved") {
+    $("tsTitle").textContent = "Saved proposals"; $("tsAllBox").hidden = true;
+    $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
+    $("tsHint").textContent = "Every proposal and change order PDF made on this job, newest first, with the date and time it was made and who made it. Tap View to open that exact copy.";
+    return renderSaved();
   }
   if (tsView === "cos") {
     $("tsTitle").textContent = "Change orders"; $("tsAllBox").hidden = true;
@@ -7919,6 +8016,7 @@ $("tsRateTab").onclick = () => { tsView = "rate"; renderTakeoff(); };
 $("tsCmTab").onclick = () => { tsView = "cm"; renderTakeoff(); };
 $("tsPropTab").onclick = () => { tsView = "prop"; renderTakeoff(); };
 $("tsCoTab").onclick = () => { tsView = "cos"; renderTakeoff(); };
+$("tsSavedTab").onclick = () => { tsView = "saved"; propSavedFor = ""; renderTakeoff(); };
 /* Change orders tab (v189, Jonathan 2026-11-18: "add a tab for the change orders so I can look at and print proposals for each one") */
 function renderCoTab() {
   const t = $("tsTable"), list = job ? coHere().slice().sort((a, b) => a.n - b.n) : [];
@@ -7976,7 +8074,7 @@ $("tsAll").addEventListener("keydown", e => { if (e.key === "Enter") { e.prevent
 $("tsClose").onclick = $("tsCloseTop").onclick = () => { $("takeoffModal").hidden = true; };
 // every sheet opens at the top (the Done at the bottom used to pull it down)
 const tsTop = () => { const c = $("takeoffModal").querySelector(".modal-card"); if (c) c.scrollTop = 0; $("takeoffModal").scrollTop = 0; };
-["tsCountTab", "tsSupTab", "tsUgTab", "tsNotesTab", "tsAsmTab", "tsBidTab", "tsRateTab", "tsCmTab", "tsPropTab", "tsCoTab"].forEach(id => $(id).addEventListener("click", tsTop));
+["tsCountTab", "tsSupTab", "tsUgTab", "tsNotesTab", "tsAsmTab", "tsBidTab", "tsRateTab", "tsCmTab", "tsPropTab", "tsCoTab", "tsSavedTab"].forEach(id => $(id).addEventListener("click", tsTop));
 $("takeoffModal").addEventListener("keydown", e => { if (e.key === "Escape") $("takeoffModal").hidden = true; });
 $("tsCopy").onclick = async () => {
   try { await navigator.clipboard.writeText(tsView === "order" ? orderText() : tsView === "bid" ? bidText() : tsView === "ug" ? ugText() : takeoffText()); toast(tsView === "bid" ? "Bid sheet copied." : tsView === "ug" ? "Underground sheet copied. Paste it into an email or text." : "Material list copied. Paste it into an email or text."); }
@@ -11721,7 +11819,7 @@ var teamOffline = false, isAdmin = false, signedIn = false, aiOk = lsGet("aj-aio
 var myPerms = null, posName = "";
 const PERM_KEYS = ["edit", "cost", "hours", "tracker", "lists", "counts", "order", "marks", "scale", "precon"];
 function isPc() { return fieldMode && !!myPerms && myPerms.has("precon"); }
-const TAB_NEEDS = { bid: "cost", prop: "cost", cm: "cost", rate: "lists", asm: "lists", count: "counts", sup: "counts", ug: "counts", order: "order", hours: "hours" };
+const TAB_NEEDS = { bid: "cost", prop: "cost", saved: "cost", cm: "cost", rate: "lists", asm: "lists", count: "counts", sup: "counts", ug: "counts", order: "order", hours: "hours" };
 function can(k) { return !myPerms || myPerms.has(k); }
 function tabOk(v) { const n = TAB_NEEDS[v]; return !n || can(n); }
 function applyPerms() {
@@ -13626,6 +13724,11 @@ const HELP = [
     "Check the **Bid sheet** tab (labor and price).",
     "Tap the **Proposal** tab. Add your supplier quotes and subs, and tick **Show the price breakdown in the proposal** if you want it.",
     "Tap **Make the proposal PDF**."] },
+  { s: "Bid & proposal", t: "Look at a proposal I made before (saved proposals)", k: "saved proposals history old proposal copy printed date time who made look back view past pdf change order", ok: () => helpShown("bidBtn"), steps: [
+    "Every time you tap **Make the proposal PDF** (or **Print or save PDF** on a change order), the app saves that exact copy online by itself, with the date, time and who made it.",
+    "{top:Bid & proposal}",
+    "Tap the **Saved proposals** tab (or **🗂 Saved proposals** next to Make the proposal PDF).",
+    "Newest is on top. Tap **View** on the one you want to open it."] },
   { s: "Bid & proposal", t: "Exclusions, and the E drawings only line", k: "exclusion excluded e drawings electrical drawings not shown specifications other trades change order fixture list panel counts remove", ok: () => helpShown("bidBtn"), steps: [
     "{top:Bid & proposal}",
     "Tap the **Proposal** tab and scroll down to **Excluded**.",
