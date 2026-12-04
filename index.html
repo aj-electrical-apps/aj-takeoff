@@ -1222,7 +1222,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v237<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v238<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -13490,30 +13490,38 @@ async function bbRead(file) {
   const out = [];
   const lp = doc.getPages();
   for (let i = 0; i < lp.length; i++) {
-    const pg = await pdf.getPage(i + 1), vp = pg.getViewport({ scale: 1 }), P = (x, y) => vp.convertToViewportPoint(x, y);
-    const rec = { n: i + 1, label: labels && labels[i] ? String(labels[i]).trim() : "", w: vp.width, h: vp.height, ftPerPt: 0, scaleLbl: "", marks: [] };
     let arr = null; try { arr = lp[i].node.Annots(); } catch (e) {}
-    const list = arr ? arr.asArray().map(r => doc.context.lookup(r)).filter(d => d instanceof L.PDFDict) : [];
+    const list = arr ? arr.asArray().map(r => doc.context.lookup(r)).filter(d => d instanceof L.PDFDict && !/^(Link|Widget|Popup)$/.test(val(N(d, "Subtype")) || "")) : [];
+    if (!list.length) { out.push({ n: i + 1, label: "", marks: [] }); continue; } // most sheets: nothing marked, nothing to read
+    const pg = await pdf.getPage(i + 1), vp = pg.getViewport({ scale: 1 }), P = (x, y) => vp.convertToViewportPoint(x, y);
+    const rec = { n: i + 1, label: labels && labels[i] ? String(labels[i]).trim() : "", w: vp.width, h: vp.height, ftPerPt: 0, scaleLbl: "", marks: [], words: [] };
+    // the words on the page (with where they sit), to find its sheet number in the title block
+    try { (await pg.getTextContent()).items.forEach(t => { const s = (t.str || "").trim(); if (s && s.length < 40) { const q = P(t.transform[4], t.transform[5]); rec.words.push([s, q[0] / vp.width, q[1] / vp.height]); } }); } catch (e) {}
     list.forEach((d, j) => {
       const st = val(N(d, "Subtype")) || "";
       if (/^(Popup|Link|Widget|Sound|Movie|Screen|PrinterMark|TrapNet|Watermark|3D|Redact|Caret|FileAttachment)$/.test(st)) return;
       if ((val(N(d, "F")) || 0) & 2) return; // hidden
-      if (val(N(d, "RT")) === "Group" && N(d, "IRT")) return; // part of a Bluebeam group: the group's own mark stands for it
       const it = val(N(d, "IT")) || "", subj = String(val(N(d, "Subj")) || "").trim(), txt = String(val(N(d, "Contents")) || "").replace(/\r\n?/g, "\n").trim();
+      // Bluebeam keeps what you typed in the markup's Label (Contents = label + the measured value)
+      const lab = String(val(N(d, "Label")) || "").replace(/\s+/g, " ").trim();
+      // part of a Bluebeam group: a symbol's pieces are drawn by the group's own mark, but every count and length in a group is its own
+      if (val(N(d, "RT")) === "Group" && N(d, "IRT") && !/Count|Dimension/i.test(it)) return;
       const color = bbHex(nums(N(d, "C")).length ? nums(N(d, "C")) : nums(N(d, "IC")));
       const rc = nums(N(d, "Rect")), bs = N(d, "BS"), bw = (bs instanceof L.PDFDict ? val(N(bs, "W")) : null) ?? (nums(N(d, "Border"))[2]) ?? 1;
       const be = N(d, "BE"), cloud = /Cloud/i.test(it) || (be instanceof L.PDFDict && val(N(be, "S")) === "C" && (val(N(be, "I")) || 0) > 0);
-      const ms = N(d, "Measure");
+      const ms = N(d, "Measure") || N(d, "BBMeasure");
       if (ms instanceof L.PDFDict && !rec.ftPerPt) {
         const X = N(ms, "X"), f0 = X instanceof L.PDFArray && X.size() ? doc.context.lookup(X.get(0)) : null;
-        if (f0 instanceof L.PDFDict) { const c = val(N(f0, "C")), u = bbUnitFt(val(N(f0, "U"))); if (c > 0 && u) { rec.ftPerPt = c * u; rec.scaleLbl = String(val(N(ms, "R")) || "").trim(); } }
+        if (f0 instanceof L.PDFDict) { const c = val(N(f0, "C")), u = bbUnitFt(val(N(f0, "U"))); if (c > 0 && u) { rec.ftPerPt = c * u; const fi = c * u * 72; rec.scaleLbl = `1" = ${fi >= 1 ? Math.round(fi * 100) / 100 + "'" : Math.round(fi * 1200) / 100 + '"'} (Bluebeam)`; } }
       }
       const pts = a => { const o = []; for (let k = 0; k + 1 < a.length; k += 2) o.push(P(a[k], a[k + 1])); return o; };
       const box = rc.length === 4 ? (() => { const a = P(rc[0], rc[1]), b = P(rc[2], rc[3]); return [[Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])]]; })() : null;
       const mid = box ? [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2] : null;
       const id = String(val(N(d, "NM")) || `${i}:${j}`);
-      const m = { id, st, it, subj, txt, color, bw: +bw || 1 };
-      if (/Count/i.test(it)) { /* a Bluebeam count: every vertex is one count */ const v = pts(nums(N(d, "Vertices"))); m.cls = "pt"; m.pts = v.length ? v : mid ? [mid] : []; if (!m.pts.length) return; }
+      const m = { id, st, it, subj, lab, txt: lab && txt.startsWith(lab) ? lab : txt, color, bw: +bw || 1 };
+      if (/Count/i.test(it)) { // a Bluebeam count: one markup per count, its Vertices are the outline of the dot drawn (NumCounts is the whole group's total)
+        const v = pts(nums(N(d, "Vertices"))), c = v.length ? [(Math.min(...v.map(q => q[0])) + Math.max(...v.map(q => q[0]))) / 2, (Math.min(...v.map(q => q[1])) + Math.max(...v.map(q => q[1]))) / 2] : mid;
+        if (!c) return; m.cls = "pt"; m.pts = [c]; }
       else if (st === "Stamp" || (st === "Polygon" && !cloud && !nums(N(d, "Vertices")).length)) { if (!mid) return; m.cls = "pt"; m.pts = [mid]; }
       else if (st === "PolyLine" || st === "Line") { const v = pts(st === "Line" ? nums(N(d, "L")) : nums(N(d, "Vertices"))); if (v.length < 2) return; m.cls = "ln"; m.lines = [v]; m.meas = /Dimension/i.test(it) || ms instanceof L.PDFDict; }
       else if (st === "Ink") { const v = (val(N(d, "InkList")) || []).map(s => pts((s || []).flat(2).map(Number))).filter(s => s.length > 1); if (!v.length) return; m.cls = "ln"; m.lines = v; }
@@ -13534,9 +13542,9 @@ async function bbRead(file) {
   pdf.destroy();
   return out;
 }
-const bbKey = m => `${m.cls}|${(m.subj || m.st).toLowerCase()}|${m.color}`;
+const bbKey = m => `${m.cls}|${(m.subj || m.st).toLowerCase()}|${(m.lab || "").toLowerCase()}${m.cls === "nt" || m.cls === "sh" ? "|" + m.color : ""}`;
 const bbMap = () => { try { return JSON.parse(localStorage.getItem("aj-bb-map") || "{}"); } catch (e) { return {}; } };
-const bbKindName = m => m.subj || ({ Polygon: m.cls === "pt" ? "Count" : "Polygon", PolyLine: "Polyline", Line: "Line", Ink: "Pen", FreeText: "Text box", Text: "Sticky note", Stamp: "Stamp", Square: "Rectangle", Circle: "Ellipse", Highlight: "Highlight" }[m.st] || m.st);
+const bbKindName = m => m.lab || m.subj || ({ Polygon: m.cls === "pt" ? "Count" : "Polygon", PolyLine: "Polyline", Line: "Line", Ink: "Pen", FreeText: "Text box", Text: "Sticky note", Stamp: "Stamp", Square: "Rectangle", Circle: "Ellipse", Highlight: "Highlight" }[m.st] || m.st);
 // what a group may become; counts are "c:<type id>" or "c:new:<cat>|<type>"
 const bbTypes = () => job ? countsList() : [], bbWires = () => job ? wiresList() : []; // no job yet: the example's types aren't offered
 function bbCountOpts(g) {
@@ -13552,6 +13560,38 @@ function bbOpts(g) {
   if (g.cls === "nt") return bbCloudOpts() + skip;
   return `<option value="sk">Copy the outline as a sketch line</option>${bbCloudOpts()}${skip}${bbCountOpts(g).replace(/<optgroup label="/g, '<optgroup label="Count 1 per shape as · ')}`;
 }
+// what Bluebeam labels usually say (Jonathan's Hangar One file: "A1 - 2x4 troffer", "RECPT GFCI (dedicated 20amp)", "S-OS")
+const BB_SYN = [[/\bpad\b|\bspd\b|unknown|\bconcrete\b/, "-"], // not a toolbox device: you pick
+  [/troffer|lay-?in|flat ?panel/, s => /2x2/.test(s) ? "ceil|2x2 lay-in" : /1x4/.test(s) ? "ceil|1x4 lay-in" : "ceil|2x4 lay-in"],
+  [/high ?bay/, "open|High bay"], [/pendant/, "open|Linear pendant"], [/strip/, "ceil|Strip light"], [/wrap/, "ceil|Wraparound light"], [/vapor/, "ceil|Vapor-tight light"],
+  [/round|recessed|down ?light|\bcan\b/, "ceil|Recessed downlight"], [/wall ?pack/, "ext|Wall pack"], [/flood/, "ext|Floodlight"], [/canopy/, "ext|Canopy light"], [/pole light|site light/, "ext|Pole light"], [/bollard/, "ext|Bollard"],
+  [/exit/, "emer|Exit sign"], [/bug ?eye|emergency light/, "emer|Bug-eye emergency light"], [/sconce/, "wall|Wall sconce"], [/vanity/, "wall|Vanity light"],
+  [/ceiling fan/, "fans|Standard ceiling fan"], [/exhaust fan/, "fans|Wall exhaust fan"],
+  [/motor rated|disconnect|\bdisc\b|starter/, "gr|Disconnect"], [/lighting control panel|\blcp\b/, "ctl|Lighting control panel"], [/xfmr|transformer(?! pad)/, "gr|Transformer"], [/meter/, "gr|Meter base"], [/panel|\bmdp\b|switchboard/, "gr|Panel"],
+  [/vacancy/, "ctl|Vacancy sensor"], [/^s-os$|wall.*(occ|sensor)|switch.*(occ|sensor)/, "ctl|Wall occupancy sensor"], [/occupancy|^os\b/, "ctl|Ceiling occupancy sensor"], [/photo ?cell/, "ctl|Photocell"], [/contactor/, "ctl|Lighting contactor"],
+  [/dimmer/, "sw|Dimmer"], [/3[- ]?way/, "sw|3-way"], [/4[- ]?way/, "sw|4-way"], [/^s$|^ss$|switch/, "sw|Single-pole"],
+  [/floor/, s => /gfci/.test(s) ? "flr|Floor GFCI" : /quad/.test(s) ? "flr|Floor quad" : "flr|Floor duplex"],
+  [/j-?box|junction/, s => /dedicated/.test(s) ? "rcp|J-box dedicated" : "rcp|J-box"],
+  [/gfci|gfi\b/, s => /dedicated/.test(s) ? "rcp|Dedicated GFCI" : /\bwr\b|weather/.test(s) ? "rcp|WR GFCI" : "rcp|GFCI"], [/quad/, "rcp|Quad"], [/usb/, "rcp|USB receptacle"],
+  [/special|twist|welder|range|dryer|ev charg/, "spec|Equipment receptacle"], [/data|cat ?6|network/, "lv|Data outlet"], [/dedicated/, "rcp|Dedicated receptacle"], [/recep|recpt|rcpt|duplex/, "rcp|Duplex"],
+  [/camera/, "lv|Camera"], [/card reader/, "lv|Card reader"], [/\bwap\b|access point|wireless/, "lv|Wireless access point"], [/speaker/, "lv|Speaker"],
+  [/smoke/, "fa|Smoke detector"], [/horn|strobe/, "fa|Horn/strobe"], [/pull station/, "fa|Pull station"]];
+function bbSyn(s) {
+  const t = s.replace(/^[a-z0-9.]{1,7}\s+-\s+/, ""); // "a1e - 2x4 troffer w/ bb" reads by the part after the tag
+  for (const [re, v] of BB_SYN) if (re.test(t) || re.test(s)) { const k = typeof v === "function" ? v(t) : v; if (k === "-") return "-"; const [ck, ty] = k.split("|"); if (catOf(ck) && catOf(ck).types.includes(ty)) return `c:new:${ck}|${ty}`; }
+  return "";
+}
+// the type tag, emergency battery, amps and volts written in a Bluebeam label, for the count type it makes
+function bbSpec(lab, ck) {
+  const o = {}, s = String(lab || ""), cat = catOf(ck), fam = cat ? cat.fam : "";
+  const tag = s.match(/^\s*([A-Za-z0-9][A-Za-z0-9.-]{0,6})\s+-\s+\S/);
+  if (tag && fam === "lights") o.label = tag[1].toUpperCase();
+  else if (ck === "gr") { const id = s.match(/\b[A-Z]{1,4}(?:-[A-Z0-9]{1,4})*-\d+[A-Z]?\b/) || s.match(/\(([^)]{1,24})\)/); if (id) o.label = (id[1] || id[0]).trim(); }
+  if (/w\/\s*(bb|battery|em\b)|emergency|battery/i.test(s) || (tag && fam === "lights" && /^[a-z]+\d*e$/i.test(tag[1]))) o.em = true;
+  const a = s.match(/(\d{2,4})\s*(?:a\b|amps?\b)/i); if (a) o.amps = a[1];
+  if (/480\s*\/\s*277|277\s*\/\s*480/.test(s)) o.volts = "277/480V 3-phase"; else if (/208\s*\/\s*120|120\s*\/\s*208/.test(s)) o.volts = "120/208V 3-phase";
+  return o;
+}
 function bbGuess(g) {
   const mem = bbMap()[g.key], types = bbTypes();
   if (mem) {
@@ -13562,6 +13602,7 @@ function bbGuess(g) {
   const s = (g.subj || "").toLowerCase();
   if (g.cls === "pt" || g.cls === "sh") {
     if (s) { const t = types.find(c => { const n = nameOf(devInfo(c.id)).toLowerCase(); return n === s || (s.length > 3 && (n.includes(s) || s.includes(n))); }); if (t) return "c:" + t.id; }
+    const syn = bbSyn(s); if (syn) return syn === "-" ? "" : syn;
     // the toolbox kind named the same, else the longest one named inside the subject, else the shortest one that contains it
     const all = s ? CATS.filter(c => !c.misc).flatMap(c => c.types.map(t => [`c:new:${c.key}|${t}`, t.toLowerCase()])) : [];
     const best = all.find(x => x[1] === s) || all.filter(x => s.includes(x[1])).sort((a, b) => b[1].length - a[1].length)[0] || (s.length > 4 && all.filter(x => x[1].includes(s)).sort((a, b) => a[1].length - b[1].length)[0]);
@@ -13580,6 +13621,12 @@ function bbSheetGuess(rec, all) {
   if (!real.length) return "new";
   const lab = rec.label.toLowerCase().replace(/\s+/g, "");
   if (lab && !/^\d+$/.test(lab)) { const hit = real.find(x => { const nm = (x.name || "").toLowerCase().replace(/\s+/g, ""); return nm && (nm === lab || nm.startsWith(lab) || nm.split(/[-–·:(),]/)[0] === lab); }); if (hit) return hit.id; }
+  // the sheet number written on the page (title block = lower right wins over a "see E-102" note)
+  const nz = t => t.toLowerCase().replace(/[\s_]/g, "");
+  let best = null, bs = -1;
+  real.forEach(x => { const tok = ((x.name || "").match(/[a-z]{1,3}[-.]?\d+(?:\.\d+)?[a-z]?/i) || [])[0]; if (!tok) return;
+    (rec.words || []).forEach(([w, fx, fy]) => { if (nz(w) === nz(tok) && fx + fy > bs) { bs = fx + fy; best = x; } }); });
+  if (best) return best.id;
   if (real.length === all.length) return real[rec.n - 1].id;
   return "new";
 }
@@ -13601,8 +13648,8 @@ async function bbLoad(file) {
   if (!total) { $("bbPick").hidden = false; $("bbSum").innerHTML = "<b>No Bluebeam markups were found in that PDF.</b> If it was flattened in Bluebeam, the markups are just part of the picture now. Save it from Bluebeam again <b>without</b> flattening, then try again."; return; }
   const groups = new Map();
   recs.forEach(r => r.marks.forEach(m => { const k = bbKey(m); let g = groups.get(k);
-    if (!g) groups.set(k, g = { key: k, cls: m.cls, subj: bbKindName(m), color: m.color, n: 0, marks: 0, meas: false, eg: "" });
-    g.n += m.cls === "pt" ? m.pts.length : m.cls === "ln" ? m.lines.length : 1; g.marks++; if (m.meas) g.meas = true; if (!g.eg && m.txt) g.eg = m.txt.split("\n")[0].slice(0, 60); }));
+    if (!g) groups.set(k, g = { key: k, cls: m.cls, subj: bbKindName(m), cat: m.lab && m.subj ? m.subj : "", color: m.color, n: 0, marks: 0, meas: false, eg: "" });
+    g.n += m.cls === "pt" ? m.pts.length : m.cls === "ln" ? m.lines.length : 1; g.marks++; if (m.meas) g.meas = true; if (!g.eg && m.txt && m.txt !== m.lab) g.eg = m.txt.split("\n")[0].slice(0, 60); }));
   bb = { file, recs, groups };
   const used = recs.filter(r => r.marks.length);
   $("bbSum").innerHTML = `Found <b>${total}</b> Bluebeam markup${total === 1 ? "" : "s"} on <b>${used.length}</b> page${used.length === 1 ? "" : "s"}. Check where each page goes and what each kind of markup becomes, then tap <b>Copy markups</b>.`;
@@ -13624,7 +13671,7 @@ async function bbLoad(file) {
     gs.forEach(g => {
       const row = document.createElement("div"); row.className = "aic-row";
       const unit = cls === "pt" ? "count" : cls === "ln" ? "line" : cls === "nt" ? "note" : "shape";
-      row.innerHTML = `<div><span class="bb-sw" style="background:${esc(g.color)}"></span><b>${esc(g.subj)}</b> · ${g.n} ${unit}${g.n === 1 ? "" : "s"}${g.eg ? ` <span class="hint">“${esc(g.eg)}”</span>` : ""}</div>
+      row.innerHTML = `<div><span class="bb-sw" style="background:${esc(g.color)}"></span><b>${esc(g.subj)}</b>${g.cat ? ` <span class="hint">${esc(g.cat)}</span>` : ""} · ${g.n} ${unit}${g.n === 1 ? "" : "s"}${g.eg ? ` <span class="hint">“${esc(g.eg)}”</span>` : ""}</div>
         <select data-g="${esc(g.key)}" aria-label="${esc(g.subj)} becomes">${bbOpts(g)}</select>`;
       const sel = row.querySelector("select"); sel.value = bbGuess(g); if (sel.selectedIndex < 0) sel.value = cls === "pt" ? "" : sel.options[0].value;
       sel.onchange = bbReady;
@@ -13647,12 +13694,13 @@ async function bbDims(p) {
   try { const b = await createImageBitmap(p.blob); const r = [b.width, b.height]; b.close && b.close(); if (r[0]) return r; } catch (e) {}
   return null;
 }
-function bbType(v) { // "new:<cat>|<type>" makes that count type the first time (same as a toolbox pick)
+function bbType(v, lab) { // "new:<cat>|<type>" makes that count type the first time (same as a toolbox pick), with the tag / E / amps from the Bluebeam label
   if (!v.startsWith("new:")) return countsList().some(c => c.id === v) ? v : null;
-  const [ck, t] = v.slice(4).split("|"), cat = catOf(ck), base = "C-" + ck, list = countsList();
-  let c = list.find(c => c.base === base && c.kindName === t && !c.label); if (c) return c.id;
-  c = { id: uid(), base, tag: "", desc: "", color: PALETTE[list.length % PALETTE.length], maker: "", model: "", watts: "", volts: "", mount: "", amps: "", kindName: t, label: "", em: false };
-  if (cat && catAmps(cat, t)) Object.assign(c, { amps: "20", volts: "120V" });
+  const [ck, t] = v.slice(4).split("|"), cat = catOf(ck), base = "C-" + ck, list = countsList(), sp = bbSpec(lab, ck);
+  const em = !!(sp.em && cat && catEm(cat, t)), amps = cat && catAmps(cat, t) ? sp.amps || "20" : "", volts = amps ? sp.volts || "120V" : "";
+  let c = list.find(c => c.base === base && c.kindName === t && (c.label || "") === (sp.label || "") && !!c.em === em && (c.amps || "") === amps); if (c) return c.id;
+  c = { id: uid(), base, tag: "", desc: "", color: PALETTE[list.length % PALETTE.length], maker: "", model: "", watts: "", volts: "", mount: "", amps: "", kindName: t, label: sp.label || "", em };
+  if (amps) Object.assign(c, { amps, volts });
   list.push(c); if (job) { job.updated = new Date().toISOString(); saveJob(job); }
   return c.id;
 }
@@ -13690,7 +13738,7 @@ async function bbGo() {
     if (/^run:./.test(v)) { const w = wiresList().find(x => x.id === v.slice(4)); if (w) e.nm = wireLabel(w); }
     mp[k] = e; });
   lsSet("aj-bb-map", JSON.stringify(mp));
-  const types0 = countsList().length, typeOf = {}; const tOf = v => typeOf[v] !== undefined ? typeOf[v] : (typeOf[v] = bbType(v.slice(2)));
+  const types0 = countsList().length, typeOf = {}; const tOf = (v, lab) => { const k = v + "\n" + (lab || ""); return typeOf[k] !== undefined ? typeOf[k] : (typeOf[k] = bbType(v.slice(2), lab)); };
   const n = { c: 0, r: 0, s: 0, cl: 0, dup: 0, sc: 0 }, odd = [];
   for (const { r, p, sx, sy, odd: o } of targets) {
     if (o) odd.push(sheetName(p, pages.indexOf(p)));
@@ -13701,7 +13749,7 @@ async function bbGo() {
     r.marks.forEach(m => {
       const v = pick[bbKey(m)]; if (!v || v === "skip") return;
       if (/^c:/.test(v)) {
-        const t = tOf(v); if (!t) return;
+        const t = tOf(v, m.lab || m.subj); if (!t) return;
         (m.cls === "pt" ? m.pts : [m.mid || m.pts[0]]).forEach(q => { const [x, y] = X(q);
           if (p.devices.some(d => d.t === t && Math.hypot(d.x - x, d.y - y) < near)) { n.dup++; return; }
           p.devices.push({ t, x: Math.round(x), y: Math.round(y), ...scopeTag() }); n.c++; });
@@ -13713,7 +13761,7 @@ async function bbGo() {
           const id = `${m.id}#${i}`; if (have.has(id)) { n.dup++; return; }
           const pts = ln.map(X);
           if (v === "sk") { (p.sk || (p.sk = [])).push({ id: uid(), c: m.color, w: Math.max(lw, Math.round(m.bw * sx * 10) / 10), pts, bb: id, ...scopeTag() }); n.s++; }
-          else { p.runs.push({ id: uid(), name: `${m.subj && m.subj.length < 30 ? m.subj : "Run"} ${p.runs.length + 1}`, pts, px: polyLen(pts), typeId: v.slice(4) || null, bb: id, ...scopeTag() }); n.r++; }
+          else { p.runs.push({ id: uid(), name: m.lab ? m.lab.slice(0, 60) : `${m.subj && m.subj.length < 30 ? m.subj : "Run"} ${p.runs.length + 1}`, pts, px: polyLen(pts), typeId: v.slice(4) || null, bb: id, ...scopeTag() }); n.r++; }
         });
         return;
       }
