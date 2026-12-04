@@ -158,6 +158,20 @@ html, html * { -webkit-tap-highlight-color: transparent; }
 .view-cv { position: absolute; left: 0; top: 0; pointer-events: none; }
 .sheet.cv-on > img { opacity: 0; }
 .sheet.cv-on.repl-old { outline: 3px dashed #f76707; outline-offset: -3px; }
+/* v240: an old (replaced) drawing: the whole sheet goes red with a red bar on top */
+.old-tint { display: none; position: absolute; inset: 0; background: rgb(255 70 70 / .5); mix-blend-mode: multiply; pointer-events: none; z-index: 2; }
+.stage.old-on .old-tint { display: block; }
+.stage.old-on .sheet.repl-old { outline: 4px solid #d00; outline-offset: -4px; }
+.old-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100% - 16px); background: #c00; color: #fff; font-weight: 700; font-size: 14px; padding: 8px 12px; border-radius: 10px; box-shadow: 0 3px 12px rgb(0 0 0 / .3); }
+.old-bar[hidden] { display: none; }
+.old-bar .btn { background: #fff; color: #c00; border-color: #fff; font-weight: 700; }
+.old-list { display: grid; gap: 8px; margin: 10px 0; }
+.old-pick { justify-content: flex-start; text-align: left; border-color: #d00; color: #b00; background: #fff0f0; }
+.old-pick-new { border-color: var(--line, #ccc); color: inherit; background: inherit; font-weight: 700; }
+#rmTbl select { max-width: 100%; }
+#rmTbl tr.rm-none td { color: var(--muted); }
+@media print { .old-tint, .old-bar { display: none !important; } }
 @media print { .sheet.cv-on > img { opacity: 1; } .view-cv { display: none; } }
 .sharp-btn { position: absolute; top: 44px; right: 12px; font-size: 14px; padding: 8px 14px; box-shadow: 0 3px 12px rgb(0 0 0 / .25); z-index: 3; }
 .stage.panning, .stage.panning * { cursor: grabbing !important; }
@@ -585,12 +599,12 @@ li.cnt.skipped .cnt-main { opacity: .5; text-decoration: line-through; }
 li.cnt.pc .cnt-main b::after { content: " · Precon"; font-weight: 600; color: #7048e8; font-family: var(--font-sans, inherit); font-size: 11px; }
 .ord-skip { font-size: 13px; } .ord-skip button { margin-left: 6px; }
 /* Field login (Jonathan 2026-10-30): the PM and super look, measure and print; the estimate is locked */
-.role-field :is(#uploadBtn, #blankBtn, #photoBtn, #drawBtn, #bbBtn, #bgLoad, #newJobBtn, #coBtn, #altBtn, #clearBtn, #replBtn, #lblBtn, #symBtn, #pnlBtn, #schedBtn, #impBtn, #addCountBtn, #addWireBtn, #addDitchBtn,
+.role-field :is(#uploadBtn, #blankBtn, #photoBtn, #drawBtn, #bbBtn, #bgLoad, #newJobBtn, #coBtn, #altBtn, #clearBtn, #replBtn, #replManyBtn, #lblBtn, #symBtn, #pnlBtn, #schedBtn, #impBtn, #addCountBtn, #addWireBtn, #addDitchBtn,
   #scaleBtn, #hlYBtn, #hlRBtn, #hlQBtn, #roomBtn, #fileBtn, #histUndo, #histRedo, #tsDbo, #tsRomex, #tsAllBox,
   #jobForm, #teamWhoBox, #jobsOpenFile, .cnt-edit, .psec[data-fold="toolbox"], .tool-sub, .feed-edit) { display: none !important; }
 /* v226: field logins with "Add and replace sheets" (the super) get the sheet buttons and the sheet name box */
 html.role-field:not(.can-sheets) #labelForm { display: none !important; }
-html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn) { display: inline-flex !important; }
+html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn, #replManyBtn) { display: inline-flex !important; }
 .review-bar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 60; max-width: min(760px, calc(100vw - 24px)); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
   padding: 10px 14px; border-radius: 10px; background: #f3efff; border: 1px solid #7048e8; color: #2b1a66; box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 14px; }
 .review-bar a { color: #4b2bc4; font-weight: 600; }
@@ -1222,7 +1236,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v238<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v240<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1341,7 +1355,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       </span>
     </div>
     <section class="viewer" id="viewer">
-      <div class="stage" id="stage"><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
+      <div class="stage" id="stage"><div class="old-tint" aria-hidden="true"></div><div class="old-bar no-print" id="oldBar" hidden role="status"><span id="oldText"></span><button class="btn sm" type="button" id="oldNext">Older ›</button><button class="btn sm old-back" type="button" id="oldBack">Back to newest</button></div><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
       <div class="selbar pnl-wiz" id="pnlWiz" hidden role="status">
         <span id="pnlWizT"></span>
         <button class="btn sm" id="pnlWizSkip" type="button">Skip</button>
@@ -1445,7 +1459,8 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
           <button class="btn tool" id="officeMkBtn" type="button" hidden title="Show the office mark-ups faded, or hide them. Nothing changes in the estimate.">Office mark-ups: faded</button>
           <button class="btn tool primary" id="markupsBtn" type="button" hidden title="The drawings are marked up: save the field marks, copy a link that opens straight to them, and send it to the COO for approval in the leadership app">Mark-ups done: send to COO</button>
           <button class="btn tool" id="replBtn" type="button" title="Addendum: swap this sheet for a revised drawing and keep your markups">Replace sheet</button>
-          <button class="btn tool" id="replOld" type="button" aria-pressed="false" title="Flip between the old and new drawing" hidden>Show old</button>
+          <button class="btn tool" id="replOld" type="button" aria-pressed="false" title="See the drawing this sheet had before it was replaced. Old copies show red." hidden>Show old</button>
+          <button class="btn tool" id="replManyBtn" type="button" title="Addendum with many sheets: pick the new PDF, the app matches each page to your sheet with the same number, and one date goes on all of them">Replace several sheets</button>
           <button class="btn tool" id="replAlign" type="button" aria-pressed="false" title="Click 2 spots on the old drawing and the same 2 on the new one, and your markups move to match" hidden>Line up</button>
           <p class="tool-sub">Let the app read it</p>
           <button class="btn tool hl-sched" id="fwBtn" type="button" title="Find words: type a word (like GFCI, WP or LP-1) and every place it's written on every sheet gets highlighted, with a list to jump to each one">Find words</button>
@@ -1932,11 +1947,37 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <p class="hint" id="replWhy"></p>
     <label id="replPageBox">Page of the new PDF<input type="number" id="replPage" min="1" value="1"></label>
     <label>Mark it as<input type="text" id="replAdd" placeholder="e.g. Addendum 1"></label>
+    <label>Date of the new drawing <span class="lbl-addrow"><input type="text" id="replDate" placeholder="like 12/4/26" autocomplete="off"><button class="btn sm" type="button" id="replToday">Today's date</button></span></label>
+    <p class="hint">The date goes after the sheet's name. The old drawing is kept, and shows red when you look at it.</p>
     <p class="hint">Your counts, runs, notes and scale stay on the sheet. If the new drawing sits a little off, use <b>Line up</b> under Tools after.</p>
     <div class="actions"><button class="btn" type="button" id="replCancel">Cancel</button><button class="btn primary" type="submit">Replace</button></div>
   </form>
 </div>
 <input type="file" id="replInput" accept="application/pdf,image/*" hidden>
+<input type="file" id="replManyInput" accept="application/pdf" hidden>
+
+<div class="modal" id="rmModal" hidden role="dialog" aria-modal="true" aria-labelledby="rmTitle">
+  <div class="modal-card trk-card">
+    <h2 id="rmTitle">Replace several sheets</h2>
+    <p class="hint" id="rmHint"></p>
+    <div class="lbl-opts">
+      <label>Mark them as<input type="text" id="rmAdd" placeholder="e.g. Addendum 2" autocomplete="off"></label>
+      <label>Date for all of them <span class="lbl-addrow"><input type="text" id="rmDate" placeholder="like 12/4/26" autocomplete="off"><button class="btn sm" type="button" id="rmToday">Today's date</button></span></label>
+    </div>
+    <p class="hint">The date goes after each sheet's name. Old drawings are kept (Show old under Tools), and show red.</p>
+    <div class="trk-wrap"><table class="co-tbl" id="rmTbl"></table></div>
+    <div class="actions"><button class="btn" type="button" id="rmCancel">Cancel</button><button class="btn primary" type="button" id="rmOk">Replace sheets</button></div>
+  </div>
+</div>
+
+<div class="modal" id="oldModal" hidden role="dialog" aria-modal="true" aria-labelledby="oldTitle">
+  <div class="modal-card">
+    <h2 id="oldTitle">Which drawing?</h2>
+    <p class="hint">Old copies show red so nobody counts off them by mistake.</p>
+    <div class="old-list" id="oldList"></div>
+    <div class="actions"><button class="btn" type="button" id="oldCancel">Cancel</button></div>
+  </div>
+</div>
 
 <div class="modal" id="jfModal" hidden role="dialog" aria-modal="true" aria-labelledby="jfTitle">
   <div class="modal-card">
@@ -2308,7 +2349,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 <script>
 const MAX_PAGES = 200;
 const THUMB_SIDE = 320; // px; the sheet rail shows these small copies, never the full sheets
-let coScope = null, showOld = false; // the change order being counted (null = base bid); showing a replaced sheet's old drawing
+let coScope = null, showOld = 0; // the change order being counted (null = base bid); showing a replaced sheet's old drawing
 const MAX_SIDE = 3200; // px on the long side; enough for a 2x corner zoom to stay sharp
 const ZOOM_LABEL = { FULL: "Full sheet", TL: "Top left · 2×", TR: "Top right · 2×", BL: "Bottom left · 2×", BR: "Bottom right · 2×" };
 
@@ -2343,9 +2384,9 @@ function db() {
 async function store(fn, name = "pages") {
   try { const d = await db(); const tx = d.transaction(name, "readwrite"); fn(tx.objectStore(name)); await new Promise(r => { tx.oncomplete = tx.onerror = tx.onabort = r; }); } catch (e) {}
 }
-const meta = p => ({ fileId: p.fileId || null, name: p.name, zoom: p.zoom, pxPerInch: p.pxPerInch || null, ftPerPx: p.ftPerPx || null, scaleLabel: p.scaleLabel || "", runs: p.runs, devices: p.devices, hl: p.hl || [], pins: p.pins || [], sk: p.sk || [], kind: p.kind || "", rooms: p.rooms || [], add: p.add || "", prevAdd: p.prevAdd || "", cloud: p.cloud || null });
+const meta = p => ({ fileId: p.fileId || null, name: p.name, zoom: p.zoom, pxPerInch: p.pxPerInch || null, ftPerPx: p.ftPerPx || null, scaleLabel: p.scaleLabel || "", runs: p.runs, devices: p.devices, hl: p.hl || [], pins: p.pins || [], sk: p.sk || [], kind: p.kind || "", rooms: p.rooms || [], add: p.add || "", addDate: p.addDate || "", prevAdd: p.prevAdd || "", olds: p.olds || [], cloud: p.cloud || null });
 // vec = that sheet's own one-page PDF, so zooming in draws it sharp (v136)
-const savePage = (p, i) => p.example ? null : (scheduleSync(), (async () => { const r = await packRec({ id: p.id, jobId: job.id, order: i, blob: p.blob, thumb: p.thumb || null, words: p.words || null, prevBlob: p.prevBlob || null, vec: p.vec || null }); return store(s => s.put({ ...r, ...meta(p) })); })());
+const savePage = (p, i) => p.example ? null : (scheduleSync(), (async () => { const r = await packRec({ id: p.id, jobId: job.id, order: i, blob: p.blob, thumb: p.thumb || null, words: p.words || null, prevBlob: p.prevBlob || null, prev2Blob: p.prev2Blob || null, prev3Blob: p.prev3Blob || null, vec: p.vec || null }); return store(s => s.put({ ...r, ...meta(p) })); })());
 const saveMeta = (p, quiet) => p.example ? null : (quiet || scheduleSync(), store(s => { const g = s.get(p.id); g.onsuccess = () => g.result && s.put({ ...g.result, ...meta(p) }); }));
 async function getAll(name) {
   const d = await db();
@@ -2372,15 +2413,15 @@ const WEBKIT_IDB = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.ma
 async function packRec(r) {
   if (!WEBKIT_IDB) return r;
   const o = { ...r };
-  for (const k of ["blob", "thumb", "vec", "prevBlob"]) if (o[k] instanceof Blob) { try { o[k] = await packBlob(o[k]); } catch (e) {} }
+  for (const k of ["blob", "thumb", "vec", "prevBlob", "prev2Blob", "prev3Blob"]) if (o[k] instanceof Blob) { try { o[k] = await packBlob(o[k]); } catch (e) {} }
   return o;
 }
-function unpackRec(r) { if (r) ["blob", "thumb", "vec", "prevBlob"].forEach(k => { if (r[k] && r[k].ab) r[k] = unpackBlob(r[k]); }); return r; }
+function unpackRec(r) { if (r) ["blob", "thumb", "vec", "prevBlob", "prev2Blob", "prev3Blob"].forEach(k => { if (r[k] && r[k].ab) r[k] = unpackBlob(r[k]); }); return r; }
 async function loadSaved(jobId) {
   try {
     const all = await pagesOf(jobId);
     return all.sort((a, b) => a.order - b.order).map(r => ({ id: r.id, name: r.name || "", zoom: r.zoom || "FULL", blob: r.blob, url: URL.createObjectURL(r.blob), thumb: r.thumb || null, thumbUrl: r.thumb ? URL.createObjectURL(r.thumb) : null,
-      pxPerInch: r.pxPerInch || null, ftPerPx: r.ftPerPx || null, scaleLabel: r.scaleLabel || "", runs: r.runs || [], devices: r.devices || [], hl: r.hl || [], pins: r.pins || [], sk: r.sk || [], kind: r.kind || "", rooms: r.rooms || [], fileId: r.fileId || null, words: r.words || null, add: r.add || "", prevAdd: r.prevAdd || "", prevBlob: r.prevBlob || null, vec: r.vec || null, cloud: r.cloud || null }))
+      pxPerInch: r.pxPerInch || null, ftPerPx: r.ftPerPx || null, scaleLabel: r.scaleLabel || "", runs: r.runs || [], devices: r.devices || [], hl: r.hl || [], pins: r.pins || [], sk: r.sk || [], kind: r.kind || "", rooms: r.rooms || [], fileId: r.fileId || null, words: r.words || null, add: r.add || "", addDate: r.addDate || "", prevAdd: r.prevAdd || "", olds: r.olds || [], prevBlob: r.prevBlob || null, prev2Blob: r.prev2Blob || null, prev3Blob: r.prev3Blob || null, vec: r.vec || null, cloud: r.cloud || null }))
       .map((p, i, all) => ({ ...p, zoom: all[0].zoom === "FREE" ? "FULL" : all[0].zoom })); // every sheet shares one zoom
   } catch (e) { return []; }
 }
@@ -2618,7 +2659,7 @@ function sheetFix(p, big) {
         URL.revokeObjectURL(p.url); p.blob = b; p.url = URL.createObjectURL(b);
         const packed = await packBlob(b);
         await store(s => { const g = s.get(p.id); g.onsuccess = () => g.result && s.put({ ...g.result, blob: packed }); });
-        if (pages[current] === p && !(showOld && p.prevBlob)) $("sheetImg").src = p.url;
+        if (pages[current] === p && !oldOn(p)) $("sheetImg").src = p.url;
         if (!c.thumb) { p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); p.thumbUrl = null; p.thumb = null; needThumb(p); }
       } else {
         let t = null;
@@ -2971,15 +3012,15 @@ async function sheetRotate(p, deg) {
     };
     const { c, W, H } = await turn(p.blob);
     const fn = deg === 90 ? q => [H - q[1], q[0]] : deg === -90 ? q => [q[1], W - q[0]] : q => [W - q[0], H - q[1]];
-    const prev = p.prevBlob ? await canvasBlob((await turn(p.prevBlob)).c) : null;
+    const prevs = []; for (const f of OLD_SLOTS) prevs.push(p[f] ? await canvasBlob((await turn(p[f])).c) : null);
     const [big, small] = await encodeSheet(c);
     replMap(p, fn, 1);
     if (p.ghost) replMap(p.ghost, fn, 1);
     if (p.words) p.words = p.words.map(w => { const a = fn([w[1], w[2]]), b = fn([w[1] + w[3], w[2] + w[4]]);
       return [w[0], Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), deg === 180 ? w[5] : w[5] ? 0 : 1, ...w.slice(6)]; });
-    URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); p.prevUrl && URL.revokeObjectURL(p.prevUrl);
+    URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); oldForget(p);
     p.blob = big; p.url = URL.createObjectURL(big); p.thumb = small; p.thumbUrl = small ? URL.createObjectURL(small) : null;
-    if (prev) { p.prevBlob = prev; p.prevUrl = null; }
+    OLD_SLOTS.forEach((f, i) => { if (prevs[i]) p[f] = prevs[i]; });
     p.vec = null; vecForget(p); bitmaps.delete(p.id); p.view = null;
     if (fw) fw.hits = fw.hits.filter(h => h.pg !== p);
     // undo would put the marks back where they were on the unturned sheet
@@ -3011,12 +3052,13 @@ function renderSheet() {
     $("sheet").style.visibility = "hidden"; $("zoomTag").hidden = true; sharpBtnShow();
     $("pos").textContent = "–"; $("sheetNo").textContent = "Sheet –"; $("phSheet").textContent = "No sheets"; $("progress").textContent = ""; return; }
   $("sheet").style.visibility = ""; $("zoomTag").hidden = false;
-  const want = showOld && p.prevBlob ? prevUrl(p) : p.url;
+  if (showOld && !oldOn(p)) showOld = 0;
+  const want = oldOn(p) ? oldUrl(p, showOld) : p.url;
   if (img.getAttribute("src") !== want) img.src = want;
-  img.classList.toggle("repl-old", want !== p.url);
+  img.classList.toggle("repl-old", want !== p.url); oldBar(p);
   $("replBtn").disabled = !has || !!cmp || !!p.example;
   $("replOld").hidden = $("replAlign").hidden = !p.prevBlob;
-  $("replOld").setAttribute("aria-pressed", want !== p.url); $("replOld").textContent = want !== p.url ? `Showing old (${p.prevAdd || "original"})` : "Show old";
+  { const n = oldsOf(p).length; $("replOld").setAttribute("aria-pressed", want !== p.url); $("replOld").textContent = want !== p.url ? `Showing old copy` : n > 1 ? `Old copies (${n})` : "Show old"; }
   paintCmp();
   applyZoom();
   $("pos").textContent = `${current + 1} / ${pages.length}`;
@@ -3147,7 +3189,7 @@ function vcPaint(cv, sh, st, img, p) {
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "medium";
   const L = vcMip(img, z * dpr * fit.s);
   put(L.c, L.w, L.h, 0, 0, fit.dw, fit.dh);
-  if (!cmp && !(showOld && p.prevBlob)) {
+  if (!cmp && !oldOn(p)) {
     const dw = fit.dw | 0;
     tiles.filter(q => q.pid === p.id && q.dw === dw && z * dpr / q.d >= 0.45).sort((a, b) => a.d - b.d)
       .forEach(q => put(q.c, q.c.width, q.c.height, q.x0, q.y0, q.x1, q.y1));
@@ -3191,7 +3233,7 @@ const tileHas = (p, x0, y0, x1, y1, d, zd) => tiles.some(q => q.pid === p.id && 
 async function sharpRender() {
   const p = pages[current], img = $("sheetImg"), sh = $("sheet");
   if (!p || !fit || !img.naturalWidth || !window.pdfjsLib) return;
-  if (!hasVec(p) || cmp || (showOld && p.prevBlob)) return;
+  if (!hasVec(p) || cmp || oldOn(p)) return;
   const v = viewOf(p), dpr = window.devicePixelRatio || 1;
   if (blurAt(p, v) < 1.15) return; // the picture is sharp enough here; kept pieces stay for the next zoom in
   const seq = ++sharpSeq; if (sharpTask) { try { sharpTask.cancel(); } catch (e) {} sharpTask = null; }
@@ -7105,9 +7147,56 @@ async function coPull() {
 { const inner = renderTakeoff; renderTakeoff = function () { const r = inner.apply(this, arguments); const c = coCur(); if (c && !/^Change order/.test($("tsTitle").textContent)) $("tsTitle").textContent = `${coLabel(c)} · ${$("tsTitle").textContent}`; return r; }; }
 
 /* ---------- Addendum: replace a sheet, keep the markups ---------- */
+/* v240 (Jonathan 2026-12-04): every replace keeps the drawing it took out, up to 3 old copies a sheet (prevBlob = the newest
+   old one, then prev2Blob, prev3Blob; p.olds[i] = { add, date } says what each was). An old copy shows with the whole sheet
+   tinted red and a red bar, so nobody counts off it by mistake. Replace several sheets at once, with one date for all of
+   them; the date goes after each sheet's name. */
+const OLD_SLOTS = ["prevBlob", "prev2Blob", "prev3Blob"], OLD_CLOUD = ["prev", "prev2", "prev3"];
+const oldsOf = p => OLD_SLOTS.map((f, i) => {
+  if (!p[f]) return null;
+  const o = (p.olds || [])[i] || {};
+  return { n: i + 1, add: o.add || (i === 0 && p.prevAdd) || "older copy", date: o.date || "" };
+}).filter(Boolean);
+const oldOn = p => !!(showOld && p && p[OLD_SLOTS[showOld - 1]]);
+const oldUrl = (p, n) => { p.oldUrls = p.oldUrls || {}; return p.oldUrls[n] || (p.oldUrls[n] = URL.createObjectURL(p[OLD_SLOTS[n - 1]])); };
+const oldForget = p => { Object.values(p.oldUrls || {}).forEach(u => URL.revokeObjectURL(u)); p.oldUrls = {}; };
+const oldTag = o => [o.add, o.date].filter(Boolean).join(" · ");
+const todayMDY = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`; };
+const reEsc = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// the sheet's name with the last addendum tag taken off and the new one (label + date) put on
+function replName(name, oldAdd, add, date) {
+  let base = String(name || "").trim();
+  if (oldAdd) base = base.replace(new RegExp(`\\s*\\(${reEsc(oldAdd)}[^)]*\\)\\s*$`, "i"), "");
+  const tag = [add, date].filter(Boolean).join(" ");
+  return tag ? `${base} (${tag})` : base;
+}
+// the red bar over an old copy
+function oldBar(p) {
+  const on = oldOn(p), bar = $("oldBar");
+  $("stage").classList.toggle("old-on", on); bar.hidden = !on;
+  if (!on) return;
+  const all = oldsOf(p), o = all.find(x => x.n === showOld) || {};
+  $("oldText").textContent = `OLD COPY${all.length > 1 ? ` ${showOld} of ${all.length}` : ""}: ${oldTag(o) || "older drawing"}. Not the newest drawing.`;
+  $("oldNext").hidden = all.length < 2;
+}
+$("oldBack").onclick = () => { showOld = 0; renderSheet(); };
+$("oldNext").onclick = () => { const p = pages[current], n = oldsOf(p).length; showOld = showOld >= n ? 1 : showOld + 1; renderSheet(); };
+$("replOld").onclick = () => {
+  const p = pages[current]; if (!p) return;
+  const all = oldsOf(p);
+  if (showOld) { showOld = 0; return renderSheet(); }
+  if (all.length < 2) { showOld = 1; return renderSheet(); }
+  const cur = [p.add, p.addDate].filter(Boolean).join(" · ");
+  $("oldList").replaceChildren(
+    Object.assign(document.createElement("button"), { type: "button", className: "btn old-pick old-pick-new", textContent: `Newest drawing${cur ? ` (${cur})` : ""}`, onclick: () => { $("oldModal").hidden = true; showOld = 0; renderSheet(); } }),
+    ...all.map(o => Object.assign(document.createElement("button"), { type: "button", className: "btn old-pick", textContent: `Old copy ${o.n}: ${oldTag(o)}`, onclick: () => { $("oldModal").hidden = true; showOld = o.n; renderSheet(); } })));
+  $("oldModal").hidden = false;
+};
+$("oldCancel").onclick = () => { $("oldModal").hidden = true; };
+
 let replFile = null, replPdf = null;
-const prevUrl = p => p.prevUrl || (p.prevUrl = URL.createObjectURL(p.prevBlob));
 $("replBtn").onclick = () => { const p = pages[current]; if (!p || p.example) return; if (fieldMode && !shOk()) return fieldNo(); $("replInput").click(); };
+const nextAdd = () => `Addendum ${Math.max(0, ...pages.map(x => +(String(x.add || "").match(/addendum\s*(\d+)/i) || [])[1] || 0)) + 1}`;
 $("replInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   replFile = f; replPdf = null;
@@ -7116,7 +7205,7 @@ $("replInput").onchange = async e => {
     if (!window.pdfjsLib) return toast("The PDF reader didn't load. Check your connection and reload.");
     try { replPdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { return toast("That PDF couldn't be read."); }
   }
-  const p = pages[current], adds = pages.map(x => +(String(x.add || "").match(/addendum\s*(\d+)/i) || [])[1] || 0);
+  const p = pages[current];
   $("replWhy").textContent = `${sheetName(p, current)} gets the new drawing from ${f.name}.`;
   $("replPageBox").hidden = true; $("replPage").max = replPdf ? replPdf.numPages : 1; $("replPage").value = 1;
   if (replPdf && replPdf.numPages > 1) {
@@ -7124,53 +7213,137 @@ $("replInput").onchange = async e => {
     if (!pick || !pick.length) { replPdf.destroy(); replPdf = null; return; }
     $("replPage").value = pick[0]; $("replWhy").textContent = `${sheetName(p, current)} gets page ${pick[0]} of ${f.name}.`;
   }
-  $("replAdd").value = `Addendum ${Math.max(0, ...adds) + 1}`;
+  $("replAdd").value = nextAdd(); $("replDate").value = todayMDY();
   $("replModal").hidden = false; $("replAdd").focus();
 };
+$("replToday").onclick = () => { $("replDate").value = todayMDY(); };
 $("replCancel").onclick = () => { $("replModal").hidden = true; replPdf && replPdf.destroy(); replPdf = null; };
+// put a new drawing on sheet p. src = { pdf, n, lib } for a PDF page (lib = the file ready to split for sharp zoom) or { file } for a picture
+async function replDo(p, src, label, date) {
+  const idx = pages.indexOf(p);
+  let canvas, pxPerInch = null, words = null, vecNew = null;
+  if (src.pdf) {
+    const page = await src.pdf.getPage(src.n);
+    const v1 = page.getViewport({ scale: 1 }), scale = Math.min(4, MAX_SIDE / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale });
+    canvas = document.createElement("canvas"); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    try { words = textWords((await page.getTextContent()).items, vp); } catch (er) {}
+    pxPerInch = 72 * scale;
+    vecNew = src.lib ? await vecPage(src.lib, src.n) : null;
+  } else {
+    const bmp = await createImageBitmap(src.file); canvas = document.createElement("canvas"); canvas.width = bmp.width; canvas.height = bmp.height;
+    const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+  }
+  // keep the old drawings at the new size, so old and new share one set of points
+  const resize = async blob => {
+    const b = await createImageBitmap(blob), oc = document.createElement("canvas"); oc.width = canvas.width; oc.height = canvas.height;
+    const ox = oc.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, oc.width, oc.height); ox.drawImage(b, 0, 0, oc.width, oc.height);
+    const w = b.width, h = b.height; b.close && b.close(); return { blob: await canvasBlob(oc), w, h };
+  };
+  const cur = await resize(p.blob), sx = canvas.width / cur.w, sy = canvas.height / cur.h, same = Math.abs(sx - 1) < 1e-3 && Math.abs(sy - 1) < 1e-3;
+  const keep = []; // the old copies that stay (the 3rd oldest drops off)
+  for (const f of OLD_SLOTS.slice(0, OLD_SLOTS.length - 1)) if (p[f]) keep.push(same ? p[f] : (await resize(p[f])).blob);
+  if (!fieldMode) remember();
+  if (!same) { replMap(p, q => [q[0] * sx, q[1] * sy], sx); if (fieldMode) ghostMap(p, q => [q[0] * sx, q[1] * sy], sx); }
+  const oldName = sheetName(p, idx);
+  const [big, small] = await encodeSheet(canvas);
+  const olds = [{ add: p.add || "Original", date: p.addDate || "" }, ...oldsOf(p).map(o => ({ add: o.add, date: o.date }))].slice(0, OLD_SLOTS.length);
+  URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); oldForget(p);
+  [cur.blob, ...keep].forEach((b, i) => { p[OLD_SLOTS[i]] = b; });
+  for (let i = keep.length + 1; i < OLD_SLOTS.length; i++) p[OLD_SLOTS[i]] = null;
+  p.olds = olds; p.prevAdd = olds[0].add;
+  if (p.cloud) { // the online copies move down a slot with them
+    const c = { ...p.cloud };
+    for (let i = OLD_CLOUD.length - 1; i > 0; i--) { if (c[OLD_CLOUD[i - 1]]) c[OLD_CLOUD[i]] = c[OLD_CLOUD[i - 1]]; else delete c[OLD_CLOUD[i]]; }
+    delete c.prev; p.cloud = c;
+  }
+  p.blob = big; p.url = URL.createObjectURL(big); p.thumb = small; p.thumbUrl = small ? URL.createObjectURL(small) : null;
+  p.words = words && words.length ? words : null;
+  p.vec = vecNew; vecForget(p); try { bitmaps.delete(p.id); } catch (e) {}
+  if (pxPerInch && !p.ftPerPx) p.pxPerInch = pxPerInch;
+  p.name = replName(p.name || oldName, p.add, label, date);
+  p.add = label; p.addDate = date;
+  savePage(p, idx);
+  if (fieldMode) shOp({ op: "repl", id: p.id, sx, sy, add: label, date, sn: oldName, ppi: pxPerInch || null });
+}
 $("replForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const p = pages[current], label = $("replAdd").value.trim();
+  const p = pages[current], label = $("replAdd").value.trim(), date = $("replDate").value.trim();
   $("replModal").hidden = true;
   busy("Putting in the new drawing…", .3, sheetName(p, current));
   try {
-    let canvas, pxPerInch = null, words = null;
-    if (replPdf) {
-      const n = Math.min(replPdf.numPages, Math.max(1, +$("replPage").value || 1)), page = await replPdf.getPage(n);
-      const v1 = page.getViewport({ scale: 1 }), scale = Math.min(4, MAX_SIDE / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale });
-      canvas = document.createElement("canvas"); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      try { words = textWords((await page.getTextContent()).items, vp); } catch (er) {}
-      pxPerInch = 72 * scale; replPdf.destroy(); replPdf = null;
-      const lib = await vecSource(replFile); p.vecNew = lib ? await vecPage(lib, n) : null;
-    } else {
-      const bmp = await createImageBitmap(replFile); canvas = document.createElement("canvas"); canvas.width = bmp.width; canvas.height = bmp.height;
-      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
-    }
-    const old = await createImageBitmap(p.blob), sx = canvas.width / old.width, sy = canvas.height / old.height;
-    // keep the old drawing at the new size, so old and new share one set of points
-    const oc = document.createElement("canvas"); oc.width = canvas.width; oc.height = canvas.height;
-    const ox = oc.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, oc.width, oc.height); ox.drawImage(old, 0, 0, oc.width, oc.height); old.close && old.close();
-    const prevBlob = await canvasBlob(oc);
-    if (!fieldMode) remember();
-    if (Math.abs(sx - 1) > 1e-3 || Math.abs(sy - 1) > 1e-3) { replMap(p, q => [q[0] * sx, q[1] * sy], sx); if (fieldMode) ghostMap(p, q => [q[0] * sx, q[1] * sy], sx); }
-    const oldName = sheetName(p, current);
-    const [big, small] = await encodeSheet(canvas);
-    URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); p.prevUrl && URL.revokeObjectURL(p.prevUrl);
-    p.prevAdd = p.add || "original"; p.prevBlob = prevBlob; p.prevUrl = null;
-    p.blob = big; p.url = URL.createObjectURL(big); p.thumb = small; p.thumbUrl = small ? URL.createObjectURL(small) : null;
-    if (words && words.length) p.words = words; else p.words = null;
-    p.vec = p.vecNew || null; delete p.vecNew; vecForget(p);
-    if (pxPerInch && !p.ftPerPx) p.pxPerInch = pxPerInch;
-    p.add = label; if (label && !new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(p.name)) p.name = `${p.name || sheetName(p, current)} (${label})`;
-    showOld = false;
-    savePage(p, current); touchJob();
-    if (fieldMode) shOp({ op: "repl", id: p.id, sx, sy, add: label, sn: oldName, ppi: pxPerInch || null });
+    const src = replPdf ? { pdf: replPdf, n: Math.min(replPdf.numPages, Math.max(1, +$("replPage").value || 1)), lib: await vecSource(replFile) } : { file: replFile };
+    await replDo(p, src, label, date);
+    replPdf && replPdf.destroy(); replPdf = null;
+    showOld = 0; touchJob();
     busy(null, null); renderAll();
-    toast(`New drawing is in, with your markups. If they sit off, click Line up under Tools. Show old flips back to the old drawing.`);
-  } catch (er) { busy(null, null); toast("Couldn't use that drawing. Try the PDF again, or a picture of the sheet."); }
+    toast(`New drawing is in, with your markups. The old one is kept: tap Show old under Tools to see it (it shows red).`);
+  } catch (er) { busy(null, null); replPdf && replPdf.destroy(); replPdf = null; toast("Couldn't use that drawing. Try the PDF again, or a picture of the sheet."); }
 });
+/* Replace several sheets at once: pick the new PDF, pick its pages, the app matches each page to the sheet with the same
+   sheet number (E-101 and so on), and one date goes on all of them. */
+const sheetCode = t => { const m = String(t || "").toUpperCase().match(/\b[A-Z]{1,3}[-.]?\d{1,3}(?:\.\d+)?[A-Z]?\b/); return m ? m[0].replace(/[-.\s]/g, "") : ""; };
+let rmPdf = null, rmFile = null, rmRows = [];
+$("replManyBtn").onclick = () => { if (!pages.some(p => !p.example)) return toast("Add the drawings first."); if (fieldMode && !shOk()) return fieldNo(); $("replManyInput").click(); };
+$("replManyInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!window.pdfjsLib) return toast("The PDF reader didn't load. Check your connection and reload.");
+  try { rmPdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; } catch (er) { return toast("That PDF couldn't be read."); }
+  rmFile = f;
+  const pick = rmPdf.numPages > 1 ? await pickPages(rmPdf, f.name, { multi: true, all: true, title: "Pick the new pages", verb: "Use" }) : [1];
+  if (!pick || !pick.length) { rmPdf.destroy(); rmPdf = null; return; }
+  busy("Reading the sheet numbers…", 0, f.name);
+  const mine = pages.map((p, i) => ({ p, i, code: sheetCode(sheetName(p, i)) })).filter(x => !x.p.example);
+  const used = new Set();
+  rmRows = [];
+  for (const [k, n] of pick.entries()) {
+    let code = "", label = "";
+    try {
+      const pg = await rmPdf.getPage(n), it = (await pg.getTextContent()).items.filter(t => /^[A-Z]{1,3}[-.]?\d{1,3}(\.\d+)?[A-Z]?$/.test(t.str.trim()));
+      // the sheet number is usually the biggest short text near the bottom right; take the first one that matches a sheet here
+      it.sort((a, b) => Math.abs(b.transform[3]) - Math.abs(a.transform[3]) || b.transform[4] - a.transform[4]);
+      for (const t of it) { const c = sheetCode(t.str); if (mine.some(x => x.code === c && !used.has(x.p.id))) { code = c; label = t.str.trim(); break; } }
+      if (!label && it.length) label = it[0].str.trim();
+    } catch (er) {}
+    const hit = code ? mine.find(x => x.code === code && !used.has(x.p.id)) : null;
+    if (hit) used.add(hit.p.id);
+    rmRows.push({ n, label, id: hit ? hit.p.id : "" });
+    busy("Reading the sheet numbers…", (k + 1) / pick.length, `Page ${k + 1} of ${pick.length}`);
+  }
+  busy(null, null);
+  $("rmAdd").value = nextAdd(); $("rmDate").value = todayMDY();
+  rmRender(); $("rmModal").hidden = false;
+};
+function rmRender() {
+  const opts = pages.map((p, i) => p.example ? "" : `<option value="${esc(p.id)}">${esc(sheetName(p, i))}</option>`).join("");
+  const found = rmRows.filter(r => r.id).length;
+  $("rmHint").textContent = `${rmFile ? rmFile.name : ""}: ${rmRows.length} page${rmRows.length === 1 ? "" : "s"}. ${found} matched a sheet by its number. Check each line, pick the sheet it replaces, or pick "Skip".`;
+  $("rmTbl").innerHTML = `<tr><th>New page</th><th>Replaces</th></tr>` + rmRows.map((r, k) => `<tr class="${r.id ? "" : "rm-none"}"><td>Page ${r.n}${r.label ? ` <b>${esc(r.label)}</b>` : ""}</td>
+    <td><select data-rm="${k}" aria-label="Sheet that page ${r.n} replaces"><option value="">Skip, don't use this page</option>${opts}</select></td></tr>`).join("");
+  $("rmTbl").querySelectorAll("select[data-rm]").forEach(s => { s.value = rmRows[+s.dataset.rm].id; s.onchange = () => { rmRows[+s.dataset.rm].id = s.value; rmCount(); s.closest("tr").classList.toggle("rm-none", !s.value); }; });
+  rmCount();
+}
+function rmCount() { const n = rmRows.filter(r => r.id).length; $("rmOk").textContent = n ? `Replace ${n} sheet${n === 1 ? "" : "s"}` : "Replace sheets"; $("rmOk").disabled = !n; }
+$("rmToday").onclick = () => { $("rmDate").value = todayMDY(); };
+$("rmCancel").onclick = () => { $("rmModal").hidden = true; rmPdf && rmPdf.destroy(); rmPdf = null; };
+$("rmOk").onclick = async () => {
+  const label = $("rmAdd").value.trim(), date = $("rmDate").value.trim(), todo = rmRows.filter(r => r.id);
+  const ids = todo.map(r => r.id); if (new Set(ids).size !== ids.length) return toast("Two pages are set to replace the same sheet. Pick a different sheet for one of them.");
+  $("rmModal").hidden = true;
+  let done = 0, bad = 0;
+  busy("Putting in the new drawings…", 0, "");
+  const lib = await vecSource(rmFile);
+  for (const r of todo) {
+    const p = pages.find(x => x.id === r.id); if (!p) continue;
+    busy("Putting in the new drawings…", done / todo.length, `${sheetName(p, pages.indexOf(p))} (${done + 1} of ${todo.length})`);
+    try { await replDo(p, { pdf: rmPdf, n: r.n, lib }, label, date); done++; } catch (er) { bad++; }
+    await new Promise(res => setTimeout(res));
+  }
+  rmPdf && rmPdf.destroy(); rmPdf = null;
+  showOld = 0; touchJob(); busy(null, null); renderAll();
+  toast(`${done} sheet${done === 1 ? "" : "s"} replaced${date ? `, marked ${date}` : ""}. The old drawings are kept: Show old under Tools shows them in red.${bad ? ` ${bad} couldn't be used.` : ""}`);
+};
 // move every markup on a sheet; s is how much bigger the drawing got, so the scale stays right in feet
 function replMap(p, fn, s) {
   p.devices.forEach(v => { [v.x, v.y] = fn([v.x, v.y]); });
@@ -7181,13 +7354,12 @@ function replMap(p, fn, s) {
   if (p.ftPerPx) p.ftPerPx /= s;
   if (p.pxPerInch) p.pxPerInch *= s;
 }
-$("replOld").onclick = () => { showOld = !showOld; renderSheet(); };
 // Line up: 2 spots on the old drawing, then the same 2 on the new; the markups follow
 let alignPts = null;
 $("replAlign").onclick = () => {
-  if (alignPts) { alignPts = null; showOld = false; renderSheet(); $("replAlign").setAttribute("aria-pressed", "false"); return toast("Line up stopped."); }
+  if (alignPts) { alignPts = null; showOld = 0; renderSheet(); $("replAlign").setAttribute("aria-pressed", "false"); return toast("Line up stopped."); }
   if (tool) setTool(null);
-  alignPts = []; showOld = true; renderSheet(); $("replAlign").setAttribute("aria-pressed", "true");
+  alignPts = []; showOld = 1; renderSheet(); $("replAlign").setAttribute("aria-pressed", "true");
   toast("Line up 1 of 4: click a sharp spot on the OLD drawing, like a column grid line crossing or a room corner.");
 };
 $("sheet").addEventListener("click", e => {
@@ -7195,9 +7367,9 @@ $("sheet").addEventListener("click", e => {
   e.stopPropagation(); e.preventDefault();
   const p = pages[current]; alignPts.push(imgPoint(e));
   const n = alignPts.length;
-  if (n === 1) { showOld = false; renderSheet(); return toast("Line up 2 of 4: click that same spot on the NEW drawing."); }
-  if (n === 2) { showOld = true; renderSheet(); return toast("Line up 3 of 4: click a second spot on the OLD drawing, far from the first."); }
-  if (n === 3) { showOld = false; renderSheet(); return toast("Line up 4 of 4: click that second spot on the NEW drawing."); }
+  if (n === 1) { showOld = 0; renderSheet(); return toast("Line up 2 of 4: click that same spot on the NEW drawing."); }
+  if (n === 2) { showOld = 1; renderSheet(); return toast("Line up 3 of 4: click a second spot on the OLD drawing, far from the first."); }
+  if (n === 3) { showOld = 0; renderSheet(); return toast("Line up 4 of 4: click that second spot on the NEW drawing."); }
   const [o1, n1, o2, n2] = alignPts; alignPts = null; $("replAlign").setAttribute("aria-pressed", "false");
   const dox = o2[0] - o1[0], doy = o2[1] - o1[1], dnx = n2[0] - n1[0], dny = n2[1] - n1[1], dd = dox * dox + doy * doy;
   if (dd < 100) { renderSheet(); return toast("Those two spots were too close together. Click Line up and pick spots farther apart."); }
@@ -7212,14 +7384,14 @@ $("sheet").addEventListener("click", e => {
 }, true);
 /* Page picker: thumbnails of a PDF's pages so only the ones you want get added (or the one that replaces a sheet).
    Thumbnails draw as they scroll into view, a few at a time, so a 200-page set opens quickly. */
-function pickPages(pdf, fileName, { multi = true, all = false, title } = {}) {
+function pickPages(pdf, fileName, { multi = true, all = false, title, verb = "Add" } = {}) {
   return new Promise(resolve => {
     const n = pdf.numPages, on = new Set(multi && all ? Array.from({ length: n }, (_, i) => i + 1) : []);
     $("pgTitle").textContent = title || (multi ? "Pick the pages to add" : "Pick a page");
     $("pgHint").textContent = multi ? `${fileName} has ${n} pages. Click the ones you want, then Add pages. Pages you already have don't need to come in again.` : `${fileName} has ${n} pages. Click the one you want.`;
     $("pgTools").hidden = !multi; $("pgOk").hidden = !multi;
     const grid = $("pgGrid"); grid.replaceChildren();
-    const count = () => { $("pgCount").textContent = `${on.size} of ${n} picked`; $("pgOk").textContent = on.size ? `Add ${on.size} page${on.size === 1 ? "" : "s"}` : "Add pages"; $("pgOk").disabled = !on.size; };
+    const count = () => { $("pgCount").textContent = `${on.size} of ${n} picked`; $("pgOk").textContent = on.size ? `${verb} ${on.size} page${on.size === 1 ? "" : "s"}` : `${verb} pages`; $("pgOk").disabled = !on.size; };
     let queue = Promise.resolve(), closed = false;
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting || e.target.dataset.drawn) return;
@@ -11271,7 +11443,7 @@ async function openJob(j) {
   if (teamOn && fieldDirty && job && job !== j) { clearTimeout(fieldTimer); await fieldPush(); }
   pages.forEach(p => { URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); });
   clearTimeout(syncTimer); syncWanted = false;
-  job = j; lsSet("aj-current-job", j ? j.id : null); showJobName(); coScope = null; try { coPulled = null; } catch (e) {} showOld = false; altScope = (j && !fieldMode && lsGet("aj-alt-" + j.id)) || null; if (!altCur()) altScope = null; coChip(); pcStamp();
+  job = j; lsSet("aj-current-job", j ? j.id : null); showJobName(); coScope = null; try { coPulled = null; } catch (e) {} showOld = 0; altScope = (j && !fieldMode && lsGet("aj-alt-" + j.id)) || null; if (!altCur()) altScope = null; coChip(); pcStamp();
   dropCmp(); sel.clear(); undoStack = []; redoStack = []; updHist(); tabs = [];
   if (teamOn) setDrive(j && j.teamUrl ? "ok" : "idle", j && j.teamUrl ? "Saved online" : "Saved on this computer");
   else setDrive(j && j.driveJsonId ? "ok" : "idle", j && j.driveJsonId ? "Saved to Google Drive" : null);
@@ -11494,7 +11666,7 @@ function enterField() {
    so the app keeps working when the internet drops and catches up when it's back. */
 let teamOn = false, teamJobs = [], teamIndex = {}, teamNewer = null, teamWho = lsGet("aj-who") || "";
 const segId = id => String(id).replace(/[^\w-]/g, "_").slice(0, 80);
-const TEAM_KEYS = [["img", "blob"], ["thumb", "thumb"], ["prev", "prevBlob"], ["vec", "vec"]];
+const TEAM_KEYS = [["img", "blob"], ["thumb", "thumb"], ["prev", "prevBlob"], ["prev2", "prev2Blob"], ["prev3", "prev3Blob"], ["vec", "vec"]];
 const wordsMark = w => w && w.length ? `${w.length}|${JSON.stringify(w[0]).slice(0, 60)}|${JSON.stringify(w[w.length - 1]).slice(0, 60)}` : "";
 const clockTime = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const whenSaved = t => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? clockTime(d) : d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + clockTime(d); };
@@ -11645,15 +11817,15 @@ async function pullTeam(f, { keepOnly } = {}) {
     const worker = async () => {
       while (next < data.pages.length) {
         const i = next++, pg = data.pages[i], h = have.get(pg.id) || {}, c = pg.cloud || {};
-        const [blob, thumb, prevBlob, words] = await Promise.all([get(c.img, h.blob), get(c.thumb, h.thumb), get(c.prev, h.prevBlob), get(c.words, h.words, wordsMark)]);
+        const [blob, thumb, prevBlob, prev2Blob, prev3Blob, words] = await Promise.all([get(c.img, h.blob), get(c.thumb, h.thumb), get(c.prev, h.prevBlob), get(c.prev2, h.prev2Blob), get(c.prev3, h.prev3Blob), get(c.words, h.words, wordsMark)]);
         const vec = h.vec && blob === h.blob && (!c.vec || h.vec.size === c.vec[1]) ? h.vec : null; // the sharp PDF is fetched only when someone zooms in
-        rows[i] = { ...pg, jobId: j.id, order: i, blob, thumb, prevBlob, words: words || null, vec, fileId: h.fileId || null };
+        rows[i] = { ...pg, jobId: j.id, order: i, blob, thumb, prevBlob, prev2Blob, prev3Blob, words: words || null, vec, fileId: h.fileId || null };
         busy(title, ++done / data.pages.length, `Sheet ${done} of ${data.pages.length}`);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
     // only rewrite sheets that changed: rewriting all of a big job at once froze phones (2026-10-30)
-    const same = (x, h) => h && x.blob === h.blob && x.thumb === (h.thumb || null) && x.prevBlob === (h.prevBlob || null) && x.words === (h.words || null) && x.vec === (h.vec || null) && x.order === h.order
+    const same = (x, h) => h && x.blob === h.blob && x.thumb === (h.thumb || null) && x.prevBlob === (h.prevBlob || null) && x.prev2Blob === (h.prev2Blob || null) && x.prev3Blob === (h.prev3Blob || null) && x.words === (h.words || null) && x.vec === (h.vec || null) && x.order === h.order
       && JSON.stringify(meta(x)) === JSON.stringify(meta({ ...h, name: h.name || "" }));
     const keep = new Set(rows.map(x => x && x.id)), changed = rows.filter(x => x && x.blob && !same(x, have.get(x.id)));
     await store(s => { have.forEach((_, id) => { if (!keep.has(id)) s.delete(id); }); });
@@ -11869,14 +12041,14 @@ const ghostMap = (p, fn, s) => { const g = ghostOf(p); replMap({ devices: g.devi
 // do the field's sheet steps on a copy of the job from online (data = the team-job JSON)
 function shApply(data, ops, mine) {
   const pgOf = id => data.pages.find(x => x.id === id), loc = id => mine.find(x => x.id === id);
-  const cloudOf = p => { const c = { ...(p.cloud || {}) }; if (!p.vec) delete c.vec; if (!p.words || !p.words.length) delete c.words; if (!p.prevBlob) delete c.prev; return c; };
+  const cloudOf = p => { const c = { ...(p.cloud || {}) }; if (!p.vec) delete c.vec; if (!p.words || !p.words.length) delete c.words; OLD_SLOTS.forEach((f, i) => { if (!p[f]) delete c[OLD_CLOUD[i]]; }); return c; };
   ops.forEach(o => {
     const pg = pgOf(o.id), p = loc(o.id);
     if (o.op === "add") {
       if (pg || !p || !p.cloud || !p.cloud.img) return;
       const sketch = p.kind === "sketch";
       data.pages.push({ id: p.id, name: p.name || "", zoom: p.zoom || "FULL", pxPerInch: p.pxPerInch || null, ftPerPx: sketch ? 1 / SK_GRID : p.fieldScale ? null : p.ftPerPx || null,
-        scaleLabel: sketch ? "Grid: 1 square = 1 ft" : p.fieldScale ? "" : p.scaleLabel || "", runs: [], devices: [], hl: [], pins: [], sk: [], kind: p.kind || "", rooms: [], add: p.add || "", prevAdd: p.prevAdd || "", cloud: cloudOf(p) });
+        scaleLabel: sketch ? "Grid: 1 square = 1 ft" : p.fieldScale ? "" : p.scaleLabel || "", runs: [], devices: [], hl: [], pins: [], sk: [], kind: p.kind || "", rooms: [], add: p.add || "", addDate: p.addDate || "", prevAdd: p.prevAdd || "", olds: p.olds || [], cloud: cloudOf(p) });
       return;
     }
     if (!pg) return; // the office took that sheet out meanwhile
@@ -11884,10 +12056,10 @@ function shApply(data, ops, mine) {
     if (o.op === "repl") {
       if (!p || !p.cloud || !p.cloud.img) return;
       if (Math.abs(o.sx - 1) > 1e-3 || Math.abs(o.sy - 1) > 1e-3) replMap(pg, q => [q[0] * o.sx, q[1] * o.sy], o.sx);
-      pg.prevAdd = pg.add || "original"; pg.cloud = cloudOf(p);
+      pg.olds = p.olds || []; pg.prevAdd = (pg.olds[0] || {}).add || pg.add || "original"; pg.cloud = cloudOf(p);
       if (o.ppi && !pg.ftPerPx) pg.pxPerInch = o.ppi;
-      pg.add = o.add || "";
-      if (o.add && !new RegExp(o.add.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(pg.name || "")) pg.name = `${pg.name || o.sn || "Sheet"} (${o.add})`;
+      pg.name = replName(pg.name || o.sn || "Sheet", pg.add, o.add || "", o.date || "");
+      pg.add = o.add || ""; pg.addDate = o.date || "";
     } else if (o.op === "map") {
       const [ar, ai, br, bi] = o.a;
       replMap(pg, q => [ar * q[0] - ai * q[1] + br, ar * q[1] + ai * q[0] + bi], Math.hypot(ar, ai));
@@ -13864,9 +14036,23 @@ const HELP = [
     "{tools:Replace sheet}",
     "Pick the new PDF or picture. If the PDF has more than one page, tap the page you want.",
     "**Mark it as** already says the next addendum (like Addendum 1). Change it if you want.",
-    "Tap **Replace**. Your counts, runs, notes and scale stay on the sheet.",
-    "To flip between the old and new drawing, tap **Show old** under Tools.",
+    "**Date of the new drawing** already has today's date. Type the date on the drawing if it's different. It goes after the sheet's name.",
+    "Tap **Replace**. Your counts, runs, notes and scale stay on the sheet, and the old drawing is kept.",
+    "To see the old drawing, tap **Show old** under Tools. It shows red. Tap **Back to newest** on the red bar to go back.",
     "If the new drawing sits a little off, tap **Line up** under Tools, tap 2 spots on the old drawing, then the same 2 spots on the new one."] },
+  { s: "Drawings (sheets)", t: "Change out many sheets at once (one date for all)", k: "replace several many sheets addendum revision revised date all pages bulletin", ok: () => helpShown("replManyBtn"), steps: [
+    "{tools:Replace several sheets}",
+    "Pick the new PDF from the architect. Tap the pages you want (or **All**), then tap **Use pages**.",
+    "The app reads each page's sheet number (like E-101) and picks your sheet with the same number. Check each line. Pick a different sheet, or **Skip**, if one is wrong.",
+    "**Mark them as** says the next addendum. **Date for all of them** has today's date. Type the drawing date if it's different.",
+    "Tap **Replace sheets**. Each sheet's name gets the addendum and date after it, like **E-101 Lighting (Addendum 2 12/4/26)**.",
+    "Your marks stay on every sheet, and each old drawing is kept (see **Look at an old drawing**)."] },
+  { s: "Drawings (sheets)", t: "Look at an old drawing (red copy)", k: "old drawing previous copy red show old revision history back newest", ok: () => helpShown("replBtn"), steps: [
+    "Go to a sheet that was replaced, in {list}.",
+    "{tools:Show old}",
+    "If the sheet was replaced more than once, tap which old copy you want. The app keeps the last 3.",
+    "The whole sheet turns red with a red bar on top, so everyone knows it is NOT the newest drawing.",
+    "Tap **Back to newest** on the red bar when you're done."] },
   { s: "Drawings (sheets)", t: "Name the sheets", k: "name sheets sheet name title label", ok: () => !fieldMode || shOk(), steps: [
     { p: "Tap **Sheet** in the middle of the bottom bar. While some sheets have no name, the **Sheet name** box shows above the sheet list.", d: "The **Sheet name** box is at the bottom of the screen." },
     "Type the name, like **E-101 First Floor Lighting**.",
