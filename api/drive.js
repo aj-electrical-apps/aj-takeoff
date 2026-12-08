@@ -1,0 +1,70 @@
+import { whoIs, has } from "../lib/session.js";
+import { loadDrive, saveDrive } from "../lib/team-store.js";
+import { canAi } from "../lib/ai.js";
+
+/* ---------- v243 New job from a Drive folder (Jonathan 2026-12-08: "add a new job to the app ... pull it from drive folder and put it in
+   and label the drawings and start the take offs and start the RFI process").
+   Google Drive is read through a small Google Apps Script that an Admin pastes into script.google.com once and deploys as a web app
+   ("Execute as: Me"). It only lists a folder's PDFs and hands back pieces of a file; it can't change anything. The app never talks to it
+   directly: this file keeps its address and key (team/admin/drive-*.json) and passes each request along, so the key stays on the server.
+   No Google Cloud project, OAuth client or API key is needed.
+   GET ?op=status                      -> { set, by, at, email }
+   GET ?op=list&folder=<link or id>    -> { name, files: [{ id, name, size, path, at }] }   PDFs in the folder and its subfolders
+   GET ?op=get&id=<file id>&start=<n>  -> the file's bytes from n (about 4 MB a piece; header X-Drive-N = bytes sent)
+   POST { op: "set", url, key }        Admin only: checks the helper answers, then saves it
+   POST { op: "clear" }                Admin only */
+const H = { "Cache-Control": "no-store" };
+const bad = (error, status = 400) => Response.json({ error }, { status, headers: H });
+const who0 = { id: "open", n: "Office", r: "admin", p: "admin" };
+const PIECE = 4000000;
+export const folderId = s => { s = String(s || "").trim(); const m = /\/folders\/([\w-]{10,})/.exec(s) || /[?&]id=([\w-]{10,})/.exec(s) || /^([\w-]{10,})$/.exec(s); return m ? m[1] : ""; };
+const okUrl = u => /^https:\/\/script\.google(usercontent)?\.com\/[\w/.\-?=&%]+$/.test(String(u || ""));
+async function ask(conf, params) {
+  const u = new URL(conf.url); Object.entries({ ...params, key: conf.key }).forEach(([k, v]) => u.searchParams.set(k, String(v)));
+  let r;
+  try { r = await fetch(u, { redirect: "follow", cache: "no-store" }); } catch (e) { throw new Error("Couldn't reach the Drive helper. Check its web address on the Admin page."); }
+  const t = await r.text(); let o;
+  try { o = JSON.parse(t); } catch (e) { throw new Error(/accounts\.google\.com|ServiceLogin/i.test(t) ? "Google asked for a sign-in. In the Drive helper's deployment, Who has access must be Anyone." : "The Drive helper didn't answer right. Check its web address on the Admin page."); }
+  if (o.error) throw new Error(o.error === "Wrong key" ? "The Drive helper's key doesn't match. Set it up again from the Admin page." : "Google Drive said: " + o.error);
+  return o;
+}
+async function conf() { const c = (await loadDrive()).data; return c && c.url && c.key ? c : null; }
+
+export async function GET(request) {
+  try {
+    const who = await whoIs(request) || who0, u = new URL(request.url), op = u.searchParams.get("op") || "status";
+    if (!canAi(who)) return bad("Starting a job from a Drive folder is for Admin and Estimator logins.", 403);
+    const c = await conf();
+    if (op === "status") return Response.json({ set: !!c, by: c ? c.by : "", at: c ? c.savedAt : "", email: c ? c.email || "" : "" }, { headers: H });
+    if (!c) return bad("The Drive helper isn't set up yet. An Admin sets it up once: Admin > Company & settings > Google Drive folders.", 409);
+    if (op === "list") {
+      const id = folderId(u.searchParams.get("folder")); if (!id) return bad("That doesn't look like a Google Drive folder link. In Drive, open the job folder, tap Share > Copy link, and paste it here.");
+      const o = await ask(c, { op: "list", id });
+      return Response.json({ id, name: o.name || "", files: (o.files || []).slice(0, 300) }, { headers: H });
+    }
+    if (op === "get") {
+      const id = String(u.searchParams.get("id") || ""), start = Math.max(0, parseInt(u.searchParams.get("start"), 10) || 0);
+      if (!/^[\w-]{10,}$/.test(id)) return bad("Which file?");
+      const o = await ask(c, { op: "get", id, start, len: PIECE });
+      const buf = Buffer.from(o.data || "", "base64");
+      return new Response(buf, { headers: { ...H, "Content-Type": "application/octet-stream", "X-Drive-N": String(buf.length) } });
+    }
+    return bad("Unknown request.");
+  } catch (e) { return bad(e.message || "Couldn't read Google Drive.", 502); }
+}
+
+export async function POST(request) {
+  try {
+    const who = await whoIs(request) || who0;
+    if (!has(who, "admin")) return bad("Only an Admin sets up the Drive helper.", 403);
+    const b = await request.json().catch(() => ({}));
+    if (b.op === "clear") { await saveDrive({ url: "", key: "", by: who.n || "Admin" }); return Response.json({ set: false }, { headers: H }); }
+    if (b.op !== "set") return bad("Unknown request.");
+    const url = String(b.url || "").trim(), key = String(b.key || "").trim();
+    if (!okUrl(url) || !/\/exec(\?|$)/.test(url)) return bad("Paste the Web app URL from Apps Script. It starts with https://script.google.com/macros/s/ and ends with /exec.");
+    if (key.length < 20) return bad("The key is missing. Copy the helper script again from this page.");
+    const o = await ask({ url, key }, { op: "ping" });
+    await saveDrive({ url, key, email: o.who || "", by: who.n || "Admin" });
+    return Response.json({ set: true, email: o.who || "" }, { headers: H });
+  } catch (e) { return bad(e.message || "Couldn't save that.", 502); }
+}

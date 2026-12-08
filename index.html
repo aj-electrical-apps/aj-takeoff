@@ -882,6 +882,13 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .selbar.air-bar { top: 14px; bottom: auto; max-width: min(640px, calc(100% - 24px)); border: 2px solid #0ca678; max-height: 50%; overflow-y: auto; }
 .air-bar .air-card { margin: 0; width: 100%; } #airBarC { width: 100%; }
 .adm-ai { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; } .adm-ai h3 { margin: 0 0 4px; font-size: 1rem; }
+.drv-row { display: flex; gap: 8px; } .drv-row input { flex: 1; min-width: 0; }
+.drv-files { max-height: 34vh; } .drv-files .drv-f { display: flex; gap: 8px; align-items: flex-start; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.drv-files .drv-f input { width: auto; height: auto; margin-top: 3px; } .drv-files .drv-p { color: var(--muted); font-size: 12px; }
+.drv-opts { display: grid; gap: 4px; margin-top: 8px; } .drv-opts label { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; } .drv-opts label[hidden] { display: none; } .drv-opts input { width: auto; height: auto; margin-top: 3px; flex: none; } .drv-msg { font-weight: 600; min-height: 1em; }
+.drv-note { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; background: var(--panel, transparent); }
+.adm-drv-steps { margin: 6px 0 6px 18px; padding: 0; } .adm-drv-steps li { margin: 3px 0; }
+#admDrvScript { width: 100%; height: 90px; font: 11px/1.3 ui-monospace, monospace; }
 .adm-ai label { display: inline-flex; gap: 6px; align-items: center; margin: 4px 12px 4px 0; }
 .imp-cols select { font: inherit; font-size: 12px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 4px; max-width: 170px; }
 .imp-tbl td.q { white-space: nowrap; text-align: right; }
@@ -1243,7 +1250,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v242<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v243<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1671,9 +1678,39 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
         <button class="btn" type="button" id="jobsClose">Close</button>
         <button class="btn" type="button" id="jobsOpenFile">Open a job file…</button>
         <button class="btn" type="button" id="jobNewToggle" hidden>Start a new job instead</button>
+        <button class="btn" type="button" id="drvStart" hidden title="Paste a Google Drive job folder link: the app brings in the plan PDFs, names the sheets and can have the AI count and list RFIs">📁 From a Drive folder…</button>
         <button class="btn primary" type="submit" id="jobSave">Start job</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal" id="drvModal" hidden role="dialog" aria-modal="true" aria-labelledby="drvTitle">
+  <div class="modal-card trk-card">
+    <h2 id="drvTitle">New job from a Drive folder</h2>
+    <p class="hint" id="drvHint">In Google Drive, open the job folder, tap <b>Share</b> &gt; <b>Copy link</b>, and paste it here. The app brings in the plan PDFs, names the sheets for you to check, and can have the AI count and list likely RFIs. Nothing is final until you check it.</p>
+    <div id="drvNotSet" class="drv-note" hidden></div>
+    <div class="drv-row"><input id="drvUrl" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" aria-label="Drive job folder link"><button class="btn primary" type="button" id="drvLook">Look in the folder</button></div>
+    <div id="drvBody" hidden>
+      <p class="sub-h" id="drvFolder"></p>
+      <div class="air-btns"><button class="btn sm" type="button" id="drvAll">Check all</button><button class="btn sm" type="button" id="drvNone">Uncheck all</button><span class="hint" id="drvCount"></span></div>
+      <div class="aic-pick-list drv-files" id="drvFiles"></div>
+      <div class="job-fields">
+        <label class="wide">Job name<input id="drvName" placeholder="e.g. Riverside Medical Office"></label>
+        <label>Customer / GC<input id="drvCust"></label>
+        <label>Bid date<input id="drvBid" type="date"></label>
+        <label class="wide">Address<input id="drvAddr"></label>
+      </div>
+      <div class="drv-opts">
+        <label class="opt"><input type="checkbox" id="drvPick"> Let me pick the pages from each PDF (otherwise every page comes in)</label>
+        <label class="opt"><input type="checkbox" id="drvOptName" checked> Name the sheets from their sheet numbers (you check the names first)</label>
+        <label class="opt" id="drvOptReadL"><input type="checkbox" id="drvOptRead"> <span id="drvOptReadT">AI Reader: read every sheet, write a scope summary and list likely RFIs</span></label>
+        <label class="opt" id="drvOptCountL"><input type="checkbox" id="drvOptCount"> <span id="drvOptCountT">AI Counter: put teal dots on the electrical (E) sheets for a first count</span></label>
+        <p class="hint" id="drvAiNote" hidden></p>
+      </div>
+    </div>
+    <p class="hint drv-msg" id="drvMsg" aria-live="polite"></p>
+    <div class="actions"><button class="btn" type="button" id="drvClose">Close</button><button class="btn primary" type="button" id="drvGo" hidden disabled>Make the job</button></div>
   </div>
 </div>
 
@@ -1768,6 +1805,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
         <div class="adm-co" id="admCo"></div>
         <p class="hint" id="admSetNote"></p>
         <div class="adm-ai" id="admAi"></div>
+        <div class="adm-ai" id="admDrv"></div>
         <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="admSetPush">Send this computer's settings to everyone</button></div>
       </section>
       <section class="adm-sec" data-sec="approve" hidden>
@@ -7601,13 +7639,14 @@ $("lblAdd").addEventListener("input", e => {
   $("lblTbl").querySelectorAll(".lbl-add").forEach(d => { d.textContent = "Becomes: " + lblFinal(lblState[d.dataset.add]); });
 });
 $("lblToday").onclick = () => { const d = new Date(); lblAdd = `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`; renderLbl(); };
-$("lblCancel").onclick = () => { $("lblModal").hidden = true; lblState = null; };
+$("lblCancel").onclick = () => { $("lblModal").hidden = true; lblState = null; drvNamed(); };
 $("lblModal").addEventListener("keydown", e => { if (e.key === "Escape") $("lblCancel").click(); });
 $("lblOk").onclick = () => {
   let n = 0;
   lblState.filter((x, k) => k >= lblFrom && x.use && x.name.trim()).forEach(x => { x.p.name = lblFinal(x); saveMeta(x.p); n++; });
   $("lblModal").hidden = true; lblState = null; touchJob(); renderAll();
   toast(`${n} sheet${n === 1 ? "" : "s"} named.`);
+  drvNamed();
 };
 let asmKey = null;
 /* Parts lists as a spreadsheet: one row per part (Section, Item, Part, Qty each). Jonathan edits it in Excel and loads it back. */
@@ -9968,7 +10007,8 @@ function aiFind(p, q, whole) {
 }
 // the sheet in a few overlapping JPEG tiles, each small enough for Claude to see at full size (about 3.5 million pixels)
 async function aiTiles(p) {
-  const img = await symBmp(p), W = img.width, H = img.height, n = Math.max(W, H) <= 2200 ? 1 : 2, ov = n > 1 ? Math.round(Math.max(W, H) * .03) : 0;
+  // v243: its own copy of the picture: the shared symBmp cache keeps only 2 and closed one mid-cut when the Reader and Counter ran together
+  const img = await createImageBitmap(p.blob), W = img.width, H = img.height, n = Math.max(W, H) <= 2200 ? 1 : 2, ov = n > 1 ? Math.round(Math.max(W, H) * .03) : 0;
   const tw = n > 1 ? Math.min(W, Math.ceil(W / 2) + ov) : W, th = n > 1 ? Math.min(H, Math.ceil(H / 2) + ov) : H;
   const spots = n > 1 ? [[0, 0], [W - tw, 0], [0, H - th], [W - tw, H - th]] : [[0, 0]];
   const toB64 = b => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(b); });
@@ -9981,8 +10021,9 @@ async function aiTiles(p) {
       const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", q)); if (!b) throw new Error("This device couldn't cut up the sheet.");
       tiles.push({ x, y, w: tw, h: th, iw, ih, data: await toB64(b) });
     }
-    if (tiles.reduce((t, x) => t + x.data.length, 0) < 4e6) return { W, H, tiles };
+    if (tiles.reduce((t, x) => t + x.data.length, 0) < 4e6) { img.close && img.close(); return { W, H, tiles }; }
   }
+  img.close && img.close();
   throw new Error("This sheet is too big a picture to send.");
 }
 async function aiScan(p, jid) {
@@ -10251,10 +10292,11 @@ $("airModal").addEventListener("keydown", e => { if (e.key === "Escape") $("airM
 $("airWalk").onclick = () => { const p = airPend(); if (!p.length) return; $("airModal").hidden = true; airWalkTo(p[0]); };
 $("airShowC").onchange = () => { lsSet("aj-air-hide", $("airShowC").checked ? "0" : "1"); drawOverlay(); };
 const airWait = () => new Promise(ok => { const t = setInterval(() => { if (!aiRun && !aiQ.length) { clearInterval(t); ok(); } }, 1500); });
-$("airRun").onclick = async () => {
+// v243: also started by "New job from a Drive folder" (ask = false: the person already said yes there)
+async function airGo(ask = true) {
   if (airBusy || !job) return;
   const jid = job.id, real = pages.filter(p => !p.example), unread = real.filter(p => (!aiOf(p) || aiStale(p)));
-  if (!confirm(`Have the AI Reader go through all ${real.length} sheet${real.length === 1 ? "" : "s"}?${unread.length ? ` It reads ${unread.length} sheet${unread.length === 1 ? "" : "s"} first.` : ""} About ${aiMoney(airEst(unread.length, real))} on the Anthropic account. Keep working while it runs.`)) return;
+  if (ask && !confirm(`Have the AI Reader go through all ${real.length} sheet${real.length === 1 ? "" : "s"}?${unread.length ? ` It reads ${unread.length} sheet${unread.length === 1 ? "" : "s"} first.` : ""} About ${aiMoney(airEst(unread.length, real))} on the Anthropic account. Keep working while it runs.`)) return;
   airBusy = true; airRender();
   const say = t => { $("airSum").textContent = t; aiJob.msg = ""; };
   try {
@@ -10273,7 +10315,8 @@ $("airRun").onclick = async () => {
     toast(`The AI Reader flagged ${added} thing${added === 1 ? "" : "s"} (${aiMoney(cost)}). Check each one.`);
   } catch (e) { toast(e.message || "The AI Reader stopped."); }
   finally { airBusy = false; if ($("airModal").hidden && airPend().length) $("airModal").hidden = false; airRender(); drawOverlay(); }
-};
+}
+$("airRun").onclick = () => airGo();
 // print the summary and the flags with their page numbers, to check against the drawings
 $("airPrint").onclick = () => {
   if (!airMine()) return;
@@ -10322,7 +10365,7 @@ async function aicLoad() {
 }
 // the sheet in a grid of overlapping tiles, each small enough (about 1,568 px) for the AI to place points well
 async function aicTiles(p) {
-  const img = await symBmp(p), W = img.width, H = img.height, n = Math.max(W, H) > 2400 ? 3 : Math.max(W, H) > 1400 ? 2 : 1;
+  const img = await createImageBitmap(p.blob), W = img.width, H = img.height, n = Math.max(W, H) > 2400 ? 3 : Math.max(W, H) > 1400 ? 2 : 1;
   const ov = n > 1 ? Math.round(Math.max(W, H) * .03) : 0, tw = Math.min(W, Math.ceil(W / n) + ov), th = Math.min(H, Math.ceil(H / n) + ov);
   const spots = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) spots.push([n > 1 ? Math.round(i * (W - tw) / (n - 1)) : 0, n > 1 ? Math.round(j * (H - th) / (n - 1)) : 0]);
   const toB64 = b => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(b); });
@@ -10335,8 +10378,9 @@ async function aicTiles(p) {
       const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", q)); if (!b) throw new Error("This computer couldn't cut up the sheet.");
       tiles.push({ x, y, w: tw, h: th, iw, ih, data: await toB64(b) });
     }
-    if (tiles.reduce((t, x) => t + x.data.length, 0) < 4e6) return { W, H, tiles };
+    if (tiles.reduce((t, x) => t + x.data.length, 0) < 4e6) { img.close && img.close(); return { W, H, tiles }; }
   }
+  img.close && img.close();
   throw new Error("This sheet is too big a picture to send.");
 }
 async function aicCount(p, jid) {
@@ -10438,6 +10482,263 @@ function aicBar() {
 $("aicBtn").onclick = () => aicOpen();
 $("aicClose").onclick = () => { $("aicModal").hidden = true; aicOn = !!aicOf(pages[current]); aicBar(); drawOverlay(); };
 $("aicModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aicClose").click(); });
+/* ---------- v243 New job from a Drive folder (Jonathan 2026-12-08: "add a new job to the app can you pull it from drive folder and put it
+   in and label the drawings and start the take offs and start the RFI process"). Admin and Estimator logins.
+   Paste the job folder's Drive link: the app lists the PDFs in it (and its subfolders), makes the job, brings the PDFs in as sheets,
+   reads each sheet's number off the drawing (biggest sheet-number text, title block corner first) and shows the names to check,
+   then can start the AI Reader (scope summary + likely RFIs as flags to check) and the AI Counter on the E sheets (teal dots to check).
+   Drive is read through the Drive helper (api/drive.js + a Google Apps Script an Admin deploys once from Admin > Company & settings).
+   Test: estimating-app/tests/t243.mjs. */
+const DRV_PIECE = 4000000; // same as api/drive.js
+const DRV_SKIP = /spec|project manual|geotech|soil|report|bid form|invoice|contract|schedule of values|submittal|narrative/i;
+const DRV_E = /^E[-.\s]?[1-9]/i; // E-101, E1.1, E2 ... (E0 sheets are usually symbols and notes)
+let dfj = null, drvSt = null, drvAfter = null;
+const drvMb = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+const drvSay = t => { $("drvMsg").textContent = t || ""; };
+const drvOk = () => teamOn && !fieldMode && aiOk;
+async function drvApi(q) {
+  const r = await fetch("/api/drive?" + new URLSearchParams(q), { cache: "no-store" });
+  if (!r.ok) { const o = await r.json().catch(() => ({})); throw new Error(o.error || "Couldn't reach Google Drive."); }
+  return r;
+}
+async function drvOpen(fields = {}) {
+  if (!drvOk()) return toast("Starting a job from a Drive folder is for Admin and Estimator logins.");
+  if (tool) setTool(null);
+  dfj = { fields, files: [], on: new Set(), id: "", name: "", busy: false };
+  $("drvUrl").value = ""; $("drvBody").hidden = true; $("drvGo").hidden = true; $("drvNotSet").hidden = true; drvSay("");
+  $("drvModal").hidden = false; $("drvUrl").focus();
+  try { drvSt = await (await drvApi({ op: "status" })).json(); } catch (e) { drvSt = { set: false, err: e.message }; }
+  if (!drvSt.set) {
+    $("drvNotSet").hidden = false;
+    $("drvNotSet").innerHTML = drvSt.err ? esc(drvSt.err) : isAdmin
+      ? `<b>One-time setup first.</b> The app needs the Drive helper to read your Google Drive. It takes about 5 minutes on the office computer. <button class="btn sm primary" type="button" id="drvSetGo">Set it up now</button>`
+      : `<b>Not set up yet.</b> An Admin sets up the Drive helper once (Admin &gt; Company &amp; settings &gt; Google Drive folders). Until then, use <b>Upload plans</b>.`;
+    const g = $("drvSetGo"); if (g) g.onclick = () => { $("drvModal").hidden = true; drvAdminGo(); };
+  }
+  // the AI steps: only when the AI is set up and on, and started from a computer (Jonathan 2026-11-27: keep the iPad light)
+  let st = null; try { const r = await fetch("/api/ai", { cache: "no-store" }); if (r.ok) st = await r.json(); } catch (e) {}
+  const ai = !!(st && st.ready), pad = airPad(), per = ai ? (AI_EST[st.model] || 0.2) : 0;
+  $("drvOptReadL").hidden = $("drvOptCountL").hidden = !ai || pad;
+  $("drvOptRead").checked = false; $("drvOptCount").checked = false;
+  if (ai) { $("drvOptReadT").textContent = `AI Reader: read every sheet, write a scope summary and list likely RFIs for you to check (about ${aiMoney(per * 1.15)} a sheet)`;
+    const m = (st.models || []).find(x => x.id === st.model); $("drvOptCountT").textContent = `AI Counter: put teal dots on the electrical (E) sheets for a first count you check (about ${aiMoney(m && m.in < 1 ? 0.02 : m && m.in < 3 ? 0.1 : 0.2)} a sheet)`; }
+  $("drvAiNote").hidden = !(ai && pad);
+  $("drvAiNote").textContent = "The AI Reader and AI Counter start from the office computer, so the iPad stays fast. Make the job here, then open it on the computer and use AI Reader and AI Counter.";
+}
+async function drvLook() {
+  if (!dfj || dfj.busy) return;
+  const url = $("drvUrl").value.trim(); if (!url) return toast("Paste the Drive folder link first.");
+  dfj.busy = true; $("drvLook").disabled = true; drvSay("Looking in the folder…");
+  try {
+    const o = await (await drvApi({ op: "list", folder: url })).json();
+    dfj.id = o.id; dfj.name = o.name || "Drive folder"; dfj.url = url;
+    dfj.files = (o.files || []).sort((a, b) => (a.path || "").localeCompare(b.path || "") || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const keep = dfj.files.filter(f => !DRV_SKIP.test(f.name) && !DRV_SKIP.test(f.path || ""));
+    dfj.on = new Set((keep.length ? keep : dfj.files).map(f => f.id));
+    $("drvFolder").textContent = `${dfj.name}: ${dfj.files.length} PDF${dfj.files.length === 1 ? "" : "s"}`;
+    $("drvName").value = dfj.fields.name || dfj.name; $("drvCust").value = dfj.fields.customer || ""; $("drvBid").value = dfj.fields.bidDate || ""; $("drvAddr").value = dfj.fields.address || "";
+    drvList(); $("drvBody").hidden = false; $("drvGo").hidden = false;
+    drvSay(dfj.files.length ? "Uncheck anything that isn't drawings (specs and reports start unchecked), then tap Make the job." : "No PDFs in that folder or its subfolders.");
+  } catch (e) { drvSay(e.message); }
+  finally { dfj.busy = false; $("drvLook").disabled = false; }
+}
+function drvList() {
+  const box = $("drvFiles"); box.replaceChildren();
+  dfj.files.forEach(f => {
+    const l = document.createElement("label"); l.className = "drv-f";
+    l.innerHTML = `<input type="checkbox"${dfj.on.has(f.id) ? " checked" : ""}><span><b></b> <span class="hint"></span>${f.path ? `<div class="drv-p"></div>` : ""}</span>`;
+    l.querySelector("b").textContent = f.name; l.querySelector(".hint").textContent = drvMb(f.size || 0); if (f.path) l.querySelector(".drv-p").textContent = "in " + f.path;
+    l.querySelector("input").onchange = e => { e.target.checked ? dfj.on.add(f.id) : dfj.on.delete(f.id); drvCount(); };
+    box.appendChild(l);
+  });
+  drvCount();
+}
+function drvCount() {
+  const fs = dfj.files.filter(f => dfj.on.has(f.id)), mb = fs.reduce((t, f) => t + (f.size || 0), 0);
+  $("drvCount").textContent = `${fs.length} of ${dfj.files.length} checked (${drvMb(mb)})`;
+  $("drvGo").disabled = !fs.length; $("drvGo").textContent = fs.length ? `Make the job with ${fs.length} PDF${fs.length === 1 ? "" : "s"}` : "Make the job";
+}
+// one Drive file in pieces (three at a time), each piece passed along by api/drive.js
+async function drvFetch(f, prog) {
+  const n = Math.max(1, Math.ceil((f.size || 1) / DRV_PIECE)), parts = new Array(n); let got = 0, next = 0;
+  const one = async i => {
+    for (let t = 0; ; t++) {
+      try {
+        const r = await drvApi({ op: "get", id: f.id, start: i * DRV_PIECE }), b = await r.arrayBuffer();
+        if (!b.byteLength && f.size) throw new Error("Google Drive sent nothing back for " + f.name + ".");
+        parts[i] = b; got += b.byteLength; prog(got); return;
+      } catch (e) { if (t >= 2 || /isn't set up|key doesn't match|sign-in/.test(e.message)) throw e; await new Promise(ok => setTimeout(ok, 1500 * (t + 1))); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (next < n) await one(next++); }));
+  // size unknown or wrong: keep asking until a short piece comes back
+  if (!f.size || parts[n - 1].byteLength === DRV_PIECE) for (let i = n; i < 200; i++) { const r = await drvApi({ op: "get", id: f.id, start: i * DRV_PIECE }), b = await r.arrayBuffer(); if (!b.byteLength) break; parts[i] = b; got += b.byteLength; prog(got); if (b.byteLength < DRV_PIECE) break; }
+  return new File(parts.filter(Boolean), /\.pdf$/i.test(f.name) ? f.name : f.name + ".pdf", { type: "application/pdf" });
+}
+async function drvGo() {
+  if (!dfj || dfj.busy) return;
+  const list = dfj.files.filter(f => dfj.on.has(f.id)); if (!list.length) return;
+  const opts = { name: $("drvOptName").checked, read: !$("drvOptReadL").hidden && $("drvOptRead").checked, count: !$("drvOptCountL").hidden && $("drvOptCount").checked, pick: $("drvPick").checked };
+  dfj.busy = true; $("drvGo").disabled = $("drvLook").disabled = true;
+  const files = [], all = list.reduce((t, f) => t + (f.size || 0), 0); let before = 0;
+  try {
+    for (const f of list) {
+      const k = files.length + 1;
+      files.push(await drvFetch(f, got => drvSay(`Getting ${f.name} from Drive (${k} of ${list.length}): ${drvMb(before + got)} of ${drvMb(all)}…`)));
+      before += f.size || 0;
+    }
+  } catch (e) { drvSay(e.message || "Couldn't get the files from Drive."); dfj.busy = false; $("drvGo").disabled = $("drvLook").disabled = false; return; }
+  drvSay("Making the job…");
+  const fields = { name: $("drvName").value.trim() || dfj.name || "Untitled job", customer: $("drvCust").value.trim(), bidDate: $("drvBid").value, address: $("drvAddr").value.trim(),
+    drive: { id: dfj.id, name: dfj.name, url: dfj.url } };
+  const j = newJobRecord(fields); await saveJob(j); await openJob(j);
+  $("drvModal").hidden = true; const d0 = dfj; dfj = null;
+  const start = pages.length;
+  await addFiles(files, opts.pick ? {} : { want: Array.from({ length: MAX_PAGES }, (_, i) => i + 1) });
+  if (!job || job.id !== j.id) return;
+  const made = pages.slice(start).filter(p => !p.example);
+  if (!made.length) return toast("No sheets came in from the folder.");
+  drvAfter = { jid: j.id, opts, n: made.length, folder: d0.name };
+  if (opts.name) await drvNameSheets(made); else drvNamed();
+}
+// sheet numbers without drawing a box: the biggest text that looks like a sheet number, title block corner first
+async function drvNameSheets(list) {
+  const rows = [];
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]; busy("Reading sheet numbers…", i / list.length, `Sheet ${i + 1} of ${list.length}`);
+      let name = "", why = "";
+      const ws = (p.words || []).filter(w => /^[A-Z]{1,3}[-.]?\d{1,3}(?:\.\d{1,2})?[A-Z]?$/.test(String(w[0]).trim()));
+      if (!p.words || !p.words.length) why = "A scanned sheet: no words to read. Type its name, or use Auto-name with a box later";
+      else if (!ws.length) why = "No sheet number found";
+      else {
+        let W = 0, H = 0; (p.words || []).forEach(w => { W = Math.max(W, w[1] + w[3]); H = Math.max(H, w[2] + w[4]); });
+        if (!p.dims) try { const b = await createImageBitmap(p.blob); p.dims = [b.width, b.height]; b.close && b.close(); } catch (e) {}
+        if (p.dims) [W, H] = p.dims;
+        const sc = w => { const gh = w[5] ? w[3] : w[4], cx = (w[1] + w[3] / 2) / W, cy = (w[2] + w[4] / 2) / H; return gh * (cx > .72 && cy > .6 ? 3 : cx > .8 || cy > .85 ? 2 : 1); };
+        const best = ws.slice().sort((a, b) => sc(b) - sc(a))[0]; name = String(best[0]).trim();
+      }
+      rows.push({ p, i: pages.indexOf(p), name, use: !!name, why });
+    }
+  } finally { busy(null, null); }
+  const seen = {}; rows.forEach(x => { if (x.name) seen[x.name] = (seen[x.name] || 0) + 1; });
+  rows.forEach(x => { if (x.name && seen[x.name] > 1 && !x.why) x.why = "Same name as another sheet"; });
+  if (!rows.some(x => x.name)) { toast("No sheet numbers could be read (scanned sheets?). Use Auto-name sheets with a box."); return drvNamed(); }
+  lblState = rows; lblFrom = 0; lblAdd = ""; renderLbl(); $("lblModal").hidden = false;
+  $("lblHint").textContent = `${drvAfter ? drvAfter.n : rows.length} sheets came in from Drive. These are the sheet numbers read off each drawing. Yellow ones need a look. Fix any name, uncheck any you don't want, then tap Name sheets. ` + $("lblHint").textContent.replace(/^.*?look right\. /, "");
+}
+// after the names are checked (or skipped): the AI steps the person checked
+async function drvNamed() {
+  const a = drvAfter; drvAfter = null;
+  if (!a || !job || job.id !== a.jid) return;
+  const real = pages.filter(p => !p.example);
+  if (!a.opts.read && !a.opts.count) return toast(`${job.name} is ready: ${a.n} sheet${a.n === 1 ? "" : "s"} from ${a.folder}. Start your takeoff.`);
+  await aiLoad();
+  if (!aiSt || !aiSt.ready) return toast("The job is made, but the AI isn't on right now, so nothing was sent to it.");
+  let msg = [];
+  if (a.opts.count) {
+    const es = real.filter(p => DRV_E.test(sheetName(p, pages.indexOf(p))));
+    if (es.length) { aicVis(); await aicLoad(); aicQueue(es); msg.push(`the AI Counter is putting teal dots on ${es.length} E sheet${es.length === 1 ? "" : "s"}`); }
+    else msg.push("no sheets are named E-something, so the AI Counter didn't start (use AI Counter > Pick sheets to count)");
+  }
+  if (a.opts.read) { msg.push("the AI Reader is reading every sheet and will open its list of things to check, including likely RFIs, when it's done"); }
+  toast(`${job.name} is ready. Now ${msg.join(", and ")}. Keep working.`);
+  if (a.opts.read) airGo(false);
+}
+$("drvStart").onclick = () => { const f = { name: $("jobNameIn").value.trim(), customer: $("jobCustIn").value.trim(), bidDate: $("jobBidIn").value, address: $("jobAddrIn").value.trim() }; $("jobsModal").hidden = true; drvOpen(f); };
+$("drvLook").onclick = drvLook;
+$("drvUrl").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); drvLook(); } });
+$("drvAll").onclick = () => { dfj.files.forEach(f => dfj.on.add(f.id)); drvList(); };
+$("drvNone").onclick = () => { dfj.on.clear(); drvList(); };
+$("drvGo").onclick = drvGo;
+$("drvClose").onclick = () => { if (dfj && dfj.busy) return toast("Still getting the files. Wait for it to finish."); $("drvModal").hidden = true; dfj = null; };
+$("drvModal").addEventListener("keydown", e => { if (e.key === "Escape") $("drvClose").click(); });
+// Admin > Company & settings > Google Drive folders: the one-time setup of the Drive helper (a Google Apps Script)
+const drvScript = key => `// AJ Takeoff Drive helper. Lets the AJ Takeoff app list a job folder's PDFs and read them. It can't change or delete anything.
+// Made by AJ Takeoff ${new Date().toLocaleDateString()}. Keep the KEY secret: it is what lets the app in.
+const KEY = "${key}";
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  if (p.key !== KEY) return out({ error: "Wrong key" });
+  try {
+    if (p.op === "ping") return out({ ok: true, who: Session.getEffectiveUser().getEmail() });
+    if (p.op === "list") {
+      const root = DriveApp.getFolderById(p.id), files = [];
+      const walk = (f, path, depth) => {
+        const it = f.getFiles();
+        while (it.hasNext() && files.length < 300) {
+          const x = it.next();
+          if (x.getMimeType() === "application/pdf" || /\\.pdf$/i.test(x.getName())) files.push({ id: x.getId(), name: x.getName(), size: x.getSize(), path: path, at: x.getLastUpdated().toISOString() });
+        }
+        if (depth < 3) { const fs = f.getFolders(); while (fs.hasNext()) { const s = fs.next(); walk(s, path ? path + " / " + s.getName() : s.getName(), depth + 1); } }
+      };
+      walk(root, "", 0);
+      return out({ ok: true, name: root.getName(), files: files });
+    }
+    if (p.op === "get") {
+      const start = Math.max(0, parseInt(p.start, 10) || 0), len = Math.min(4000000, parseInt(p.len, 10) || 4000000);
+      const r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(p.id) + "?alt=media&supportsAllDrives=true",
+        { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), Range: "bytes=" + start + "-" + (start + len - 1) }, muteHttpExceptions: true });
+      const code = r.getResponseCode();
+      if (code === 416) return out({ ok: true, start: start, n: 0, data: "" });
+      if (code !== 200 && code !== 206) return out({ error: "Drive answered " + code });
+      let b = r.getContent();
+      if (code === 200 && b.length > len) b = b.slice(start, start + len);
+      return out({ ok: true, start: start, n: b.length, data: Utilities.base64Encode(b) });
+    }
+    return out({ error: "Unknown request" });
+  } catch (err) { return out({ error: String((err && err.message) || err) }); }
+}
+`;
+function drvKey() {
+  let k = lsGet("aj-drv-key");
+  if (!k || k.length < 30) { const a = new Uint8Array(24); crypto.getRandomValues(a); k = "ajd-" + [...a].map(x => x.toString(16).padStart(2, "0")).join(""); lsSet("aj-drv-key", k); }
+  return k;
+}
+let drvBoxP = null;
+const drvAdminBox = () => drvBoxP || (drvBoxP = drvBoxDraw().finally(() => { drvBoxP = null; }));
+async function drvBoxDraw() {
+  const box = $("admDrv"); if (!box) return;
+  if (!isAdmin) { box.innerHTML = ""; return; }
+  let st = null; try { const r = await fetch("/api/drive?op=status", { cache: "no-store" }); if (r.ok) st = await r.json(); } catch (e) {}
+  if (!st) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3>Google Drive folders</h3><p class="hint">${st.set ? `Set up${st.email ? ` (reads Drive as ${esc(st.email)})` : ""}${st.by ? `, by ${esc(st.by)}` : ""}. Admin and Estimator logins can start a job from a Drive folder: Job &gt; 📁 From a Drive folder.` : "Not set up yet. Set it up once so Admin and Estimator logins can start a job straight from a Google Drive job folder."}</p>
+    <div class="air-btns"><button class="btn sm${st.set ? "" : " primary"}" type="button" id="admDrvGo">${st.set ? "Set it up again" : "Set it up (about 5 minutes)"}</button>${st.set ? `<button class="btn sm" type="button" id="admDrvOff">Turn it off</button>` : ""}</div><div id="admDrvSteps"></div>`;
+  $("admDrvGo").onclick = () => drvAdminGo();
+  const off = $("admDrvOff"); if (off) off.onclick = async () => { if (!confirm("Turn off starting jobs from Drive folders? You can set it up again any time.")) return; await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "clear" }) }); toast("Drive folders turned off."); drvAdminBox(); };
+}
+async function drvAdminGo() {
+  if (!isAdmin) return;
+  if ($("adminModal").hidden) showAdmin();
+  const tab = document.querySelector('.adm-tabs [data-at="company"]'); if (tab) tab.click();
+  await drvAdminBox();
+  const s = $("admDrvSteps"); if (!s) return toast("Couldn't open the Drive setup. Check the internet and try again.");
+  const key = drvKey();
+  s.innerHTML = `<ol class="adm-drv-steps">
+    <li>On the office computer, signed in to your work Google account, open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener"><b>script.google.com</b> (new project)</a>.</li>
+    <li>Click <b>Untitled project</b> at the top and name it <b>AJ Takeoff Drive helper</b>.</li>
+    <li>Here, tap <b>Copy the helper script</b>. Over there, click in the code box, press <b>Ctrl+A</b>, then <b>Ctrl+V</b>, then <b>Ctrl+S</b>.</li>
+    <li>Click the blue <b>Deploy</b> button &gt; <b>New deployment</b>. Click the gear ⚙ next to "Select type" &gt; <b>Web app</b>.</li>
+    <li>Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b>.</li>
+    <li>Click <b>Authorize access</b>, pick your account, click <b>Advanced</b> &gt; <b>Go to AJ Takeoff Drive helper</b> &gt; <b>Allow</b>.</li>
+    <li>Under <b>Web app</b>, click <b>Copy</b> (the URL ends in /exec). Paste it in the box below and tap <b>Save and test</b>.</li></ol>
+    <div class="air-btns"><button class="btn sm primary" type="button" id="admDrvCopy">Copy the helper script</button></div>
+    <textarea id="admDrvScript" readonly></textarea>
+    <div class="drv-row"><input id="admDrvUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" aria-label="Web app URL"><button class="btn primary" type="button" id="admDrvSave">Save and test</button></div>
+    <p class="hint" id="admDrvMsg" aria-live="polite"></p>`;
+  $("admDrvScript").value = drvScript(key);
+  $("admDrvCopy").onclick = () => airCopy($("admDrvScript").value, "The helper script");
+  $("admDrvSave").onclick = async () => {
+    const url = $("admDrvUrl").value.trim(); if (!url) return toast("Paste the Web app URL first.");
+    $("admDrvSave").disabled = true; $("admDrvMsg").textContent = "Testing the Drive helper…";
+    try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "set", url, key }) }), o = await r.json();
+      if (!r.ok) throw new Error(o.error); toast(`Drive helper works${o.email ? ` (reads Drive as ${o.email})` : ""}. Saved for everyone.`); drvAdminBox(); }
+    catch (e) { $("admDrvMsg").textContent = e.message || "That didn't work."; }
+    finally { const b = $("admDrvSave"); if (b) b.disabled = false; }
+  };
+  s.scrollIntoView({ block: "start", behavior: "smooth" });
+}
 $("aicThis").onclick = () => { const p = pages[current]; if (!p) return; aicQueue([p]); toast("The AI is counting this sheet. Keep working; it takes a minute or two."); };
 // pick which sheets to count: nothing is checked to start, so only the sheets you want get sent (and paid for)
 var aicSel = new Set();
@@ -10629,7 +10930,7 @@ document.querySelectorAll(".runs .psec[data-fold]").forEach(sec => {
 document.addEventListener("keydown", e => {
   if (!$("ctxMenu").hidden) return;
   const typing = !!e.target.closest("input, select, textarea");
-  if (!$("scaleModal").hidden || !$("roomModal").hidden || !$("jobsModal").hidden || !$("countModal").hidden || !$("cmpModal").hidden || !$("fileModal").hidden || !$("startModal").hidden || !$("newModal").hidden || !$("wireModal").hidden || !$("sendModal").hidden || !$("ampModal").hidden || !$("takeoffModal").hidden || !$("hlModal").hidden || !$("schedModal").hidden || !$("trkModal").hidden || !$("jfModal").hidden || !$("coModal").hidden || !$("replModal").hidden || !$("pgModal").hidden || !$("lblModal").hidden) return;
+  if (!$("scaleModal").hidden || !$("roomModal").hidden || !$("jobsModal").hidden || !$("countModal").hidden || !$("cmpModal").hidden || !$("fileModal").hidden || !$("startModal").hidden || !$("newModal").hidden || !$("wireModal").hidden || !$("sendModal").hidden || !$("ampModal").hidden || !$("takeoffModal").hidden || !$("hlModal").hidden || !$("schedModal").hidden || !$("trkModal").hidden || !$("jfModal").hidden || !$("coModal").hidden || !$("replModal").hidden || !$("pgModal").hidden || !$("lblModal").hidden || !$("drvModal").hidden) return;
   if (!typing && (e.ctrlKey || e.metaKey) && !e.altKey) {
     const key = e.key.toLowerCase();
     if (key === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -11697,6 +11998,7 @@ function fillJobForm() {
   $("jobFormTitle").textContent = editingJob ? `This job's details${jobNoOf(j) ? " · Job #" + jobNoOf(j) : ""}` : "New job";
   $("jobSave").textContent = editingJob ? "Save details" : "Start job";
   $("jobNewToggle").hidden = !editingJob;
+  $("drvStart").hidden = !!editingJob || !drvOk(); // v243 new job from a Drive folder
   $("jobNameIn").value = editingJob ? j.name : "";
   $("jobCustIn").value = j.customer || ""; $("jobBidIn").value = j.bidDate || ""; $("jobAddrIn").value = j.address || "";
 }
@@ -12311,7 +12613,7 @@ async function showAdmin() {
   viewAsPicker();
   if (viewAs && realAdmin && !admInfo) { try { admInfo = await admCall(); viewAsPicker(); } catch (e) {} }
   if (!isAdmin) return;
-  drawCompanyBox(); drawSetNote(); drawEditLinks(); if (teamOn) aiAdminBox();
+  drawCompanyBox(); drawSetNote(); drawEditLinks(); if (teamOn) { aiAdminBox(); drvAdminBox(); }
   if (teamOffline) return admSay("No internet right now. People and passwords can be changed once WiFi is back.", true);
   try { admInfo = await admCall(); drawAdmin(); viewAsPicker(); } catch (e) { admSay(e.message, true); }
   settingsPull().then(drawSetNote);
@@ -14183,6 +14485,17 @@ const HELP = [
     "Type the **Job name**, **Customer / GC**, **Bid date** and **Address**.",
     "Tap **Start job**.",
     "Now upload the drawings (see **Upload drawings** below)."] },
+  { s: "Jobs", t: "Start a new job from a Google Drive folder", k: "drive folder google new job import pdf plans auto name ai rfi", ok: () => drvOk(), steps: [
+    "In Google Drive, open the job folder. Tap **Share** > **Copy link**.",
+    "{top:New job} (if it asks to save first, tap **Don't save, start new**).",
+    "Tap **📁 From a Drive folder…**, paste the link, tap **Look in the folder**.",
+    "Uncheck any PDF that isn't drawings (specs and reports start unchecked). Check the job name, GC and bid date.",
+    { p: "Tap **Make the job**. The sheets come in, then the sheet names show for you to check. Tap **Name sheets**. (The AI steps start from the office computer.)", d: "Want the AI to help? Check **AI Reader** (scope summary + likely RFIs) and **AI Counter** (teal dots on the E sheets). Tap **Make the job**, then tap **Name sheets** after checking the names." },
+    "Nothing the AI finds counts until you check it: go through the AI Reader list (tap **RFI** on the ones to send) and the AI Counter's teal dots (tap **Add**)."] },
+  { s: "Admin", t: "Set up Google Drive folders (once)", k: "drive helper apps script setup google folder", ok: () => isAdmin, steps: [
+    "On the office computer: tap **Admin** > **Company & settings**, scroll to **Google Drive folders**, tap **Set it up**.",
+    "Follow the 7 steps it shows. You copy a script into script.google.com, deploy it as a web app, and paste its link back.",
+    "Tap **Save and test**. When it says **Drive helper works**, everyone with an Admin or Estimator login can start jobs from Drive folders."] },
   { s: "Jobs", t: "Open a different job", k: "open job switch jobs list find", ok: () => true, steps: [
     "{top:Job} (the button with the job's name on it).",
     "Tap the job in the list. It opens with its sheets."] },
