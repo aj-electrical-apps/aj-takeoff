@@ -8,6 +8,9 @@
     },
     "api/aicount.js": {
       "maxDuration": 300
+    },
+    "api/drive.js": {
+      "maxDuration": 60
     }
   }
 }

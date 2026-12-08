@@ -7,7 +7,7 @@ import { secret, readSession, basicWho, norm, same, has } from "./lib/session.js
 // backup script signs in with the backup key shown on the Admin page.
 // Without SESSION_SECRET it works the old way: a browser password box for APP_PASSWORD / FIELD_PASSWORD,
 // and if APP_PASSWORD isn't set either, the site stays open.
-const FIELD_BLOCKED = [/^\/api\/bids/, /^\/api\/team-upload/, /^\/api\/share-upload/, /^\/api\/admin/, /^\/api\/aiscan/, /^\/api\/aicount/, /^\/api\/prop/];
+const FIELD_BLOCKED = [/^\/api\/bids/, /^\/api\/team-upload/, /^\/api\/share-upload/, /^\/api\/admin/, /^\/api\/aiscan/, /^\/api\/aicount/, /^\/api\/prop/, /^\/api\/drive/];
 const OPEN = [/^\/login\.html$/, /^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/(icon-\d+|apple-touch-icon|favicon)\.png$/, /^\/mark\.svg$/, /^\/api\/login$/, /^\/api\/logout$/, /^\/favicon/];
 const json = (o, status) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 function needs(path, method) {
@@ -16,6 +16,7 @@ function needs(path, method) {
   if (/^\/api\/subs/.test(path)) return ["subs", "admin"];
   if (/^\/api\/bids/.test(path)) return ["tracker", "admin"];
   if (path === "/api/ai" && write) return ["edit", "admin"];
+  if (/^\/api\/drive/.test(path)) return ["edit", "admin"]; // v243 new job from a Drive folder (api/drive.js also checks Admin/Estimator)
   if (/^\/api\/team-upload/.test(path)) return ["edit", "sheets"]; // v226: supers can add and replace sheets (the app only changes the sheets)
   if (/^\/api\/share-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit"];
   if (path === "/api/settings" && write) return ["lists", "admin"];
