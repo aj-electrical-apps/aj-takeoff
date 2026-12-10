@@ -901,6 +901,12 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 #impPast .imp-row span { flex: 1; }
 .sched-tbl select.sched-unsure { background: #fff3bf; color: #5c3c00; border-color: #f59f00; }
 .ais-red { color: #c92a2a; }
+#aipTabs .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg, #111); border-color: var(--accent); }
+.aip-body { max-height: 62vh; overflow: auto; } .aip-h { font-size: 15px; margin: 14px 0 4px; }
+.aip-pnl { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.aip-pnl.off > *:not(.aip-ph) { opacity: .5; } .aip-ph input[type=text] { width: 90px; } .aip-tl { flex-basis: 100%; font-size: 13px; } .aip-pnl details { flex-basis: 100%; }
+.aip-ck td, .aip-ct td, .aip-wt td { font-size: 12px; vertical-align: top; } .aip-wt td small, .aip-ct td small { display: block; color: var(--muted, #888); font-size: 11px; }
+.aip-wt tr.off td:not(:first-child) { opacity: .5; } .aip-wt input[type=number] { width: 70px; } .aip-bad { color: #c92a2a; font-weight: 700; } tr.aip-miss td { background: #fff9db; color: #5c3c00; }
 .ais-tbl tr.ais-sec td { background: var(--panel2, #f1f3f5); font-weight: 700; padding-top: 10px; }
 .ais-tbl tr.ais-none td { background: #fff5f5; } .ais-tbl tr.ais-none .ais-flag { color: #c92a2a; font-weight: 700; }
 .ais-tbl tr.off td:not(:first-child) { opacity: .5; } .ais-tbl td small { display: block; color: var(--muted, #888); font-size: 11px; }
@@ -1488,6 +1494,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
           <button class="btn tool hl-air" id="airBtn" type="button" hidden title="AI Reader (Admin and Estimator logins): the AI goes over every sheet and writes a scope summary plus the things not to miss, each with its page number and a teal box on the drawing, for you to check and keep or skip">AI Reader</button>
           <button class="btn tool hl-aic" id="aicBtn" type="button" hidden title="AI Counter (Admin and Estimator logins): the AI puts a teal dot on every device symbol it sees on a sheet. You pick what each kind counts as and tap Add. Nothing counts until you do.">AI Counter</button>
           <button class="btn tool hl-aic" id="aisBtn" type="button" hidden title="AI Setup (Admin and Estimator logins): the AI finds the light fixture schedule and the symbol legend and makes this job's count types from our own tools. You check every one before it's added.">AI Setup</button>
+          <button class="btn tool hl-aic" id="aipBtn" type="button" hidden title="AI Check: the AI reads the panel schedules, checks your counts against the AI Counter, and suggests wire feet, wire sizes (voltage drop) and feeders. You check each one first.">AI Check</button>
           <button class="btn tool hl-sched" id="lblBtn" type="button" aria-pressed="false" title="Name every sheet: drag a box around the sheet number in the title block on one sheet, and every sheet gets named from that spot">Auto-name sheets</button>
           <button class="btn tool hl-sched" id="symBtn" type="button" aria-pressed="false" title="Find symbol: click an item in Counts, then drag a box around one of its symbols. Every match on the sheet gets a circle for you to check before adding dots.">Find symbol</button>
           <button class="btn tool hl-sched" id="pnlBtn" type="button" aria-pressed="false" title="Read a panel schedule: pick the size, box the panel name and the TRIP / POLES columns, and the breakers get counted for you">Read panel</button>
@@ -2000,6 +2007,16 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="aisClose">Close</button>
       <button class="btn primary" type="button" id="aisSave" hidden>Add to my toolbox</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="aipModal" hidden role="dialog" aria-modal="true" aria-labelledby="aipTitle">
+  <div class="modal-card wide">
+    <h2 id="aipTitle">AI Check: panels, counts and wire</h2>
+    <div class="air-btns" id="aipTabs"><button class="btn sm" type="button" data-t="pnl">1. Panels</button><button class="btn sm" type="button" data-t="cnt">2. Check my counts</button><button class="btn sm" type="button" data-t="wire">3. Wire sizes and feeds</button></div>
+    <p class="hint" id="aipSum" aria-live="polite"></p>
+    <div class="trk-wrap aip-body" id="aipBody"></div>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="aipClose">Close</button><button class="btn primary" type="button" id="aipSave" hidden>Save</button></div>
   </div>
 </div>
 
@@ -10381,6 +10398,7 @@ function aicVis() {
   const b = $("aicBtn"); if (!b) return;
   b.hidden = !teamOn || !aiOk || fieldMode || !job;
   if ($("aisBtn")) $("aisBtn").hidden = b.hidden;
+  if ($("aipBtn")) $("aipBtn").hidden = b.hidden;
   if (!b.hidden && aic.job !== job.id) { aic = { job: job.id, read: {}, idx: {}, q: [], run: 0, tot: 0, done: 0, err: 0, cost: 0, msg: "" }; aicOn = false; aicBar(); }
 }
 async function aicLoad() {
@@ -10682,6 +10700,257 @@ $("aisAllOff").onclick = () => { ais.rows.forEach(r => { r.use = false; }); aisR
 $("aisSave").onclick = aisSave;
 $("aisClose").onclick = () => { $("aisModal").hidden = true; if (aisAfter && !ais.busy) { const f = aisAfter; aisAfter = null; f(); } };
 $("aisModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aisClose").click(); });
+/* ---------- v244 AI Check: panels, counts and wire (Jonathan 2026-12-10: "it needs to read the panel legend and double check all the counts and it
+   needs to make sure it recommends wire feeds and wire size between all light and panels and switching"). One window, three tabs:
+   Panels: the AI reads every panel schedule on the sheets you check (api/aicount.js op "panels") and, after you check them, fills each panel's
+     breaker list (c.brk) and keeps the circuits (c.ckts: description, trip, poles, VA) and what feeds it (c.fed).
+   Counts (free): your marks against the AI Counter's dots, sheet by sheet; types from the schedule/legend never counted.
+   Wire (free): feet of wire per device measured on the plan (lights, switches, receptacles; job.feed), home run wire size per breaker with
+     voltage drop (3% branch, 2% feeder, copper, K = 12.9), and panel-to-panel feeders. Every line is a suggestion you check before it's used. */
+let aip = { job: null, tab: "pnl", sel: new Set(), busy: false, cost: 0, err: "", found: [], panels: [], wire: null };
+const AIP_PNL = /panel\s*board|panel\s*schedule|distribution\s*panel|switchboard|\bckt\b|\bcircuit\s*(no|#)|\btrip\b|\bpoles?\b/i;
+const CMIL = { "14": 4110, "12": 6530, "10": 10380, "8": 16510, "6": 26240, "4": 41740, "3": 52620, "2": 66360, "1": 83690, "1/0": 105600, "2/0": 133100, "3/0": 167800, "4/0": 211600 };
+const cmil = g => CMIL[g] || (+g || 0) * 1000;
+// voltage drop in % for copper: 2 x K x I x L / CM on single phase, 1.732 x on three phase
+const vdPct = (g, amps, ft, volts, ph3, sets = 1) => !ft || !volts || !cmil(g) ? 0 : (ph3 ? 1.732 : 2) * 12.9 * amps * ft / (cmil(g) * sets) / volts * 100;
+function vdSize(g0, amps, ft, volts, ph3, max, sets = 1, most = 99) { // smallest wire, from g0 up, inside the voltage drop limit (at most `most` sizes up)
+  let i = GAUGES.indexOf(g0); if (i < 0) return g0; const top = Math.min(GAUGES.length - 1, i + most);
+  while (i < top && vdPct(GAUGES[i], amps, ft, volts, ph3, sets) > max) i++;
+  return GAUGES[i];
+}
+function aipVolts(t) {
+  const s = String(t || "").toUpperCase(), ph3 = /3\s*(PH|Ø|PHASE|P\b)|Y\s*\/|\/\s*\d+\s*Y|4\s*W/.test(s);
+  if (/480|277/.test(s)) return /277/.test(s) ? "277/480V 3-phase" : "480V 3-phase";
+  if (/208/.test(s)) return /120/.test(s) ? "120/208V 3-phase" : "208V 3-phase";
+  if (/240/.test(s)) return ph3 && !/120/.test(s) ? "240V 3-phase" : "120/240V";
+  return "120/208V 3-phase";
+}
+// what a breaker in this panel puts on its circuit: volts and whether it's three phase
+function ckV(volts, poles) {
+  const v = String(volts || ""), ph3 = /3-phase/.test(v);
+  if (poles === 1) return { v: /277/.test(v) ? 277 : 120, ph3: false };
+  const ll = /480/.test(v) ? 480 : /208/.test(v) ? 208 : 240;
+  return { v: ll, ph3: poles === 3 && ph3 };
+}
+const aipPanels = () => countsList().filter(c => c.kindName === "Panel" && DEVICES[c.base] && DEVICES[c.base].cat === "gr");
+const aipMarks = c => pages.flatMap(pg => pg.example ? [] : pg.devices.filter(v => v.t === c.id && inScope(v)).map(v => ({ pg, v })));
+const aipFt = (pg, a, b) => pg.ftPerPx ? Math.hypot(a.x - b.x, a.y - b.y) * pg.ftPerPx : 0;
+const r5 = n => Math.max(5, Math.round(n / 5) * 5);
+function aipOpen(tab) {
+  if (!job) return toast("Open or start a job first.");
+  if (tool) setTool(null);
+  if (aip.job !== job.id) aip = { job: job.id, tab: "pnl", sel: new Set(), busy: false, cost: 0, err: "", found: [], panels: [], wire: null };
+  if (tab) aip.tab = tab;
+  $("aipModal").hidden = false; aipRender();
+  if (aip.tab === "cnt") aicLoad().then(() => { if (aip.tab === "cnt") aipRender(); });
+}
+function aipRender() {
+  if ($("aipModal").hidden) return;
+  document.querySelectorAll("#aipTabs [data-t]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === aip.tab)));
+  $("aipSave").hidden = true;
+  if (aip.tab === "pnl") aipPnl(); else if (aip.tab === "cnt") aipCnt(); else aipWire();
+}
+/* ---- Panels ---- */
+function aipPnl() {
+  const box = $("aipBody"), pad = aicPad();
+  if (aip.busy) { $("aipSum").textContent = "The AI is reading the panel schedules. This takes a minute or two; keep working, this opens again when it's done."; box.replaceChildren(); return; }
+  if (aip.panels.length) return aipPnlRev();
+  $("aipSum").innerHTML = pad ? "Read panel schedules from the office computer, so the iPad stays fast." + (job.aiPanels ? " You can check the last reading here:" : "")
+    : `The AI reads <b>every panel schedule</b> on the sheets you check (each circuit's breaker, poles, load and what it feeds) and fills each panel's breaker list. You check them first.${aip.err ? " " + esc(aip.err) : ""}`;
+  const rows = pages.filter(p => !p.example).map(p => { const nm = sheetName(p, pages.indexOf(p)), rd = aiOf(p);
+    const w = [(p.words || []).map(x => x[0]).join(" "), rd ? (rd.notes || []).map(n => n.t).join(" ") : "", nm].join(" ");
+    return { p, nm, hit: AIP_PNL.test(w) && (/panel/i.test(w) || /^E/i.test(nm)) }; });
+  if (!aip.sel.size) rows.filter(r => r.hit).slice(0, 4).forEach(r => aip.sel.add(r.p.id));
+  box.innerHTML = (pad ? "" : `<p class="hint"><b>Check the sheets that have panel schedules.</b> The ones that look like it are checked for you.</p><div class="aic-pick-list" id="aipPick"></div>
+    <div class="air-btns"><button class="btn primary" type="button" id="aipGo"></button></div>`) + (job.aiPanels ? `<div class="air-btns"><button class="btn" type="button" id="aipLast">Open the last panel reading again (free)</button></div>` : "");
+  if (!pad) {
+    rows.forEach(r => { const l = document.createElement("label");
+      l.innerHTML = `<input type="checkbox"${aip.sel.has(r.p.id) ? " checked" : ""}><span>${esc(r.nm)}</span><span class="hint">${r.hit ? "looks like a panel schedule" : ""}</span>`;
+      const c = l.querySelector("input"); c.onchange = () => { if (c.checked) aip.sel.add(r.p.id); else aip.sel.delete(r.p.id); goTxt(); }; $("aipPick").appendChild(l); });
+    const goTxt = () => { const n = aip.sel.size; $("aipGo").disabled = !n; $("aipGo").textContent = n ? `Read panels on ${n} sheet${n === 1 ? "" : "s"} (about ${aiMoney(aicEach() * n)})` : "Check the panel schedule sheets"; };
+    goTxt(); $("aipGo").onclick = () => aipRun(pages.filter(p => !p.example && aip.sel.has(p.id)));
+  }
+  if ($("aipLast")) $("aipLast").onclick = () => { aip.panels = JSON.parse(JSON.stringify(job.aiPanels.panels || [])); aip.found = job.aiPanels.found || []; aipRender(); };
+}
+async function aipRun(list) {
+  if (!job || !list.length || aip.busy) return;
+  const jid = job.id; Object.assign(aip, { busy: true, cost: 0, err: "", found: [], panels: [] }); aipRender();
+  const outs = [];
+  try {
+    await aiLoad(); if (!aiSt || !aiSt.ready) throw new Error("The AI isn't on right now (Admin > Company & settings > AI).");
+    let i = 0;
+    const one = async () => { while (i < list.length) { const p = list[i++];
+      const { W, H, tiles } = await aicTiles(p);
+      const r = await fetch("/api/aicount", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "panels", job: jid, sheet: p.id, name: sheetName(p, pages.indexOf(p)), w: W, h: H, tiles }) });
+      const o = await r.json().catch(() => ({ error: r.status === 504 ? "The AI took too long on this sheet." : "The AI didn't answer." }));
+      if (!r.ok) { aip.err = o.error || "The AI couldn't read that sheet."; if ([400, 402, 403].includes(r.status)) i = list.length; continue; }
+      aip.cost += o.cost || 0; outs.push({ p, o }); } };
+    await Promise.all([one(), one()]);
+  } catch (e) { aip.err = e.message || "Stopped."; }
+  aip.busy = false; if (!job || job.id !== jid) return;
+  const have = aipPanels(), byName = {};
+  outs.forEach(({ p, o }) => (o.panels || []).forEach(x => { const k = x.name.toLowerCase(); if (!byName[k] || x.circuits.length > byName[k].circuits.length) byName[k] = { ...x, sheet: sheetName(p, pages.indexOf(p)) }; }));
+  aip.panels = Object.values(byName).map(x => { const ex = have.find(c => (c.label || "").toLowerCase() === x.name.toLowerCase());
+    return { ...x, use: true, vsel: aipVolts(x.volts), have: ex ? ex.id : "" }; });
+  aip.found = outs.map(({ p, o }) => `${sheetName(p, pages.indexOf(p))}: ${(o.panels || []).length} panel${(o.panels || []).length === 1 ? "" : "s"}`);
+  job.aiPanels = { at: Date.now(), by: teamWho || "", found: aip.found, panels: aip.panels }; saveJob(job);
+  aip.tab = "pnl"; $("aipModal").hidden = false; aipRender();
+}
+function aipTally(x) {
+  const t = {};
+  x.circuits.forEach(c => { if (c.st === "space" || !c.a) return; const k = `${c.a}|${c.p}|${c.st}`; t[k] = (t[k] || 0) + 1; });
+  return Object.entries(t).map(([k, n]) => { const [a, p, st] = k.split("|"); return { a: +a, p: +p, st, n }; }).sort((q, r) => q.p - r.p || q.a - r.a);
+}
+function aipPnlRev() {
+  const box = $("aipBody");
+  $("aipSum").innerHTML = `${esc(aip.found.join(" · "))}${aip.cost ? ` (${aiMoney(aip.cost)})` : ""}. Check each panel's name and voltage, open <b>Circuits</b> to compare with the drawing, then tap Save.${aip.err ? " " + esc(aip.err) : ""}`;
+  box.innerHTML = aip.panels.length ? aip.panels.map((x, i) => { const tl = aipTally(x), n = tl.reduce((s, r) => s + r.n, 0);
+    return `<div class="aip-pnl${x.use ? "" : " off"}"><label class="aip-ph"><input type="checkbox" data-i="${i}" data-f="use"${x.use ? " checked" : ""}> <b>Panel</b> <input type="text" data-i="${i}" data-f="name" value="${esc(x.name)}" aria-label="Panel name"></label>
+      <select data-i="${i}" data-f="vsel" aria-label="Voltage">${ASK_VOLTS.map(v => `<option${v === x.vsel ? " selected" : ""}>${v}</option>`).join("")}</select>
+      <span class="hint">${x.bus ? x.bus + "A bus" : ""}${x.main ? ` · ${x.main}A main` : x.bus ? " · main lugs" : ""}${x.fed ? ` · fed from ${esc(x.fed)}` : ""} · on ${esc(x.sheet || "")}${x.have ? " · already in this job, its breakers will be replaced" : ""}</span>
+      <div class="aip-tl">${n} breaker${n === 1 ? "" : "s"}: ${tl.map(r => `${r.n} × ${r.a}A ${r.p}-pole${r.st !== "new" ? " " + r.st : ""}`).join(", ") || "none read"}</div>
+      <details><summary>Circuits (${x.circuits.length})</summary><table class="co-tbl aip-ck"><tr><th>Ckt</th><th>Description</th><th>Breaker</th><th>Load</th><th>Status</th></tr>
+      ${x.circuits.map(c => `<tr><td>${esc(c.ckt)}</td><td>${esc(c.desc)}</td><td>${c.a ? `${c.a}A ${c.p}P` : ""}</td><td>${c.va ? c.va.toLocaleString() + " VA" : ""}</td><td>${esc(c.st)}</td></tr>`).join("")}</table></details></div>`; }).join("")
+    : `<p class="hint">No panel schedules were found on those sheets.</p><div class="air-btns"><button class="btn" type="button" id="aipAgain">Pick other sheets</button></div>`;
+  box.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { const x = aip.panels[el.dataset.i]; x[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim(); if (el.dataset.f === "use") el.closest(".aip-pnl").classList.toggle("off", !x.use); aipSaveBtn(); });
+  if ($("aipAgain")) $("aipAgain").onclick = () => { aip.panels = []; aip.sel.clear(); aipRender(); };
+  aipSaveBtn();
+}
+function aipSaveBtn() { const n = aip.panels.filter(x => x.use && x.name).length; $("aipSave").hidden = !aip.panels.length; $("aipSave").disabled = !n; $("aipSave").textContent = n ? `Save ${n} panel${n === 1 ? "" : "s"}` : "Check a panel"; }
+function aipPnlSave() {
+  const list = countsList(), base = Object.keys(DEVICES).find(k => DEVICES[k].cat === "gr"), use = aip.panels.filter(x => x.use && x.name); if (!use.length) return;
+  remember([]); let made = 0, upd = 0;
+  use.forEach(x => {
+    let c = list.find(y => y.id === x.have) || list.find(y => y.base === base && y.kindName === "Panel" && (y.label || "").toLowerCase() === x.name.toLowerCase());
+    const old = (c && c.brk) || [], prev = r => old.find(o => o.a === r.a && o.p === r.p && brkSt(o) === r.st && !o.main) || {};
+    const how0 = (old.find(o => !o.main) || {}).how || "mc", brk = [];
+    if (x.main) brk.push({ a: x.main, p: /3-phase/.test(x.vsel) ? 3 : 2, n: 1, ft: 0, how: "conduit", st: "new", main: true });
+    aipTally(x).forEach(r => { const o = prev(r), live = r.st === "new";
+      brk.push({ a: r.a, p: r.p, n: r.n, ft: live ? (o.ft != null ? o.ft : 50) : 0, how: o.how || (r.a > 100 ? "conduit" : how0), st: r.st, ...(r.st === "spare" ? { spare: true } : {}), ...(o.g ? { g: o.g } : {}), ...(o.cs ? { cs: o.cs } : {}), ...(o.ct ? { ct: o.ct } : {}) }); });
+    const f = { amps: String(x.bus || x.main || ""), volts: x.vsel, brk, ckts: x.circuits, fed: x.fed || "", loc: x.loc || "" };
+    if (c) { Object.assign(c, f); upd++; }
+    else { c = { id: uid(), base, tag: "", desc: "", color: PALETTE[list.length % PALETTE.length], maker: "", model: "", watts: "", mount: "", kindName: "Panel", label: x.name, em: false, ...f }; list.push(c); made++; }
+  });
+  job.updated = new Date().toISOString(); saveJob(job); renderCounts(); drawOverlay();
+  aip.panels = []; aip.tab = "wire"; aip.wire = null; aipRender();
+  toast(`${made} panel${made === 1 ? "" : "s"} added${upd ? `, ${upd} updated` : ""}. Place any new panel on the plan (pick it in Panels & gear). Now check the wire sizes.`);
+}
+/* ---- Counts (free) ---- */
+function aipCnt() {
+  const box = $("aipBody"), map = aicMap(), rows = [], real = pages.filter(p => !p.example), done = real.filter(p => aicOf(p));
+  real.forEach(p => {
+    const r = aicOf(p); if (!r) return;
+    const near = Math.max(r.w || 3000, r.h || 2000) * 0.006, by = {};
+    const byName = {}; countsList().forEach(c => { byName[nameOf(devInfo(c.id)).toLowerCase()] = c.id; if (c.kindName && !c.label && !c.sched) byName[c.kindName.toLowerCase()] = byName[c.kindName.toLowerCase()] || c.id; });
+    (r.marks || []).filter(m => (r.d || {})[m.id] !== "n").forEach(m => { const t = m.type || map[m.kind] || byName[m.kind.toLowerCase()] || ""; (by[t || "?" + m.kind] || (by[t || "?" + m.kind] = [])).push(m); });
+    const mineT = new Set(p.devices.filter(inScope).map(v => v.t));
+    new Set([...Object.keys(by), ...[...mineT].filter(t => countsList().some(c => c.id === t))]).forEach(t => {
+      const ms = by[t] || [];
+      if (t.startsWith("?")) { rows.push({ p, name: `AI saw "${t.slice(1)}"`, mine: "", ai: ms.length, miss: ms.length, kind: t.slice(1), why: "Not matched to a count type. Open AI Counter and pick what it counts as." }); return; }
+      const mine = p.devices.filter(v => v.t === t && inScope(v));
+      const miss = ms.filter(m => !mine.some(v => Math.hypot(v.x - m.x, v.y - m.y) < near)).length;
+      const extra = mine.filter(v => !ms.some(m => Math.hypot(v.x - m.x, v.y - m.y) < near)).length;
+      if (!miss && (!ms.length || !extra)) return;
+      const kinds = {}; ms.forEach(m => kinds[m.kind] = (kinds[m.kind] || 0) + 1);
+      rows.push({ p, name: nameOf(devInfo(t)), mine: mine.length, ai: ms.length, miss, kind: Object.keys(kinds).sort((a, b) => kinds[b] - kinds[a])[0] || "",
+        why: miss ? `The AI saw ${miss} you don't have a mark on.` : `${extra} of yours the AI didn't see (often fine: check them).` });
+    });
+  });
+  const used = new Set(pages.flatMap(p => p.devices.map(v => v.t)));
+  const never = countsList().filter(c => (c.sched || c.legend) && !used.has(c.id));
+  $("aipSum").innerHTML = !done.length ? "The count check compares your marks with the <b>AI Counter</b>'s dots. Run the AI Counter on the sheets first (it's free to check after)."
+    : `Checked ${done.length} sheet${done.length === 1 ? "" : "s"} the AI Counter has counted. ${rows.length ? `<b>${rows.length} thing${rows.length === 1 ? "" : "s"} to look at.</b> Tap <b>Show</b> to see them on the drawing.` : "<b>Your counts match the AI's dots.</b>"} Free.`;
+  box.innerHTML = (rows.length ? `<table class="co-tbl aip-ct"><tr><th>Sheet</th><th>Count type</th><th>Yours</th><th>AI saw</th><th>What to check</th><th></th></tr>${rows.map((r, i) => `<tr class="${r.miss ? "aip-miss" : ""}"><td>${esc(sheetName(r.p, pages.indexOf(r.p)))}</td><td>${esc(r.name)}</td><td class="n">${r.mine}</td><td class="n">${r.ai}</td><td>${esc(r.why)}</td><td><button class="btn sm" type="button" data-show="${i}">Show</button></td></tr>`).join("")}</table>` : "")
+    + (never.length ? `<p class="hint"><b>On the schedule or legend but not counted anywhere yet:</b> ${never.map(c => esc(nameOf(devInfo(c.id)))).join(", ")}. Count them, or they may not be in this job.</p>` : "")
+    + (real.length > done.length ? `<p class="hint">${real.length - done.length} sheet${real.length - done.length === 1 ? " hasn't" : "s haven't"} been AI counted, so ${real.length - done.length === 1 ? "it isn't" : "they aren't"} checked.</p>` : "");
+  box.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const r = rows[+b.dataset.show]; $("aipModal").hidden = true; go(pages.indexOf(r.p)); aicOn = true; aicHi = r.kind || null; aicBar(); drawOverlay(); });
+}
+/* ---- Wire (free) ---- */
+function aipWireRows() {
+  const out = { dev: [], br: [], fd: [] };
+  // 1. feet of wire each device carries, measured on the plan: to the nearest light (lights, switches) or receptacle (receptacles)
+  const fam = d => famOf(d.group), ADD = { lights: 4, switching: 8, recept: 10 };
+  countsList().forEach(c => {
+    const d = devInfo(c.id); if (!feedable(d) || !ADD[fam(d)]) return;
+    const f = fam(d), to = f === "recept" ? "recept" : "lights", ds = [];
+    pages.forEach(pg => { if (pg.example || !pg.ftPerPx) return;
+      const other = pg.devices.filter(v => inScope(v) && devInfo(v.t) && fam(devInfo(v.t)) === to);
+      pg.devices.filter(v => v.t === c.id && inScope(v)).forEach(v => { let best = Infinity; other.forEach(o => { if (o !== v) best = Math.min(best, aipFt(pg, v, o)); }); if (best < 200) ds.push(best); }); });
+    if (!ds.length) return;
+    const now = feedFor(d), plan = r5(ds.reduce((t, x) => t + x, 0) / ds.length * 1.25 + ADD[f]);
+    out.dev.push({ id: c.id, name: nameOf(d), n: ds.length, now: +now.ft || 0, plan, ft: plan, what: now.method === "conduit" ? `${now.size} ${now.conduit}, ${now.wires}x ${gaugeTxt(now.gauge)}` : mcName(now), use: Math.abs(plan - (+now.ft || 0)) > Math.max(5, (+now.ft || 0) * 0.2) });
+  });
+  // 2. home runs: wire size per breaker size with voltage drop, feet measured from the panel to the devices on its sheet
+  const pnls = aipPanels();
+  pnls.forEach(c => {
+    const at = aipMarks(c).find(m => m.pg.ftPerPx), plan = at ? (() => { const ds = at.pg.devices.filter(v => inScope(v) && feedable(devInfo(v.t))).map(v => aipFt(at.pg, at.v, v)); return ds.length ? r5(ds.reduce((t, x) => t + x, 0) / ds.length * 1.25) : 0; })() : 0;
+    (c.brk || []).forEach((r, i) => {
+      if (r.main || brkSt(r) !== "new" || r.feeds) return;
+      // a breaker that feeds another panel in this job is a feeder (next table), not a home run
+      const names = pnls.filter(x => x !== c && x.label).map(x => x.label.toLowerCase()), mine = (c.ckts || []).filter(x => x.a === r.a && x.p === r.p && x.st === "new");
+      if (mine.length && mine.length >= r.n && mine.every(x => names.some(n => x.desc.toLowerCase().includes(n)))) return;
+      const { v, ph3 } = ckV(c.volts, r.p), ck = mine.filter(x => x.va);
+      const load = ck.length ? Math.max(...ck.map(x => x.va)) / (v * (ph3 ? 1.732 : 1)) : r.a * 0.6, nec = brkGauge(r.a), ft = plan || +r.ft || 0;
+      const rec = vdSize(nec, load, ft, v, ph3, 3, 1, 3);
+      out.br.push({ cid: c.id, i, pn: c.label || "Panel", a: r.a, p: r.p, n: r.n, v, ph3, load, ckLoad: !!ck.length, nec, ft, plan, now: r.g || nec, rec, use: rec !== (r.g || nec) || (plan && Math.abs(plan - (+r.ft || 0)) > 10) });
+    });
+  });
+  // 3. feeders: a panel fed from another panel in this job
+  pnls.forEach(c => {
+    if (!c.fed) return; const par = pnls.find(x => x !== c && (x.label || "").toLowerCase() === c.fed.toLowerCase()); if (!par) return;
+    const nm = (c.label || "").toLowerCase(), ck = (par.ckts || []).find(x => x.a && nm && x.desc.toLowerCase().includes(nm));
+    const a = ck ? ck.a : +c.amps || 0; if (!a) return; const p = ck ? ck.p : /3-phase/.test(c.volts) ? 3 : 2;
+    const ma = aipMarks(c).find(m => m.pg.ftPerPx), mb = ma && aipMarks(par).find(m => m.pg === ma.pg);
+    const ex = (par.brk || []).find(r => r.feeds && r.feeds.toLowerCase() === nm), ft = ex ? +ex.ft || 0 : ma && mb ? r5(aipFt(ma.pg, ma.v, mb.v) * 1.25 + 10) : 0;
+    const { v, ph3 } = ckV(par.volts, p), va = (c.ckts || []).reduce((t, x) => t + (x.st !== "space" ? x.va || 0 : 0), 0);
+    const load = va ? Math.min(a, va / (v * (ph3 ? 1.732 : 1))) : a * 0.8, sz = sizeForAmps("CU", a), rec = vdSize(sz.gauge, load, ft, v, ph3, 2, sz.sets);
+    out.fd.push({ cid: par.id, child: c.label, a, p, v, ph3, load, ckLoad: !!va, nec: sz.gauge, sets: sz.sets, ft, measured: !!(ma && mb), rec, egc: egcFor("CU", a), use: true });
+  });
+  return out;
+}
+const vdTxt = x => x ? `${x.toFixed(1)}%` : "";
+function aipWire() {
+  const box = $("aipBody"); if (!aip.wire) aip.wire = aipWireRows(); const w = aip.wire;
+  const scaled = pages.some(p => !p.example && p.ftPerPx);
+  $("aipSum").innerHTML = `Suggestions to check, measured on the plan${scaled ? "" : " (<b>set the scale on your sheets first</b> so the feet can be measured)"}. Copper, 75°C (NEC 310.16), voltage drop kept to 3% on branch circuits and 2% on feeders. Change any feet, uncheck what you don't want, then tap Use. Free.`;
+  const sec = (t, h) => `<h3 class="aip-h">${t}</h3>${h}`;
+  box.innerHTML = sec("Wire between devices (lights, switches, receptacles)", w.dev.length ? `<p class="hint">Feet of wire each one carries: to the nearest light (switches add 8' down the wall, lights 4' for the whip) or to the nearest receptacle (+10' up and down).</p><table class="co-tbl aip-wt"><tr><th>Use</th><th>Item</th><th>Wired with</th><th>Now, each</th><th>On the plan, each</th></tr>${w.dev.map((r, i) => `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-s="dev" data-i="${i}" data-f="use"${r.use ? " checked" : ""}></td><td>${esc(r.name)}<small>${r.n} measured</small></td><td>${esc(r.what)}</td><td class="n">${r.now ? r.now + "'" : "not set"}</td><td><input type="number" min="0" max="500" data-s="dev" data-i="${i}" data-f="ft" value="${r.ft}">'</td></tr>`).join("")}</table>` : `<p class="hint">Nothing to measure yet: place lights, switches or receptacles on a sheet with its scale set.</p>`)
+    + sec("Home runs: wire size per breaker", w.br.length ? `<table class="co-tbl aip-wt"><tr><th>Use</th><th>Panel</th><th>Breakers</th><th>Load</th><th>Feet (avg)</th><th>NEC min</th><th>Drop at NEC min</th><th>Suggested</th></tr>${w.br.map((r, i) => { const d0 = vdPct(r.nec, r.load, r.ft, r.v, r.ph3), d1 = vdPct(r.rec, r.load, r.ft, r.v, r.ph3);
+        return `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-s="br" data-i="${i}" data-f="use"${r.use ? " checked" : ""}></td><td>${esc(r.pn)}</td><td>${r.n} × ${r.a}A ${r.p}-pole<small>${r.v}V</small></td><td class="n">${r.load.toFixed(1)}A<small>${r.ckLoad ? "from schedule" : "60% guess"}</small></td>
+        <td><input type="number" min="0" max="2000" data-s="br" data-i="${i}" data-f="ft" value="${r.ft}">'<small>${r.plan ? "panel to devices on the plan" : "typed"}</small></td><td>${gaugeTxt(r.nec)}</td><td class="${d0 > 3 ? "aip-bad" : ""}">${vdTxt(d0)}</td><td><b>${gaugeTxt(r.rec)}</b><small class="${d1 > 3 ? "aip-bad" : ""}">${d1 > 3 ? `still ${vdTxt(d1)} drop: a long run, check it (closer panel or split the circuit)` : r.rec !== r.nec ? `bumped up, drop ${vdTxt(d1)}` : "NEC min is fine"}</small></td></tr>`; }).join("")}</table>`
+      : `<p class="hint">No panel breaker lists yet. Read the panel schedules on the Panels tab (or Read panel under Tools).</p>`)
+    + sec("Feeders between panels", w.fd.length ? `<table class="co-tbl aip-wt"><tr><th>Use</th><th>Feeder</th><th>Load</th><th>Feet</th><th>NEC min</th><th>Suggested</th></tr>${w.fd.map((r, i) => { const d1 = vdPct(r.rec, r.load, r.ft, r.v, r.ph3, r.sets);
+        const cs = conduitFor({ conduit: "EMT", ins: "THHN", gauge: r.rec, count: r.p + 1, ground: r.egc });
+        return `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-s="fd" data-i="${i}" data-f="use"${r.use ? " checked" : ""}></td><td>${esc(countsList().find(c => c.id === r.cid).label || "")} → ${esc(r.child)}<small>${r.a}A ${r.p}-pole, ${r.v}V</small></td><td class="n">${r.load.toFixed(0)}A<small>${r.ckLoad ? "from schedule" : "80% guess"}</small></td>
+        <td><input type="number" min="0" max="3000" data-s="fd" data-i="${i}" data-f="ft" value="${r.ft}">'<small>${r.measured ? "between the panels on the plan" : "type it"}</small></td><td>${r.sets > 1 ? r.sets + " sets of " : ""}${gaugeTxt(r.nec)}</td><td><b>${r.sets > 1 ? r.sets + " sets of " : ""}${r.p + 1} × ${gaugeTxt(r.rec)} + ${gaugeTxt(r.egc)} gnd</b><small>in ${cs} EMT${r.ft ? `, drop ${vdTxt(d1)}` : ""}</small></td></tr>`; }).join("")}</table>`
+      : `<p class="hint">No feeders found. A panel's "fed from" (read off its schedule) has to name another panel in this job.</p>`);
+  box.querySelectorAll("[data-s]").forEach(el => el.onchange = () => {
+    const r = w[el.dataset.s][el.dataset.i];
+    if (el.dataset.f === "use") { r.use = el.checked; el.closest("tr").classList.toggle("off", !r.use); }
+    else { r.ft = Math.max(0, +el.value || 0); r.use = true; if (el.dataset.s === "br") r.rec = vdSize(r.nec, r.load, r.ft, r.v, r.ph3, 3, 1, 3); if (el.dataset.s === "fd") r.rec = vdSize(r.nec, r.load, r.ft, r.v, r.ph3, 2, r.sets); aipWire(); return; }
+    aipWireBtn();
+  });
+  aipWireBtn();
+}
+function aipWireBtn() { const w = aip.wire, n = [...w.dev, ...w.br, ...w.fd].filter(r => r.use).length; $("aipSave").hidden = false; $("aipSave").disabled = !n; $("aipSave").textContent = n ? `Use ${n} suggestion${n === 1 ? "" : "s"}` : "Check what to use"; }
+function aipWireSave() {
+  const w = aip.wire; if (!w) return; remember([]); let n = 0;
+  w.dev.filter(r => r.use).forEach(r => { feedOf()[r.id] = { ...(feedOf()[r.id] || {}), ft: r.ft }; n++; });
+  w.br.filter(r => r.use).forEach(r => { const c = countsList().find(x => x.id === r.cid), b = c && c.brk && c.brk[r.i]; if (!b) return; b.ft = r.ft; if (r.rec !== r.nec) b.g = r.rec; else delete b.g; n++; });
+  w.fd.filter(r => r.use).forEach(r => { const c = countsList().find(x => x.id === r.cid); if (!c) return; c.brk = c.brk || [];
+    let b = c.brk.find(x => x.feeds && x.feeds.toLowerCase() === r.child.toLowerCase());
+    if (!b) { const same = c.brk.find(x => !x.main && !x.feeds && x.a === r.a && x.p === r.p && brkSt(x) === "new");
+      if (same && same.n > 1) same.n--; else if (same) b = same;
+      if (!b) { b = { a: r.a, p: r.p, n: 1, st: "new" }; c.brk.push(b); } }
+    Object.assign(b, { feeds: r.child, ft: r.ft, how: "conduit", ...(r.sets > 1 ? {} : { g: r.rec }) }); n++; });
+  job.updated = new Date().toISOString(); saveJob(job); renderCounts(); aip.wire = null; aipWire();
+  toast(`${n} wire suggestion${n === 1 ? "" : "s"} used. They're on the count sheet, supplier list and bid now. Undo takes them back.`);
+}
+$("aipBtn").onclick = () => aipOpen();
+document.querySelectorAll("#aipTabs [data-t]").forEach(b => b.onclick = () => aipOpen(b.dataset.t));
+$("aipSave").onclick = () => aip.tab === "pnl" ? aipPnlSave() : aip.tab === "wire" ? aipWireSave() : null;
+$("aipClose").onclick = () => { $("aipModal").hidden = true; aip.wire = null; };
+$("aipModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aipClose").click(); });
 /* ---------- v243 New job from a Drive folder (Jonathan 2026-12-08: "add a new job to the app can you pull it from drive folder and put it
    in and label the drawings and start the take offs and start the RFI process"). Admin and Estimator logins.
    Paste the job folder's Drive link: the app lists the PDFs in it (and its subfolders), makes the job, brings the PDFs in as sheets,
@@ -15037,6 +15306,11 @@ const HELP = [
     "The sheets with the fixture schedule and the legend are checked for you. Fix the checks if needed, then tap **Look at … sheets**.",
     "Check **Our tool** on every row (it sets the parts and labor). Red rows have no matching tool: pick the closest or leave them off.",
     "Tap **Add … count types to my toolbox**. Then run the **AI Counter**: its dots come back already matched to them."] },
+  { s: "Let the app read it", t: "Read panel schedules, check my counts and get wire sizes (AI Check)", k: "ai check panel schedule breakers double check counts missed wire size voltage drop feeder home run feet", ok: () => helpShown("aipBtn"), steps: [
+    "{tools:AI Check}",
+    "**1. Panels**: the panel schedule sheets are checked for you. Tap **Read panels**, check each panel's name and voltage, then tap **Save**.",
+    "**2. Check my counts**: after the AI Counter has run, it lists what the AI saw that you don't have a mark on. Tap **Show** to see it on the drawing. Free.",
+    "**3. Wire sizes and feeds**: wire feet per light, switch and receptacle, wire size per breaker (bumped up for voltage drop) and feeders between panels. Uncheck what you don't want, then tap **Use**. Free."] },
   { s: "Let the app read it", t: "Have the AI Counter count a sheet", k: "ai counter count symbols teal dots", ok: () => helpShown("aicBtn"), steps: [
     "{tools:AI Counter}",
     "Pick the sheets to count.",

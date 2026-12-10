@@ -108,6 +108,7 @@ export async function POST(request) {
       await save(b.job, b.sheet, o); return Response.json({ ...o, at: Date.now() }, { headers: H });
     }
     if (b.op === "setup") return setup(b, who);
+    if (b.op === "panels") return panels(b, who);
     if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
     const st = await status();
     if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
@@ -160,5 +161,48 @@ async function setup(b, who) {
     fixtures: (o.fixtures || []).slice(0, 150).map(f => ({ type: txt(f.type, 20), desc: txt(f.desc, 300), maker: txt(f.maker, 80), model: txt(f.model, 160), watts: txt(f.watts, 20),
       volts: txt(f.volts, 30), mount: txt(f.mount, 60), em: !!f.em, kind: ok(f.kind) })).filter(f => f.type || f.desc),
     devices: (o.devices || []).slice(0, 150).map(d => ({ name: txt(d.name, 120), looks: txt(d.looks, 160), tag: txt(d.tag, 20), kind: ok(d.kind), note: txt(d.note, 200) })).filter(d => d.name),
+  }, { headers: H });
+}
+
+/* v244 AI Panel reader (Jonathan 2026-12-10: "it needs to read the panel legend and double check all the counts and ... recommend wire feeds
+   and wire size between all light and panels and switching"). Reads every panel schedule on one sheet: the panel, what feeds it, and every
+   circuit's trip, poles, load and description. The app turns it into the panel's breaker list (after a person checks it).
+   POST { op: "panels", job, sheet, name, w, h, tiles } -> { panels: [{ name, volts, main, bus, fed, loc, circuits: [{ ckt, desc, a, p, va, st }] }], cost, model } */
+const PANEL_SYSTEM = `You read electrical panel schedules on construction drawings for an estimator. You get one drawing sheet cut into numbered tiles
+that overlap a little. Find every panelboard, distribution panel and switchboard schedule on the sheet. For each one give:
+the panel name as written (like LP-1, HA, MDP), the voltage line as written (like "208Y/120V 3PH 4W"), the main breaker amps (0 if main lugs only),
+the bus amps, the name of the panel or switchboard it is fed from if the schedule or a riser note says so (else ""), its location if written,
+and one entry for EVERY circuit row on both sides: circuit number(s) as written, the description, the breaker trip amps (0 if none), the poles (1, 2 or 3),
+the connected load in VA for the whole circuit (convert kVA to VA; 0 if not given), and the status: "new", "spare" (breaker, nothing connected),
+"space" (no breaker), or "existing". A 2- or 3-pole breaker is ONE entry, not one per row it spans.
+Copy numbers exactly; if a number is too small to read, use 0 rather than guess. Skip panels that are only mentioned, not scheduled.`;
+const PANEL_SCHEMA = {
+  type: "object",
+  properties: { panels: { type: "array", items: { type: "object", properties: {
+    name: { type: "string" }, volts: { type: "string" }, main: { type: "integer" }, bus: { type: "integer" }, fed: { type: "string" }, loc: { type: "string" },
+    circuits: { type: "array", items: { type: "object", properties: {
+      ckt: { type: "string" }, desc: { type: "string" }, a: { type: "integer" }, p: { type: "integer" }, va: { type: "integer" },
+      st: { type: "string", enum: ["new", "spare", "space", "existing"] },
+    }, required: ["ckt", "desc", "a", "p", "va", "st"], additionalProperties: false } },
+  }, required: ["name", "volts", "main", "bus", "fed", "loc", "circuits"], additionalProperties: false } } },
+  required: ["panels"], additionalProperties: false,
+};
+async function panels(b, who) {
+  if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
+  const st = await status();
+  if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+  if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
+  const tiles = b.tiles.map(t => ({ iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
+  if (tiles.some(t => !/^[A-Za-z0-9+/=]{100,}$/.test(t.data))) return bad("A tile of the sheet couldn't be read.");
+  const content = [];
+  tiles.forEach((t, i) => { content.push({ type: "text", text: `Tile ${i + 1} of ${tiles.length} (${t.iw} x ${t.ih} pixels):` }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: t.data } }); });
+  content.push({ type: "text", text: `Sheet name in the app: ${txt(b.name, 120) || "(not named)"}. Read every panel schedule on all ${tiles.length} tiles.` });
+  const r = await askJson(st.model, { system: PANEL_SYSTEM, content, schema: PANEL_SCHEMA, maxTokens: 32000 });
+  const A = v => num(v, 0, 6000);
+  return Response.json({
+    name: txt(b.name, 120), at: new Date().toISOString(), by: who.n || "Office", model: r.model, cost: r.cost, cut: r.cut || undefined,
+    panels: ((r.out || {}).panels || []).slice(0, 40).map(p => ({ name: txt(p.name, 30), volts: txt(p.volts, 60), main: A(p.main), bus: A(p.bus), fed: txt(p.fed, 40), loc: txt(p.loc, 80),
+      circuits: (p.circuits || []).slice(0, 200).map(c => ({ ckt: txt(c.ckt, 20), desc: txt(c.desc, 80), a: A(c.a), p: num(c.p, 1, 3), va: num(c.va, 0, 2e6),
+        st: ["new", "spare", "space", "existing"].includes(c.st) ? c.st : "new" })) })).filter(p => p.name),
   }, { headers: H });
 }
