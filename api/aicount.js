@@ -35,6 +35,41 @@ const SCHEMA = {
   },
   required: ["legend", "marks"], additionalProperties: false,
 };
+/* v244 AI Setup (Jonathan 2026-12-10: "program the AI to look for the lighting schedule and then look at dedicated receptacles and standard
+   off the legend to make everything up based on our tools"). The AI reads the light fixture schedule and the symbol legend on a sheet and
+   matches each fixture type and each legend device to one of the app's own toolbox kinds. Nothing is made until a person checks the list.
+   POST { op: "setup", job, sheet, name, w, h, tiles, kinds: ["cat|Type", ...] }
+     -> { schedule, legend, fixtures: [{ type, desc, maker, model, watts, volts, mount, em, kind }], devices: [{ name, looks, tag, kind, note }], cost, model } */
+const SETUP_SYSTEM = `You help an electrical estimator set up a takeoff before counting. You get one drawing sheet cut into numbered tiles that overlap a little.
+Find two things on it, if they are there:
+1. The light fixture schedule (also called luminaire schedule or lighting fixture schedule). Give one entry per fixture type row: the type tag
+   exactly as written (like A, A1, F5, X1, EM), the description, manufacturer, catalog / model number, watts, volts, mounting, and whether it has
+   an emergency battery or is an emergency fixture.
+2. The electrical symbol legend (symbols list). Give one entry per DEVICE symbol a person would count on the plans: receptacles (standard duplex,
+   dedicated, GFCI, weatherproof, quad, floor, USB, special purpose), switches, dimmers, occupancy and vacancy sensors, light fixtures, exit signs,
+   emergency lights, junction boxes, disconnects, panels, data, phone, cameras, fire alarm devices and the like. Skip lines for wiring, conduit,
+   home runs, circuit tags, abbreviations, keynote bubbles, detail and section marks.
+   For each: the name exactly as the legend writes it, a short description of what the symbol looks like (like "circle with two lines and a
+   triangle"), and any letters drawn with the symbol (like GFI, WP, D, USB, 3, OS).
+For every fixture and device, pick the ONE toolbox kind from the list given that is the same thing, and copy it exactly (like "rcp|Dedicated receptacle").
+Be strict: a dedicated receptacle is "Dedicated receptacle", not "Duplex"; a GFCI is "GFCI"; a weatherproof GFCI is "WR GFCI"; a dedicated GFCI is
+"Dedicated GFCI". If nothing in the list is really the same thing, leave kind empty and say in "note" what it is, so the estimator can decide.
+Never make up a kind that isn't in the list. If a word is too small to read, leave it out rather than guess.
+Say whether you found a light fixture schedule and whether you found a symbol legend on this sheet.`;
+const SETUP_SCHEMA = {
+  type: "object",
+  properties: {
+    schedule: { type: "boolean" }, legend: { type: "boolean" },
+    fixtures: { type: "array", items: { type: "object", properties: {
+      type: { type: "string" }, desc: { type: "string" }, maker: { type: "string" }, model: { type: "string" }, watts: { type: "string" },
+      volts: { type: "string" }, mount: { type: "string" }, em: { type: "boolean" }, kind: { type: "string" },
+    }, required: ["type", "desc", "maker", "model", "watts", "volts", "mount", "em", "kind"], additionalProperties: false } },
+    devices: { type: "array", items: { type: "object", properties: {
+      name: { type: "string" }, looks: { type: "string" }, tag: { type: "string" }, kind: { type: "string" }, note: { type: "string" },
+    }, required: ["name", "looks", "tag", "kind", "note"], additionalProperties: false } },
+  },
+  required: ["schedule", "legend", "fixtures", "devices"], additionalProperties: false,
+};
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 const key = (job, sheet) => `team/aicount/${jobKey(job)}/${jobKey(sheet)}.json`;
 const save = (job, sheet, o) => put(key(job, sheet), JSON.stringify(o), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 });
@@ -72,6 +107,7 @@ export async function POST(request) {
       o.d = o.d || {}; (Array.isArray(b.ids) ? b.ids : []).slice(0, 2000).forEach(id => { if (["y", "n"].includes(b.d)) o.d[id] = b.d; else delete o.d[id]; });
       await save(b.job, b.sheet, o); return Response.json({ ...o, at: Date.now() }, { headers: H });
     }
+    if (b.op === "setup") return setup(b, who);
     if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
     const st = await status();
     if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
@@ -79,7 +115,7 @@ export async function POST(request) {
     const W = num(b.w, 1, 1e6), Hh = num(b.h, 1, 1e6);
     const tiles = b.tiles.map(t => ({ x: num(t.x, 0, W), y: num(t.y, 0, Hh), w: num(t.w, 1, W), h: num(t.h, 1, Hh), iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
     if (tiles.some(t => !/^[A-Za-z0-9+/=]{100,}$/.test(t.data))) return bad("A tile of the sheet couldn't be read.");
-    const types = (Array.isArray(b.types) ? b.types : []).slice(0, 300).map(t => ({ id: String(t.id || "").slice(0, 80), name: String(t.name || "").replace(/\s+/g, " ").slice(0, 80) })).filter(t => t.id && t.name);
+    const types = (Array.isArray(b.types) ? b.types : []).slice(0, 300).map(t => ({ id: String(t.id || "").slice(0, 80), name: String(t.name || "").replace(/\s+/g, " ").slice(0, 200) })).filter(t => t.id && t.name);
     const content = [];
     tiles.forEach((t, i) => { content.push({ type: "text", text: `Tile ${i + 1} of ${tiles.length} (${t.iw} x ${t.ih} pixels):` }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: t.data } }); });
     content.push({ type: "text", text: `Sheet name in the app: ${String(b.name || "").slice(0, 120) || "(not named)"}.\n${types.length ? `The job's own count types (id: name):\n${types.map(t => `${t.id}: ${t.name}`).join("\n")}` : "The job has no count types yet."}\nCount every electrical device symbol on all ${tiles.length} tiles.` });
@@ -98,4 +134,31 @@ export async function POST(request) {
     await save(b.job, b.sheet, out);
     return Response.json({ ...out, at: Date.now() }, { headers: H });
   } catch (e) { return bad(e.message || "The AI couldn't count that sheet.", e.status || 500); }
+}
+
+// v244 AI Setup: read the fixture schedule + symbol legend on one sheet and match each to a toolbox kind
+const txt = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+async function setup(b, who) {
+  if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
+  const st = await status();
+  if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+  if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
+  const W = num(b.w, 1, 1e6), Hh = num(b.h, 1, 1e6);
+  const tiles = b.tiles.map(t => ({ iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
+  if (tiles.some(t => !/^[A-Za-z0-9+/=]{100,}$/.test(t.data))) return bad("A tile of the sheet couldn't be read.");
+  const kinds = [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(k => txt(k, 80)).filter(k => /^[a-z]+\|./.test(k)))].slice(0, 300);
+  if (!kinds.length) return bad("Send the toolbox kinds.");
+  const content = [];
+  tiles.forEach((t, i) => { content.push({ type: "text", text: `Tile ${i + 1} of ${tiles.length} (${t.iw} x ${t.ih} pixels):` }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: t.data } }); });
+  content.push({ type: "text", text: `Sheet name in the app: ${txt(b.name, 120) || "(not named)"} (${W} x ${Hh}).\nThe toolbox kinds (category|kind):\n${kinds.join("\n")}\nFind the light fixture schedule and the symbol legend on all ${tiles.length} tiles.` });
+  const r = await askJson(st.model, { system: SETUP_SYSTEM, content, schema: SETUP_SCHEMA, maxTokens: 16000 });
+  const ok = k => kinds.includes(txt(k, 80)) ? txt(k, 80) : "";
+  const o = r.out || {};
+  return Response.json({
+    name: txt(b.name, 120), at: new Date().toISOString(), by: who.n || "Office", model: r.model, cost: r.cost, cut: r.cut || undefined,
+    schedule: !!o.schedule, legend: !!o.legend,
+    fixtures: (o.fixtures || []).slice(0, 150).map(f => ({ type: txt(f.type, 20), desc: txt(f.desc, 300), maker: txt(f.maker, 80), model: txt(f.model, 160), watts: txt(f.watts, 20),
+      volts: txt(f.volts, 30), mount: txt(f.mount, 60), em: !!f.em, kind: ok(f.kind) })).filter(f => f.type || f.desc),
+    devices: (o.devices || []).slice(0, 150).map(d => ({ name: txt(d.name, 120), looks: txt(d.looks, 160), tag: txt(d.tag, 20), kind: ok(d.kind), note: txt(d.note, 200) })).filter(d => d.name),
+  }, { headers: H });
 }

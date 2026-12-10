@@ -900,6 +900,12 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 #impPast .imp-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px solid var(--line); }
 #impPast .imp-row span { flex: 1; }
 .sched-tbl select.sched-unsure { background: #fff3bf; color: #5c3c00; border-color: #f59f00; }
+.ais-red { color: #c92a2a; }
+.ais-tbl tr.ais-sec td { background: var(--panel2, #f1f3f5); font-weight: 700; padding-top: 10px; }
+.ais-tbl tr.ais-none td { background: #fff5f5; } .ais-tbl tr.ais-none .ais-flag { color: #c92a2a; font-weight: 700; }
+.ais-tbl tr.off td:not(:first-child) { opacity: .5; } .ais-tbl td small { display: block; color: var(--muted, #888); font-size: 11px; }
+.ais-tbl select { min-width: 190px; max-width: 46vw; } .ais-tbl td.ais-what { min-width: 220px; max-width: 360px; }
+.ais-tbl select.ais-nomatch { background: #ffe3e3; color: #7d1717; border-color: #e03131; }
 .sched-why { display: block; font-size: 10px; color: var(--muted, #888); margin-top: 2px; }
 .sched-src { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-height: 180px; object-fit: contain; }
 .mk-hl.send, .mk-note { fill: rgb(234 88 12 / .1); stroke: #ea580c; stroke-width: 2; stroke-dasharray: 8 5; }
@@ -1250,7 +1256,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v243<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v244<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1481,6 +1487,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
           <button class="btn tool" id="bbBtn" type="button" title="Bluebeam markups: pick a PDF you marked up in Bluebeam and its counts, length lines, clouds and notes are copied onto your sheets">📥 Bluebeam markups</button>
           <button class="btn tool hl-air" id="airBtn" type="button" hidden title="AI Reader (Admin and Estimator logins): the AI goes over every sheet and writes a scope summary plus the things not to miss, each with its page number and a teal box on the drawing, for you to check and keep or skip">AI Reader</button>
           <button class="btn tool hl-aic" id="aicBtn" type="button" hidden title="AI Counter (Admin and Estimator logins): the AI puts a teal dot on every device symbol it sees on a sheet. You pick what each kind counts as and tap Add. Nothing counts until you do.">AI Counter</button>
+          <button class="btn tool hl-aic" id="aisBtn" type="button" hidden title="AI Setup (Admin and Estimator logins): the AI finds the light fixture schedule and the symbol legend and makes this job's count types from our own tools. You check every one before it's added.">AI Setup</button>
           <button class="btn tool hl-sched" id="lblBtn" type="button" aria-pressed="false" title="Name every sheet: drag a box around the sheet number in the title block on one sheet, and every sheet gets named from that spot">Auto-name sheets</button>
           <button class="btn tool hl-sched" id="symBtn" type="button" aria-pressed="false" title="Find symbol: click an item in Counts, then drag a box around one of its symbols. Every match on the sheet gets a circle for you to check before adding dots.">Find symbol</button>
           <button class="btn tool hl-sched" id="pnlBtn" type="button" aria-pressed="false" title="Read a panel schedule: pick the size, box the panel name and the TRIP / POLES columns, and the breakers get counted for you">Read panel</button>
@@ -1706,6 +1713,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
         <label class="opt"><input type="checkbox" id="drvOptName" checked> Name the sheets from their sheet numbers (you check the names first)</label>
         <label class="opt" id="drvOptReadL"><input type="checkbox" id="drvOptRead"> <span id="drvOptReadT">AI Reader: read every sheet, write a scope summary and list likely RFIs</span></label>
         <label class="opt" id="drvOptCountL"><input type="checkbox" id="drvOptCount"> <span id="drvOptCountT">AI Counter: put teal dots on the electrical (E) sheets for a first count</span></label>
+        <label class="opt" id="drvOptSetupL"><input type="checkbox" id="drvOptSetup"> <span id="drvOptSetupT">AI Setup: find the light fixture schedule and the symbol legend and make the count types from our tools (you check them first)</span></label>
         <p class="hint" id="drvAiNote" hidden></p>
       </div>
     </div>
@@ -1961,7 +1969,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   <div class="modal-card trk-card air-modal">
     <h2 id="aicTitle">AI Counter</h2>
     <p class="hint" id="aicSum" aria-live="polite"></p>
-    <div class="fw-ai-btns"><button class="btn primary" type="button" id="aicThis">Count this sheet with AI</button><button class="btn" type="button" id="aicAll" hidden>Pick sheets to count…</button></div>
+    <div class="fw-ai-btns"><button class="btn primary" type="button" id="aicThis">Count this sheet with AI</button><button class="btn" type="button" id="aicAll" hidden>Pick sheets to count…</button><button class="btn" type="button" id="aicSetup">AI Setup: count types from the schedule + legend…</button></div>
     <div id="aicPick" class="aic-pick" hidden>
       <p class="hint"><b>Check the sheets you want counts on.</b> Only checked sheets are sent to the AI.</p>
       <div class="air-btns"><button class="btn sm" type="button" id="aicPickNone">Uncheck all</button><button class="btn sm" type="button" id="aicPickNew">Check all not counted yet</button></div>
@@ -1970,6 +1978,28 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     </div>
     <div class="trk-wrap"><div id="aicKinds"></div></div>
     <div class="actions"><button class="btn" type="button" id="aicClose">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="aisModal" hidden role="dialog" aria-modal="true" aria-labelledby="aisTitle">
+  <div class="modal-card wide">
+    <h2 id="aisTitle">AI Setup: count types from the schedule and legend</h2>
+    <p class="hint" id="aisSum" aria-live="polite"></p>
+    <div id="aisPick" class="aic-pick" hidden>
+      <p class="hint"><b>Check the sheets that have the light fixture schedule and the symbol legend.</b> The ones the app thinks have them are checked for you.</p>
+      <div id="aisPickList" class="aic-pick-list"></div>
+      <div class="air-btns"><button class="btn primary" type="button" id="aisGo" disabled>Look at 0 sheets</button><button class="btn" type="button" id="aisLast" hidden>Open the last AI Setup again (free)</button></div>
+    </div>
+    <div id="aisRev" hidden>
+      <div class="air-btns"><button class="btn sm" type="button" id="aisAllOn">Check all that match</button><button class="btn sm" type="button" id="aisAllOff">Uncheck all</button></div>
+      <div class="sched-wrap"><table class="sched-tbl ais-tbl" id="aisTbl"></table></div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" id="aisAgain" hidden>Pick other sheets</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="aisClose">Close</button>
+      <button class="btn primary" type="button" id="aisSave" hidden>Add to my toolbox</button>
+    </div>
   </div>
 </div>
 
@@ -10343,12 +10373,14 @@ var aic = { job: null, read: {}, idx: {}, q: [], run: 0, tot: 0, done: 0, err: 0
 const aicPad = () => /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const aicOf = p => p && aic.job === (job && job.id) ? aic.read[segId(p.id)] || null : null;
 const aicPend = p => { const r = aicOf(p); return r ? (r.marks || []).filter(m => !(r.d || {})[m.id]) : []; };
-const aicTypes = () => countsList().map(c => ({ id: c.id, name: nameOf(devInfo(c.id)) }));
+// v244: a type made by AI Setup also tells the Counter what the legend calls it and what its symbol looks like
+const aicTypes = () => countsList().map(c => ({ id: c.id, name: nameOf(devInfo(c.id)) + (c.legend ? ` (legend: ${c.legend}${c.sym ? "; symbol: " + c.sym : ""})` : c.sched && c.desc ? ` (${c.desc})` : "") }));
 const aicMapKey = () => "aj-aic-map-" + (job ? job.id : "");
 const aicMap = () => { try { return JSON.parse(lsGet(aicMapKey()) || "{}") || {}; } catch (e) { return {}; } };
 function aicVis() {
   const b = $("aicBtn"); if (!b) return;
   b.hidden = !teamOn || !aiOk || fieldMode || !job;
+  if ($("aisBtn")) $("aisBtn").hidden = b.hidden;
   if (!b.hidden && aic.job !== job.id) { aic = { job: job.id, read: {}, idx: {}, q: [], run: 0, tot: 0, done: 0, err: 0, cost: 0, msg: "" }; aicOn = false; aicBar(); }
 }
 async function aicLoad() {
@@ -10482,6 +10514,174 @@ function aicBar() {
 $("aicBtn").onclick = () => aicOpen();
 $("aicClose").onclick = () => { $("aicModal").hidden = true; aicOn = !!aicOf(pages[current]); aicBar(); drawOverlay(); };
 $("aicModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aicClose").click(); });
+/* ---------- v244 AI Setup (Jonathan 2026-12-10: "is there a way we can program the AI to look for the lighting schedule and then look at
+   dedicated receptacles and standard off the legend to make everything up based on our tools we have that match what the legend is asking for?").
+   The AI looks at the sheets with the light fixture schedule and the symbol legend (the app guesses which from the sheet's words; you can change
+   them), reads each fixture type and each legend device, and picks the matching toolbox kind (the kind sets the parts and labor). You check every
+   row: red rows have no matching tool and start unchecked. Add makes the job's count types; the AI Counter is then told what each one's legend
+   says and what its symbol looks like, so its dots come back already matched. Server: api/aicount.js op "setup". Test tests/t244.mjs. */
+let ais = { job: null, rows: [], busy: false, cost: 0, err: "", found: [], sel: new Set() }, aisAfter = null;
+const AIS_SCHED = /(luminaire|light(ing)?\s*fixture|fixture)\s*schedule/i, AIS_LEG = /symbols?\s*(legend|list)|electrical\s+(symbols|legend)|\blegend\b/i;
+const aisKinds = () => CATS.filter(c => c.key !== "misc").flatMap(c => c.types.map(t => `${c.key}|${t}`));
+const aisLow = v => String(v || "").trim().toLowerCase();
+// which sheets most likely have the fixture schedule and the legend, from their own words (free) and any AI Reader reading
+function aisCands() {
+  const rows = pages.filter(p => !p.example).map(p => {
+    const nm = sheetName(p, pages.indexOf(p)), rd = aiOf(p);
+    const words = [(p.words || []).map(w => w[0]).join(" "), rd ? (rd.notes || []).map(n => n.t).join(" ") + " " + (rd.title || "") : "", nm].join(" ");
+    const sc = AIS_SCHED.test(words), lg = AIS_LEG.test(words), e0 = /^E[-.\s]?0/i.test(nm);
+    return { p, nm, sc, lg, e0, score: (sc ? 3 : 0) + (lg ? 3 : 0) + (e0 ? 1 : 0) + (/^E/i.test(nm) ? 0.5 : 0),
+      why: [sc && "fixture schedule", lg && "legend"].filter(Boolean).join(" + ") || (e0 ? "E0 sheets usually have the legend" : "") };
+  });
+  const top = rows.filter(r => r.sc || r.lg).sort((a, b) => b.score - a.score).slice(0, 3);
+  (top.length ? top : rows.filter(r => r.e0).slice(0, 2)).forEach(r => { r.on = true; });
+  return rows;
+}
+function aisOpen() {
+  if (!job) return toast("Open or start a job first.");
+  if (tool) setTool(null);
+  if (ais.job !== job.id) ais = { job: job.id, rows: [], busy: false, cost: 0, err: "", found: [], sel: new Set() };
+  $("aicModal").hidden = true; $("aisModal").hidden = false;
+  if (ais.busy || ais.rows.length) return aisRender();
+  aisPickShow();
+}
+function aisPickShow() {
+  const pad = aicPad(), box = $("aisPickList"), c = aisCands(); ais.sel = new Set(c.filter(x => x.on).map(x => x.p.id));
+  $("aisRev").hidden = true; $("aisSave").hidden = true; $("aisAgain").hidden = true;
+  $("aisPick").hidden = pad; $("aisLast").hidden = !(job.aiSetup && (job.aiSetup.rows || []).length);
+  box.replaceChildren();
+  c.forEach(x => { const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox"${ais.sel.has(x.p.id) ? " checked" : ""}><span>${esc(x.nm)}</span><span class="hint">${esc(x.why)}</span>`;
+    const cb = l.querySelector("input"); cb.onchange = () => { if (cb.checked) ais.sel.add(x.p.id); else ais.sel.delete(x.p.id); aisPickCount(); };
+    box.appendChild(l); });
+  aisPickCount();
+  $("aisSum").innerHTML = pad
+    ? (job.aiSetup ? "Start AI Setup from the office computer. You can check the last one here:" : "Start AI Setup from the office computer, so the iPad stays fast. You can check the list here after.")
+    : `The AI finds the <b>light fixture schedule</b> and the <b>symbol legend</b> and matches every fixture type and every legend device (standard receptacle, dedicated, GFCI…) to one of our own tools, so the parts and labor are right. You check each one before it's added.`;
+  // on the iPad: no sending, but the last AI Setup can still be checked
+  $("aisGo").hidden = pad;
+  if (pad && job.aiSetup) { $("aisPick").hidden = false; box.replaceChildren(); }
+}
+function aisPickCount() {
+  const n = ais.sel.size, b = $("aisGo"); b.disabled = !n || ais.busy;
+  b.textContent = n ? `Look at ${n} sheet${n === 1 ? "" : "s"} (about ${aiMoney(aicEach() * n)})` : "Check the sheet(s) with the schedule and legend";
+}
+async function aisRun(list) {
+  if (!job || !list.length || ais.busy) return;
+  const jid = job.id; if (ais.job !== jid) ais = { job: jid, rows: [], busy: false, cost: 0, err: "", found: [], sel: new Set() };
+  Object.assign(ais, { busy: true, cost: 0, err: "", found: [], rows: [] }); aisRender();
+  const outs = [];
+  try {
+    await aiLoad();
+    if (!aiSt || !aiSt.ready) throw new Error("The AI isn't on right now (Admin > Company & settings > AI).");
+    let i = 0;
+    const one = async () => { while (i < list.length) { const p = list[i++];
+      const { W, H, tiles } = await aicTiles(p);
+      const r = await fetch("/api/aicount", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op: "setup", job: jid, sheet: p.id, name: sheetName(p, pages.indexOf(p)), w: W, h: H, tiles, kinds: aisKinds() }) });
+      const o = await r.json().catch(() => ({ error: r.status === 504 ? "The AI took too long on this sheet." : "The AI didn't answer." }));
+      if (!r.ok) { ais.err = o.error || "The AI couldn't read that sheet."; if ([400, 402, 403].includes(r.status)) { i = list.length; } continue; }
+      ais.cost += o.cost || 0; outs.push({ p, o }); } };
+    await Promise.all([one(), one()]);
+  } catch (e) { ais.err = e.message || "AI Setup stopped."; }
+  ais.busy = false;
+  if (!job || job.id !== jid) return;
+  ais.found = outs.map(({ p, o }) => ({ nm: sheetName(p, pages.indexOf(p)), sc: o.schedule, lg: o.legend }));
+  ais.rows = aisRows(outs.map(x => x.o));
+  job.aiSetup = { at: Date.now(), by: teamWho || "", cost: ais.cost, found: ais.found, rows: ais.rows }; saveJob(job);
+  $("aicModal").hidden = true; $("aisModal").hidden = false; aisRender();
+  if (!ais.rows.length && aisAfter) { const f = aisAfter; aisAfter = null; f(); }
+}
+// one list from every sheet looked at: one row per fixture type, one per legend device; matched to what the job already has
+function aisRows(outs) {
+  const lk = schedKinds(), all = aisKinds(), have = countsList(), fx = [], dev = [], schedFound = outs.some(o => o.schedule || (o.fixtures || []).length);
+  outs.forEach(o => (o.fixtures || []).forEach(f => {
+    const label = String(f.type || "").replace(/^type\s+/i, "").trim().slice(0, 20); if (!label) return;
+    const old = fx.find(r => aisLow(r.label) === aisLow(label));
+    if (old) { ["desc", "maker", "model", "watts", "volts", "mount"].forEach(k => { if (!old[k] && f[k]) old[k] = f[k]; }); return; }
+    const txt = `${f.desc} ${f.model} ${f.maker}`, g = lk.includes(f.kind) ? null : guessKind(txt);
+    const cct = (txt.match(/\b([23456]\d00|6500) ?K\b/i) || [])[1];
+    const ex = have.find(c => c.sched && aisLow(c.label) === aisLow(label));
+    fx.push({ sec: "fx", use: true, label, kind: g ? g.kind : f.kind, sure: !g, em: !!f.em && !/^emer\|/.test(g ? g.kind : f.kind), desc: f.desc || "", maker: f.maker || "", model: f.model || "",
+      watts: String(f.watts || "").replace(/\s*w(atts?)?$/i, ""), volts: f.volts || "", mount: f.mount || "", cct: /cct|select|tunable|switchable/i.test(txt) ? CCT_SEL : cct ? cct + "K" : "", have: ex ? ex.id : "" });
+  }));
+  outs.forEach(o => (o.devices || []).forEach(d => {
+    const kind = all.includes(d.kind) ? d.kind : "";
+    if (dev.some(r => aisLow(r.name) === aisLow(d.name) && r.kind === kind)) return;
+    const lightish = kind && isLightCat(catOf(kind.split("|")[0])) && schedFound;
+    const [cat, kn] = kind.split("|"), ex = kind && have.find(c => c.base === "C-" + cat && c.kindName === kn && (aisLow(c.legend) === aisLow(d.name) || (!c.legend && aisLow(c.label) === aisLow(d.tag))));
+    dev.push({ sec: "dev", use: !!kind && !ex && !lightish, name: d.name, looks: d.looks || "", tag: d.tag || "", kind, note: lightish ? "Light fixtures come from the fixture schedule above." : d.note || "", have: ex ? ex.id : "" });
+  }));
+  return [...fx, ...dev];
+}
+function aisSel(r, i) {
+  const ks = r.sec === "fx" ? schedKinds() : aisKinds();
+  const cats = [...new Set(ks.map(k => k.split("|")[0]))];
+  return `<select data-i="${i}" data-f="kind" aria-label="Our tool" class="${!r.kind ? "ais-nomatch" : r.sure === false ? "sched-unsure" : ""}">${r.sec === "dev" ? `<option value=""${r.kind ? "" : " selected"}>✕ No matching tool</option>` : ""}${cats.map(ck => `<optgroup label="${esc(catOf(ck).name)}">${ks.filter(k => k.startsWith(ck + "|")).map(k => `<option value="${esc(k)}"${k === r.kind ? " selected" : ""}>${esc(k.split("|")[1])}</option>`).join("")}</optgroup>`).join("")}</select>`;
+}
+function aisRender() {
+  if ($("aisModal").hidden) return;
+  const rows = ais.rows, fx = rows.filter(r => r.sec === "fx"), dev = rows.filter(r => r.sec === "dev"), none = dev.filter(r => !r.kind).length;
+  if (ais.busy) { $("aisSum").textContent = "The AI is looking for the fixture schedule and the legend. This takes a minute or two; keep working, this opens again when it's done.";
+    $("aisPick").hidden = true; $("aisRev").hidden = true; $("aisSave").hidden = true; $("aisAgain").hidden = true; return; }
+  if (!rows.length) { aisPickShow(); if (ais.err || ais.found.length) $("aisSum").textContent = ais.err || "The AI didn't find a fixture schedule or a symbol legend on those sheets. Check other sheets."; return; }
+  const sh = (ais.found || []).map(f => `${f.nm}: ${[f.sc && "schedule ✓", f.lg && "legend ✓"].filter(Boolean).join(", ") || "nothing"}`).join(" · ");
+  $("aisSum").innerHTML = `${esc(sh)}${ais.cost ? ` (${aiMoney(ais.cost)})` : ""}. <b>Check the "Our tool" on every row</b>: it sets the parts list and labor hours.${none ? ` <b class="ais-red">${none} legend item${none === 1 ? " has" : "s have"} no matching tool</b> (red): pick the closest one, or leave it unchecked.` : ""} Yellow = a guess. Then tap Add.${ais.err ? " " + esc(ais.err) : ""}`;
+  $("aisPick").hidden = true; $("aisRev").hidden = false; $("aisSave").hidden = false; $("aisAgain").hidden = aicPad();
+  const tr = (r, i) => r.sec === "fx"
+    ? `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-i="${i}" data-f="use"${r.use ? " checked" : ""} aria-label="Add this one"></td>
+      <td class="k"><input type="text" data-i="${i}" data-f="label" value="${esc(r.label)}" aria-label="Type"></td>
+      <td class="ais-what">${esc(r.desc || "")}<small>${esc([[r.maker, r.model].filter(Boolean).join(" "), r.watts && r.watts + "W", r.volts && r.volts + "V", r.mount].filter(Boolean).join(" · "))}${r.have ? " · already in this job, will be updated" : ""}</small></td>
+      <td>${aisSel(r, i)}</td><td><input type="checkbox" data-i="${i}" data-f="em"${r.em ? " checked" : ""} aria-label="Emergency battery"></td></tr>`
+    : `<tr class="${r.use ? "" : "off"}${r.kind ? "" : " ais-none"}"><td><input type="checkbox" data-i="${i}" data-f="use"${r.use ? " checked" : ""} aria-label="Add this one"></td>
+      <td class="k"><input type="text" data-i="${i}" data-f="tag" value="${esc(r.tag)}" placeholder="tag" aria-label="Tag"></td>
+      <td class="ais-what">${esc(r.name)}<small>${esc(r.looks)}${r.note ? " · " + esc(r.note) : ""}${r.have ? " · already in this job" : ""}</small>${r.kind ? "" : `<small class="ais-flag">No matching tool in our toolbox. Pick the closest, or leave it off.</small>`}</td>
+      <td>${aisSel(r, i)}</td><td></td></tr>`;
+  $("aisTbl").innerHTML = `<thead><tr><th>Add</th><th>Type / tag</th><th>What the drawing says</th><th>Our tool (parts + labor)</th><th>EM</th></tr></thead><tbody>`
+    + `<tr class="ais-sec"><td colspan="5">Light fixture schedule: ${fx.length ? fx.length + " type" + (fx.length === 1 ? "" : "s") : "not found"}</td></tr>` + rows.map((r, i) => r.sec === "fx" ? tr(r, i) : "").join("")
+    + `<tr class="ais-sec"><td colspan="5">Symbol legend: ${dev.length ? dev.length + " device" + (dev.length === 1 ? "" : "s") : "not found"}</td></tr>` + rows.map((r, i) => r.sec === "dev" ? tr(r, i) : "").join("") + `</tbody>`;
+  $("aisTbl").querySelectorAll("[data-f]").forEach(el => el.onchange = () => {
+    const r = rows[el.dataset.i], f = el.dataset.f; r[f] = el.type === "checkbox" ? el.checked : el.value.trim();
+    if (f === "kind") { r.sure = true; if (r.kind && r.sec === "dev" && !r.have) r.use = true; if (!r.kind) r.use = false; aisRender(); return; }
+    if (f === "use" && r.use && !r.kind) { r.use = false; el.checked = false; return toast("Pick one of our tools for it first."); }
+    el.closest("tr").classList.toggle("off", !r.use); aisCountBtn();
+  });
+  aisCountBtn();
+}
+function aisCountBtn() { const n = ais.rows.filter(r => r.use && r.kind && (r.sec === "dev" || r.label)).length; $("aisSave").textContent = n ? `Add ${n} count type${n === 1 ? "" : "s"} to my toolbox` : "Check what to add"; $("aisSave").disabled = !n; }
+function aisSave() {
+  if (!job) return;
+  const list = countsList(), use = ais.rows.filter(r => r.use && r.kind && (r.sec === "dev" || r.label)); if (!use.length) return;
+  remember([]); let made = 0, upd = 0;
+  use.forEach(r => {
+    const [cat, kindName] = r.kind.split("|"), base = "C-" + cat;
+    if (r.sec === "fx") {
+      const f = { kindName, label: r.label, em: !!r.em && catEm(catOf(cat), kindName), maker: r.maker, model: r.model, desc: r.desc, watts: r.watts, cct: r.cct || "", volts: r.volts, mount: r.mount };
+      const c = list.find(x => x.id === r.have) || list.find(x => x.sched && aisLow(x.label) === aisLow(r.label));
+      if (c) { Object.assign(c, f, { base, sched: true }); upd++; } else { list.push({ id: uid(), base, tag: "", color: PALETTE[list.length % PALETTE.length], amps: "", sched: true, ...f }); made++; }
+      return;
+    }
+    let label = String(r.tag || "").slice(0, 20);
+    const c = list.find(x => x.id === r.have);
+    if (c) { Object.assign(c, { legend: r.name, sym: r.looks }); upd++; return; }
+    if (list.some(x => x.base === base && x.kindName === kindName && aisLow(x.label) === aisLow(label))) label = (label ? label + " " : "") + r.name.slice(0, 40);
+    list.push({ id: uid(), base, tag: "", desc: aisLow(r.name) === aisLow(kindName) ? "" : r.name, color: PALETTE[list.length % PALETTE.length], amps: "", kindName, label, legend: r.name, sym: r.looks }); made++;
+  });
+  job.updated = new Date().toISOString(); if (job.aiSetup) job.aiSetup.added = Date.now(); saveJob(job);
+  ais.rows = []; $("aisModal").hidden = true; renderCounts(); drawOverlay();
+  toast(`${made} count type${made === 1 ? "" : "s"} added${upd ? `, ${upd} updated` : ""}. They're in the toolbox. The AI Counter now matches its dots to them.`);
+  if (aisAfter) { const f = aisAfter; aisAfter = null; f(); }
+}
+$("aisBtn").onclick = () => aisOpen();
+$("aicSetup").onclick = () => aisOpen();
+$("aisGo").onclick = () => { const list = pages.filter(p => !p.example && ais.sel.has(p.id)); if (list.length) aisRun(list); };
+$("aisLast").onclick = () => { const a = job && job.aiSetup; if (!a) return; Object.assign(ais, { job: job.id, rows: JSON.parse(JSON.stringify(a.rows || [])), found: a.found || [], cost: 0, err: "" }); aisRender(); };
+$("aisAgain").onclick = () => { ais.rows = []; ais.found = []; ais.err = ""; aisPickShow(); };
+$("aisAllOn").onclick = () => { ais.rows.forEach(r => { if (r.kind && !(r.sec === "dev" && r.have)) r.use = true; }); aisRender(); };
+$("aisAllOff").onclick = () => { ais.rows.forEach(r => { r.use = false; }); aisRender(); };
+$("aisSave").onclick = aisSave;
+$("aisClose").onclick = () => { $("aisModal").hidden = true; if (aisAfter && !ais.busy) { const f = aisAfter; aisAfter = null; f(); } };
+$("aisModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aisClose").click(); });
 /* ---------- v243 New job from a Drive folder (Jonathan 2026-12-08: "add a new job to the app can you pull it from drive folder and put it
    in and label the drawings and start the take offs and start the RFI process"). Admin and Estimator logins.
    Paste the job folder's Drive link: the app lists the PDFs in it (and its subfolders), makes the job, brings the PDFs in as sheets,
@@ -10518,10 +10718,11 @@ async function drvOpen(fields = {}) {
   // the AI steps: only when the AI is set up and on, and started from a computer (Jonathan 2026-11-27: keep the iPad light)
   let st = null; try { const r = await fetch("/api/ai", { cache: "no-store" }); if (r.ok) st = await r.json(); } catch (e) {}
   const ai = !!(st && st.ready), pad = airPad(), per = ai ? (AI_EST[st.model] || 0.2) : 0;
-  $("drvOptReadL").hidden = $("drvOptCountL").hidden = !ai || pad;
-  $("drvOptRead").checked = false; $("drvOptCount").checked = false;
+  $("drvOptReadL").hidden = $("drvOptCountL").hidden = $("drvOptSetupL").hidden = !ai || pad;
+  $("drvOptRead").checked = false; $("drvOptCount").checked = false; $("drvOptSetup").checked = false;
   if (ai) { $("drvOptReadT").textContent = `AI Reader: read every sheet, write a scope summary and list likely RFIs for you to check (about ${aiMoney(per * 1.15)} a sheet)`;
-    const m = (st.models || []).find(x => x.id === st.model); $("drvOptCountT").textContent = `AI Counter: put teal dots on the electrical (E) sheets for a first count you check (about ${aiMoney(m && m.in < 1 ? 0.02 : m && m.in < 3 ? 0.1 : 0.2)} a sheet)`; }
+    const m = (st.models || []).find(x => x.id === st.model); $("drvOptCountT").textContent = `AI Counter: put teal dots on the electrical (E) sheets for a first count you check (about ${aiMoney(m && m.in < 1 ? 0.02 : m && m.in < 3 ? 0.1 : 0.2)} a sheet)`;
+    $("drvOptSetupT").textContent = `AI Setup: find the light fixture schedule and the symbol legend and make the count types from our tools, before the AI Counter (you check them first; about ${aiMoney(m && m.in < 1 ? 0.02 : m && m.in < 3 ? 0.1 : 0.2)} a sheet, usually 1 or 2 sheets)`; }
   $("drvAiNote").hidden = !(ai && pad);
   $("drvAiNote").textContent = "The AI Reader and AI Counter start from the office computer, so the iPad stays fast. Make the job here, then open it on the computer and use AI Reader and AI Counter.";
 }
@@ -10578,7 +10779,7 @@ async function drvFetch(f, prog) {
 async function drvGo() {
   if (!dfj || dfj.busy) return;
   const list = dfj.files.filter(f => dfj.on.has(f.id)); if (!list.length) return;
-  const opts = { name: $("drvOptName").checked, read: !$("drvOptReadL").hidden && $("drvOptRead").checked, count: !$("drvOptCountL").hidden && $("drvOptCount").checked, pick: $("drvPick").checked };
+  const opts = { name: $("drvOptName").checked, read: !$("drvOptReadL").hidden && $("drvOptRead").checked, count: !$("drvOptCountL").hidden && $("drvOptCount").checked, setup: !$("drvOptSetupL").hidden && $("drvOptSetup").checked, pick: $("drvPick").checked };
   dfj.busy = true; $("drvGo").disabled = $("drvLook").disabled = true;
   const files = [], all = list.reduce((t, f) => t + (f.size || 0), 0); let before = 0;
   try {
@@ -10632,15 +10833,24 @@ async function drvNamed() {
   const a = drvAfter; drvAfter = null;
   if (!a || !job || job.id !== a.jid) return;
   const real = pages.filter(p => !p.example);
-  if (!a.opts.read && !a.opts.count) return toast(`${job.name} is ready: ${a.n} sheet${a.n === 1 ? "" : "s"} from ${a.folder}. Start your takeoff.`);
+  if (!a.opts.read && !a.opts.count && !a.opts.setup) return toast(`${job.name} is ready: ${a.n} sheet${a.n === 1 ? "" : "s"} from ${a.folder}. Start your takeoff.`);
   await aiLoad();
   if (!aiSt || !aiSt.ready) return toast("The job is made, but the AI isn't on right now, so nothing was sent to it.");
   let msg = [];
-  if (a.opts.count) {
+  const count = async () => {
     const es = real.filter(p => DRV_E.test(sheetName(p, pages.indexOf(p))));
-    if (es.length) { aicVis(); await aicLoad(); aicQueue(es); msg.push(`the AI Counter is putting teal dots on ${es.length} E sheet${es.length === 1 ? "" : "s"}`); }
-    else msg.push("no sheets are named E-something, so the AI Counter didn't start (use AI Counter > Pick sheets to count)");
-  }
+    if (es.length) { aicVis(); await aicLoad(); aicQueue(es); return `the AI Counter is putting teal dots on ${es.length} E sheet${es.length === 1 ? "" : "s"}`; }
+    return "no sheets are named E-something, so the AI Counter didn't start (use AI Counter > Pick sheets to count)";
+  };
+  // v244: AI Setup first, so the Counter's dots land on this job's own count types; the Counter starts once the types are checked
+  if (a.opts.setup) {
+    const jid = job.id, list = aisCands().filter(x => x.on).map(x => x.p);
+    if (list.length) {
+      msg.push(`AI Setup is looking for the fixture schedule and legend on ${list.length} sheet${list.length === 1 ? "" : "s"} (the list opens for you to check${a.opts.count ? "; the AI Counter starts after you add them" : ""})`);
+      aisAfter = a.opts.count ? async () => { if (job && job.id === jid) toast(`Now ${await count()}. Keep working.`); } : null;
+      aisRun(list);
+    } else { msg.push("AI Setup couldn't tell which sheet has the fixture schedule or legend (use AI Setup > pick the sheets)"); if (a.opts.count) msg.push(await count()); }
+  } else if (a.opts.count) msg.push(await count());
   if (a.opts.read) { msg.push("the AI Reader is reading every sheet and will open its list of things to check, including likely RFIs, when it's done"); }
   toast(`${job.name} is ready. Now ${msg.join(", and ")}. Keep working.`);
   if (a.opts.read) airGo(false);
@@ -14490,7 +14700,7 @@ const HELP = [
     "{top:New job} (if it asks to save first, tap **Don't save, start new**).",
     "Tap **📁 From a Drive folder…**, paste the link, tap **Look in the folder**.",
     "Uncheck any PDF that isn't drawings (specs and reports start unchecked). Check the job name, GC and bid date.",
-    { p: "Tap **Make the job**. The sheets come in, then the sheet names show for you to check. Tap **Name sheets**. (The AI steps start from the office computer.)", d: "Want the AI to help? Check **AI Reader** (scope summary + likely RFIs) and **AI Counter** (teal dots on the E sheets). Tap **Make the job**, then tap **Name sheets** after checking the names." },
+    { p: "Tap **Make the job**. The sheets come in, then the sheet names show for you to check. Tap **Name sheets**. (The AI steps start from the office computer.)", d: "Want the AI to help? Check **AI Reader** (scope summary + likely RFIs) and **AI Counter** (teal dots on the E sheets). **AI Setup** makes the count types from the fixture schedule and legend first, so the Counter's dots match our tools. Tap **Make the job**, then tap **Name sheets** after checking the names." },
     "Nothing the AI finds counts until you check it: go through the AI Reader list (tap **RFI** on the ones to send) and the AI Counter's teal dots (tap **Add**)."] },
   { s: "Admin", t: "Set up Google Drive folders (once)", k: "drive helper apps script setup google folder", ok: () => isAdmin, steps: [
     "On the office computer: tap **Admin** > **Company & settings**, scroll to **Google Drive folders**, tap **Set it up**.",
@@ -14822,6 +15032,11 @@ const HELP = [
     "{tools:AI Reader}",
     "Tap **Have the AI Reader go through this job**.",
     "Check each flag (teal box on the drawing) and keep or skip it."] },
+  { s: "Let the app read it", t: "Set up count types from the schedule and legend (AI Setup)", k: "ai setup legend symbol fixture schedule dedicated receptacle gfci count types match tools", ok: () => helpShown("aisBtn"), steps: [
+    "{tools:AI Setup}",
+    "The sheets with the fixture schedule and the legend are checked for you. Fix the checks if needed, then tap **Look at … sheets**.",
+    "Check **Our tool** on every row (it sets the parts and labor). Red rows have no matching tool: pick the closest or leave them off.",
+    "Tap **Add … count types to my toolbox**. Then run the **AI Counter**: its dots come back already matched to them."] },
   { s: "Let the app read it", t: "Have the AI Counter count a sheet", k: "ai counter count symbols teal dots", ok: () => helpShown("aicBtn"), steps: [
     "{tools:AI Counter}",
     "Pick the sheets to count.",
