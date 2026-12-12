@@ -963,6 +963,8 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .mk-ded-x { stroke: #e03131; fill: none; stroke-linecap: round; pointer-events: none; }
 .mk-ded-run { stroke: #e03131; fill: none; pointer-events: none; }
 .co-ded { color: #c92a2a; font-weight: 700; }
+.co-pct { color: #5c6b7a; font-weight: 400; white-space: nowrap; } .co-pct.over { color: #c92a2a; font-weight: 700; }
+.co-ceo { background: #fff0f0; border: 1px solid #f1aeb5; border-radius: 8px; padding: 8px 10px; color: #8a1c1c; }
 .co-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 10px; border-radius: 6px; background: #fff4e6; border: 1px solid #f76707; color: #a63c00; font-weight: 600; font-size: 14px; }
 .co-chip button { height: 26px; }
 /* v190 (Jonathan couldn't see the old faint Base bid button): solid, high-contrast */
@@ -1250,7 +1252,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v243<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v244<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -6282,6 +6284,7 @@ function renderProp() {
   };
   const row = (label, val, cls = "") => `<tr class="${cls}"><td>${label}</td><td></td><td class="n"><b>${fmt$(val)}</b></td></tr>`;
   let h = `<tbody>
+  ${(() => { const c = coCur(), pc = c && coPct(c.id); return pc && pc.over ? `<tr class="no-print"><td colspan="3"><p class="co-ceo"><b>Needs CEO approval.</b> This change order is ${coPctTxt(pc)} of the ${fmt$(pc.base)} original contract. The Playbook lets the PM approve a change order up to ${CO_CEO_PCT}% of the original contract. Over that, the CEO has to approve it before any agreement is made or work starts, and the change can't be split into smaller change orders to get under ${CO_CEO_PCT}%.</p></td></tr>` : ""; })()}
   ${coCur() && coCur().deduct ? `<tr class="no-print"><td colspan="3"><p class="hint co-dedbox"><b>This is a deduct (credit) change order.</b> Type the prices of the work coming off as normal positive numbers. The PDF shows the total as a credit (minus) and adds the sheets you marked.</p></td></tr>` : ""}
   <tr class="sec"><td colspan="3">Supplier quotes <button class="btn sm no-print" type="button" id="prLists" style="float:right">${prShowLists ? "Close name lists" : "Edit name lists"}</button></td></tr>
   ${prShowLists ? `<tr class="no-print"><td colspan="3"><div class="pr-lists">${Object.keys(VLISTS).map(k => `<label>${VLISTS[k].title} (one per line)<textarea rows="8" data-vl="${k}">${esc(vendors(k).join("\n"))}</textarea></label>`).join("")}</div><button class="btn sm primary" type="button" id="prListsSave">Save the lists</button> <button class="btn sm" type="button" id="prListsReset">Put back the starting names</button></td></tr>` : ""}
@@ -6902,6 +6905,18 @@ function coSet(id) {
 }
 // a change order's price, worked out the same way as the proposal
 function coTotal(id) { const was = coScope; coScope = id; let t = 0; try { t = propTotals().total * coSign(); } catch (e) {} coScope = was; return t; }
+/* v244 (Jonathan 2026-12-12, Playbook #87 Project Manager section): the PM can approve a change order up to 10% of the
+   project's original contract; one over 10% needs CEO approval before any agreement or work, and a change can't be split
+   to get under it. The original contract here is the base bid proposal of the proposal the change order belongs to.
+   A deduct counts by its size. */
+const CO_CEO_PCT = 10;
+function coPct(id) {
+  const base = coTotal(null); if (!(base > 0)) return null;
+  const t = coTotal(id), pct = Math.abs(t) / base * 100;
+  return { base, t, pct, over: pct > CO_CEO_PCT };
+}
+const coPctTxt = p => p ? (Math.round(p.pct * 10) / 10).toLocaleString() + "%" : "";
+const coPctTag = id => { const p = coPct(id); return p ? `<br><small class="co-pct no-print${p.over ? " over" : ""}" title="Playbook: a change order over ${CO_CEO_PCT}% of the original contract needs CEO approval before any agreement or work">${coPctTxt(p)} of contract${p.over ? " · Needs CEO OK" : ""}</small>` : ""; };
 const coMarks = id => pages.reduce((t, pg) => t + pg.devices.filter(v => v.co === id).length + pg.runs.filter(r => r.co === id).length + (pg.ghost ? pg.ghost.devices.filter(v => v.co === id).length + pg.ghost.runs.filter(r => r.co === id).length : 0), 0);
 const coNext = () => coList().reduce((m, c) => Math.max(m, +c.n || 0), 0) + 1;
 // v222 (Jonathan 2026-12-01: "Make it a drop down with numbers 1-99"): numbers already on the job are greyed out,
@@ -6929,7 +6944,7 @@ function renderCo() {
     <td><select data-f="deduct" aria-label="Adds or takes off work"><option value=""${c.deduct ? "" : " selected"}>Adds work</option><option value="1"${c.deduct ? " selected" : ""}>Deduct (credit)</option></select></td>
     <td><input type="date" data-f="date" value="${esc(c.date || "")}" aria-label="Date" style="width:140px"></td>
     <td><input data-f="desc" value="${esc(c.desc || "")}" placeholder="What the change is" aria-label="What changed"></td>
-    <td class="n">${coMarks(c.id)}</td><td class="n">${fmt$(coTotal(c.id))}</td>
+    <td class="n">${coMarks(c.id)}</td><td class="n">${fmt$(coTotal(c.id))}${coPctTag(c.id)}</td>
     <td><button class="btn sm${c.id === coScope ? "" : " primary"}" type="button" data-work>${c.id === coScope ? "Working on it" : "Work on it"}</button></td>
     <td><button class="btn icon sm" type="button" data-del title="Delete this change order" aria-label="Delete this change order">✕</button></td></tr>`).join("") + "</tbody>" : "";
 }
@@ -8348,7 +8363,9 @@ function renderCoTab() {
   $("tsEmpty").hidden = true;
   const btns = (id, isCo) => `<td class="no-print co-acts" style="text-align:right"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">${isCo ? `<button class="btn sm" type="button" data-corev="${esc(id)}" title="Keeps the CO number and gives it the next revision number">↻ Update (new rev)</button>` : ""}<button class="btn sm" type="button" data-cov="count" data-coid="${esc(id)}">Count sheet</button><button class="btn sm" type="button" data-cov="sup" data-coid="${esc(id)}">Material list</button><button class="btn sm" type="button" data-cov="ug" data-coid="${esc(id)}">Underground sub</button><button class="btn sm" type="button" data-coopen="${esc(id)}">Open proposal</button><button class="btn sm primary" type="button" data-copdf="${esc(id)}">Print or save PDF</button></div></td>`;
   t.innerHTML = `<thead><tr><th>Change order</th><th>Date</th><th>What changed</th><th class="n">Price</th><th class="no-print"></th></tr></thead><tbody>` +
-    list.map(c => `<tr class="${c.id === coScope ? "on" : ""}"><td><b>CO ${c.n}${coRev(c)}</b>${c.deduct ? ` <small class="co-ded">deduct</small>` : ""}${c.name ? ` · ${esc(c.name)}` : ""}${c.id === coScope ? ` <small class="hint no-print">(working on it)</small>` : ""}${coRevHist(c)}</td><td>${esc(c.date || "")}</td><td>${esc(c.desc || "")}</td><td class="n"><b>${fmt$(coTotal(c.id))}</b></td>${btns(c.id, true)}</tr>`).join("") +
+    list.map(c => `<tr class="${c.id === coScope ? "on" : ""}"><td><b>CO ${c.n}${coRev(c)}</b>${c.deduct ? ` <small class="co-ded">deduct</small>` : ""}${c.name ? ` · ${esc(c.name)}` : ""}${c.id === coScope ? ` <small class="hint no-print">(working on it)</small>` : ""}${coRevHist(c)}</td><td>${esc(c.date || "")}</td><td>${esc(c.desc || "")}</td><td class="n"><b>${fmt$(coTotal(c.id))}</b>${coPctTag(c.id)}</td>${btns(c.id, true)}</tr>`).join("") +
+    (list.length && coTotal(null) > 0 ? (() => { const base = coTotal(null), all = list.reduce((t, c) => t + coTotal(c.id), 0), over = list.filter(c => (coPct(c.id) || {}).over).length;
+      return `<tr class="sec"><td colspan="3">All change orders together${over ? ` <small class="co-pct over no-print">${over} need${over === 1 ? "s" : ""} CEO approval (over ${CO_CEO_PCT}% of the contract)</small>` : ""}</td><td class="n"><b>${fmt$(all)}</b><br><small class="co-pct no-print">${(Math.round(Math.abs(all) / base * 1000) / 10).toLocaleString()}% of ${fmt$(base)} contract</small></td><td class="no-print"></td></tr>`; })() : "") +
     (list.length ? "" : `<tr><td colspan="5"><p class="hint">${job ? "No change orders on this job yet. Tap Add a change order to start one." : "Open a job to see its change orders."}</p></td></tr>`) +
     (job ? `<tr class="sec no-print"><td colspan="5">Base bid (not a change order)</td></tr><tr class="no-print"><td>Base bid proposal</td><td></td><td></td><td class="n"><b>${fmt$(coTotal(null))}</b></td>${btns("")}</tr>
     <tr class="no-print"><td colspan="5"><button class="btn" type="button" id="coTabNew">+ Add a change order</button> <button class="btn" type="button" id="coTabNewDed">− Add a deduct (credit)</button></td></tr>` : "") + `</tbody>`;
