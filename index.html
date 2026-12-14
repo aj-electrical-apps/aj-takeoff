@@ -463,6 +463,19 @@ tr.cm-qrow td { padding-top: 0; }
 .pnl-steps { margin: 0 0 8px; padding-left: 20px; }
 .fw-row { display: flex; gap: 8px; } .fw-row input { flex: 1; min-width: 0; height: 40px; font-size: 16px; padding: 0 10px; }
 .fw-ocr { display: flex; gap: 8px; align-items: center; flex-direction: row; font-size: 14px; } .fw-ocr input { width: 18px; height: 18px; margin: 0; }
+/* v246 job documents */
+.doc-card { width: min(860px, 100%); } .doc-card #docHint { margin-bottom: 10px; } .doc-list .doc-k { font-weight: 700; margin: 12px 0 4px; color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+.doc-row { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line); padding: 8px 2px; flex-wrap: wrap; }
+.doc-row .doc-nm { flex: 1 1 260px; min-width: 0; } .doc-row .doc-nm b { word-break: break-word; } .doc-row small { color: var(--muted); }
+.doc-row .doc-b { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .doc-row select { max-width: 140px; }
+.doc-row.gone { opacity: .55; } .doc-row .doc-warn { color: #c92a2a; }
+.doc-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 4px; color: inherit; font: inherit; cursor: pointer; }
+.doc-hit:hover { background: var(--accent-soft, rgb(255 212 59 / .15)); }
+.doc-list mark, .doc-text mark, .fw-list mark { background: #ffe066; color: #1c2233; padding: 0 1px; border-radius: 2px; } .doc-text mark.on { background: #ff922b; outline: 2px solid #e8590c; }
+.doc-paste { display: grid; gap: 8px; margin: 8px 0; } .doc-paste textarea { width: 100%; font: inherit; }
+.doc-vtop { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .doc-vtop .spacer { flex: 1; }
+.doc-text { white-space: pre-wrap; word-break: break-word; max-height: min(62vh, 700px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.45; background: var(--panel, #fff); }
+.doc-text .doc-pg { display: block; font-weight: 700; color: var(--muted); border-top: 1px dashed var(--line); margin: 10px 0 4px; padding-top: 6px; white-space: normal; } .doc-text .doc-pg:first-child { border-top: 0; margin-top: 0; }
 .fw-list { list-style: none; margin: 0; padding: 0; } .fw-list li.sh { font-weight: 700; margin-top: 10px; }
 .fw-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 4px; color: inherit; font: inherit; cursor: pointer; }
 .fw-list button:hover { background: var(--accent-soft, rgb(255 212 59 / .15)); } .fw-list small { color: var(--muted); }
@@ -1250,7 +1263,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v243<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v246<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1284,6 +1297,10 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <button class="btn" id="notesBtn" type="button" title="Notes & RFIs: every RFI, ready to print or send, and every yellow and red note, with its sheet">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13.5 4 10l7-7 2.5 2.5-7 7z"/><path d="M2 14.5h6"/></svg>
       Notes &amp; RFIs
+    </button>
+    <button class="btn" id="docBtn" type="button" title="Job documents: scope letters, addenda, specs and RFI answers for this job, kept online for everyone, with every word searchable">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 1.5h5.5l3 3v10H4z"/><path d="M9.5 1.5v3h3M6 8h4.5M6 10.5h4.5M6 13h3"/></svg>
+      Documents
     </button>
     <button class="btn" id="estBtn" type="button" aria-pressed="false" title="Estimating, one step at a time: lights, then receptacles, then switching, and on through the job">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h2M2 8h2M2 12.5h2M6.5 3.5h7.5M6.5 8h7.5M6.5 12.5h7.5"/></svg>
@@ -1927,7 +1944,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 <div class="modal" id="fwModal" hidden role="dialog" aria-modal="true" aria-labelledby="fwTitle">
   <form class="modal-card trk-card" id="fwForm" autocomplete="off">
     <h2 id="fwTitle">Find words on the drawings</h2>
-    <p class="hint">Type a word or a few words, like <b>GFCI</b>, <b>WP</b>, <b>LP-1</b> or <b>EXISTING TO REMAIN</b>. Every place it's written on every sheet gets highlighted. It runs on this device and costs nothing.</p>
+    <p class="hint">Type a word or a few words, like <b>GFCI</b>, <b>WP</b>, <b>LP-1</b> or <b>EXISTING TO REMAIN</b>. Every place it's written on every sheet gets highlighted, and it looks in the job's Documents too. It runs on this device and costs nothing.</p>
     <div class="row fw-row"><input type="search" id="fwText" placeholder="What to look for" maxlength="80" enterkeyhint="search"><button class="btn primary" type="submit" id="fwGo">Find</button></div>
     <label class="opt fw-ocr" id="fwOcrL" hidden><input type="checkbox" id="fwOcr"> <span id="fwOcrT"></span></label>
     <label class="opt fw-ocr"><input type="checkbox" id="fwWhole"> Whole word only (so WP doesn't find WPS)</label>
@@ -1944,6 +1961,30 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="trk-wrap"><ul class="fw-list" id="fwResults"></ul></div>
     <div class="actions"><button class="btn" type="button" id="fwClose">Close</button></div>
   </form>
+</div>
+
+<div class="modal" id="docModal" hidden role="dialog" aria-modal="true" aria-labelledby="docTitle">
+  <div class="modal-card trk-card doc-card">
+    <h2 id="docTitle">Job documents</h2>
+    <div id="docMain">
+      <p class="hint" id="docHint">Scope letters, addenda, specs, RFI answers: everything for this job in one place. Everyone on the job sees them, and the app reads every word so you can search them.</p>
+      <div class="row fw-row"><input type="search" id="docQ" placeholder="Search the documents (like GFCI, generator, by others)" maxlength="80" enterkeyhint="search" autocomplete="off"></div>
+      <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
+      <form id="docPasteBox" class="doc-paste" hidden autocomplete="off">
+        <input id="docPasteName" placeholder="Name it, like Scope letter from Smith Construction" maxlength="200">
+        <textarea id="docPasteText" rows="7" placeholder="Paste the words here"></textarea>
+        <div class="fw-ai-btns"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="docPasteNo">Cancel</button></div>
+      </form>
+      <p class="hint" id="docSum" aria-live="polite"></p>
+      <div class="trk-wrap"><div id="docList" class="doc-list"></div></div>
+    </div>
+    <div id="docView" hidden>
+      <div class="doc-vtop"><button class="btn sm" type="button" id="docBack">← Back to the documents</button><a class="btn sm" id="docOrig" target="_blank" rel="noopener" style="text-decoration:none">Open the original</a><span class="spacer"></span><button class="btn sm" type="button" id="docPrevHit" title="Last one found">‹</button><span id="docHitN" class="hint"></span><button class="btn sm" type="button" id="docNextHit" title="Next one found">›</button></div>
+      <h3 id="docVName"></h3>
+      <div class="doc-text" id="docText"></div>
+    </div>
+    <div class="actions"><button class="btn" type="button" id="docClose">Close</button></div>
+  </div>
 </div>
 
 <div class="modal" id="airModal" hidden role="dialog" aria-modal="true" aria-labelledby="airTitle">
@@ -9921,6 +9962,7 @@ function fwOpen() {
   $("fwModal").hidden = false; $("fwText").value = fw ? (fw.typed != null ? fw.typed : fw.q) : $("fwText").value; $("fwText").focus(); $("fwText").select();
   fwKeysShow(); aiBox(); aiLoad().then(() => { aiBox(); fwKeysShow(); if (!$("fwOcrL").hidden) { const n = pages.filter(p => !p.example && !(p.words || []).length && !aiOf(p)).length; $("fwOcrL").hidden = !n; } });
   if (fw) fwDrawList();
+  if (teamOn && job && !job.example && !docSub()) docLoad(); // v246: Find words searches the job documents too
 }
 $("fwBtn").onclick = () => { if (tool) setTool(null); fwOpen(); };
 $("fwClose").onclick = () => { $("fwModal").hidden = true; };
@@ -9947,7 +9989,18 @@ function fwDrawList() {
     const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
     const sm = document.createElement("small"); sm.textContent = h.txt; b.append(sm); b.onclick = () => { $("fwModal").hidden = true; fwGo(i); };
     li.appendChild(b); ul.appendChild(li);
-  });
+  });  // v246: and the job's documents (scope letters, addenda...)
+  const dh = fw.q && docs && docsFor === (job && segId(job.id)) ? docFind(fw.q, $("fwWhole").checked, 200) : [];
+  if (dh.length) {
+    $("fwSum").textContent += ` Also in the job documents ${dh.length >= 200 ? "200+" : dh.length} time${dh.length === 1 ? "" : "s"} (below).`;
+    let lastD = null, k = 0;
+    dh.forEach(h => {
+      if (h.d !== lastD) { lastD = h.d; k = 0; const li = document.createElement("li"); li.className = "sh"; li.textContent = `📄 ${docTitle(h.d)} · ${dh.filter(x => x.d === h.d).length}`; ul.appendChild(li); }
+      const li = document.createElement("li"), b = document.createElement("button"), i = k++; b.type = "button";
+      b.innerHTML = `<small>Page ${h.page}: ${h.txt}</small>`; b.onclick = () => { $("fwModal").hidden = true; docOpen(h.d, fw.q, i); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
 }
 // one search for several phrases at once (key phrases, or what the AI says means the same): the sheet's own text
 // and what the AI read on it; a spot found twice shows once
@@ -9967,6 +10020,335 @@ function fwSearch(qs, label, typed) {
   fwDrawList(); drawOverlay(); fwBar();
   return fw;
 }
+/* ---------- v246 Job documents (Jonathan 2026-12-14: "a document section in the app that the scope letter live in and addendoms
+   and it can scane them so there easly searched") ----------
+   Top bar > Documents. Scope letters, addenda, specs, RFI answers... are kept online with the job (api/docs.js, team/docs/<job>/),
+   so every login sees the same list. When one is added, this device reads every word out of it once: the PDF's own text, or
+   the free picture reader (Tesseract, the same one Find words uses) for scanned pages and photos, or the words in a Word file.
+   Those words are saved online too, so anyone can search them right away, here and in Find words. */
+const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec", "Specs"], ["rfi", "RFI answer"], ["invite", "Bid invite"], ["report", "Report"], ["email", "Email"], ["other", "Other"]];
+const docKindName = k => (DOC_KINDS.find(x => x[0] === k) || DOC_KINDS[DOC_KINDS.length - 1])[1];
+const DOC_OCR_MAX = 80; // scanned pages read with the picture reader per document (about 10-20 seconds a page)
+let docs = null, docsFor = "", docsErr = "", docsLoading = null, docTxt = new Map(), docShowGone = false, docCur = null;
+const docSub = () => { try { return localStorage.getItem("aj-sub") != null; } catch (e) { return false; } };
+const docMay = () => !!job && !job.example && (can("edit") || can("sheets") || can("cost"));
+const docMine = d => isAdmin || (!!d.by && d.by === teamWho);
+const docNorm = t => String(t || "").replace(/\s+/g, " ");
+function docGuess(name, text) {
+  const n = String(name || ""), t = String(text || "").slice(0, 1500), both = n + " \n " + t;
+  const num = (both.match(/addend(?:um|a)\s*(?:no\.?|#|number)?\s*[-:]?\s*(\d{1,3})\b/i) || [])[1] || "";
+  if (/addend/i.test(n)) return { kind: "addendum", num };
+  if (/scope/i.test(n)) return { kind: "scope", num: "" };
+  if (/\bspecs?\b|specification|project manual|div(ision)?\s*26/i.test(n)) return { kind: "spec", num: "" };
+  if (/\brfi\b/i.test(n)) return { kind: "rfi", num: "" };
+  if (/invit|\bitb\b|bid form|bid package/i.test(n)) return { kind: "invite", num: "" };
+  if (/geotech|soils?\b|report|survey/i.test(n)) return { kind: "report", num: "" };
+  if (/\.(eml|msg)$/i.test(n)) return { kind: "email", num: "" };
+  if (/addendum/i.test(t)) return { kind: "addendum", num };
+  if (/scope (of work|letter)|scope:/i.test(t)) return { kind: "scope", num: "" };
+  if (/request for information|\brfi\b/i.test(t)) return { kind: "rfi", num: "" };
+  if (/invitation to bid|bid invitation/i.test(t)) return { kind: "invite", num: "" };
+  return { kind: "other", num: "" };
+}
+// ---- reading the words out of a file (all on this device)
+async function docOcrWorker(say) {
+  await loadTess();
+  return Tesseract.createWorker("eng", 1, { workerPath: TESS + "worker.min.js", corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1", langPath: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int",
+    logger: m => { if (m.status === "recognizing text" && say) say(m.progress); } });
+}
+async function docOcrCanvas(wk, c) { const { data } = await wk.recognize(c); return String((data && data.text) || ""); }
+async function docUnzip(buf, name) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) return null;
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n && p + 46 <= buf.byteLength; i++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), at = dv.getUint32(p + 42, true);
+    if (new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)) === name) {
+      const data = new Uint8Array(buf, at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), size);
+      if (method === 0) return new TextDecoder().decode(data);
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return null;
+}
+const docXml = x => x.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>|<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, "&");
+// returns { pages: [text of each page], how: "text" | "ocr" | "mixed" | "none", more: pages not read }
+async function docRead(file, label) {
+  const nm = (file.name || "").toLowerCase(), type = file.type || "", say = (f, t) => busy(`Reading ${label}…`, f, t);
+  if (type === "application/pdf" || nm.endsWith(".pdf")) {
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = [];
+    let ocr = 0, txt = 0, wk = null, more = 0;
+    try {
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const pg = await pdf.getPage(n);
+        say((n - 1) / pdf.numPages, `Page ${n} of ${pdf.numPages}`);
+        let t = "";
+        try { t = (await pg.getTextContent()).items.map(it => (it.str || "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+\n/g, "\n").trim(); } catch (e) {}
+        if (t.replace(/\s/g, "").length >= 25) { txt++; pages.push(t); pg.cleanup && pg.cleanup(); continue; }
+        // a scanned page (a picture of the words): the free picture reader, once
+        if (ocr >= DOC_OCR_MAX) { more++; pages.push(t); continue; }
+        const v0 = pg.getViewport({ scale: 1 }), sc = Math.max(1, Math.min(3, 2400 / Math.max(v0.width, v0.height))), vp = pg.getViewport({ scale: sc });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise; pg.cleanup && pg.cleanup();
+        wk = wk || await docOcrWorker(f => say((n - 1 + f) / pdf.numPages, `Page ${n} of ${pdf.numPages}: reading the scan (picture reader)`));
+        const o = (await docOcrCanvas(wk, c)).trim(); c.width = c.height = 1;
+        ocr++; pages.push(o.length > t.length ? o : t);
+      }
+    } finally { if (wk) wk.terminate(); try { pdf.destroy(); } catch (e) {} }
+    return { pages, how: ocr && txt ? "mixed" : ocr ? "ocr" : txt ? "text" : "none", more };
+  }
+  if (/^image\//.test(type) || /\.(png|jpe?g|gif|webp|heic|tiff?)$/.test(nm)) {
+    let bmp; try { bmp = await createImageBitmap(file); } catch (e) { return { pages: [], how: "none", more: 0 }; }
+    const sc = Math.max(1, Math.min(3, 3000 / Math.max(bmp.width, bmp.height))), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    say(0, "Reading the picture (picture reader)");
+    const wk = await docOcrWorker(f => say(f, "Reading the picture (picture reader)"));
+    try { const t = (await docOcrCanvas(wk, c)).trim(); return { pages: [t], how: t ? "ocr" : "none", more: 0 }; } finally { wk.terminate(); }
+  }
+  if (nm.endsWith(".docx")) {
+    say(.3, "Word document");
+    try { const x = await docUnzip(await file.arrayBuffer(), "word/document.xml"); const t = x ? docXml(x).replace(/\n{3,}/g, "\n\n").trim() : ""; return { pages: [t], how: t ? "text" : "none", more: 0 }; }
+    catch (e) { return { pages: [], how: "none", more: 0 }; }
+  }
+  if (/^text\//.test(type) || /\.(txt|csv|eml|rtf)$/.test(nm)) {
+    let t = await file.text();
+    if (nm.endsWith(".rtf")) t = t.replace(/\\par[d]?/g, "\n").replace(/\{\\\*[^}]*\}|\\[a-z]+-?\d* ?|[{}]/g, "");
+    return { pages: [t.trim()], how: t.trim() ? "text" : "none", more: 0 };
+  }
+  return { pages: [], how: "none", more: 0 };
+}
+// ---- online
+async function docPut(path, blob, type) {
+  if (window.AJ_DOC_PUT) return window.AJ_DOC_PUT(path, blob); // tests only
+  blobClient = blobClient || await import("./blob-client.js");
+  return (await blobClient.uploadPresigned(path, blob, { access: "public", handleUploadUrl: "/api/doc-upload", contentType: type || "application/octet-stream" })).url;
+}
+async function docPost(body) {
+  const r = await fetch("/api/docs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "docs " + r.status);
+  return d.doc;
+}
+const docStamp = i => new Date().toISOString().replace(/[^\dT]/g, "").slice(0, 15) + (i || 0) + Math.random().toString(36).slice(2, 6);
+async function docSaveText(jid, pages, stamp) {
+  const url = await docPut(`team/docs/${jid}/t-${stamp}.json`, new Blob([JSON.stringify({ v: 1, pages })], { type: "application/json" }), "application/json");
+  docTxt.set(url, pages);
+  return url;
+}
+function docLoad(force) {
+  if (!job || job.example) return Promise.resolve();
+  const jid = segId(job.id);
+  if (!force && docsFor === jid && (docs || docsLoading)) return docsLoading || Promise.resolve();
+  docsFor = jid; docs = null; docsErr = "";
+  return docsLoading = (async () => {
+    try {
+      const r = await fetch(`/api/docs?id=${encodeURIComponent(jid)}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("docs " + r.status);
+      const d = await r.json();
+      if (docsFor !== jid) return;
+      docs = d.docs || [];
+      // the words of each document, a few at a time (kept on this device while the app is open)
+      const need = docs.filter(x => x.textUrl && !docTxt.has(x.textUrl));
+      docDraw();
+      for (let i = 0; i < need.length; i += 4) {
+        await Promise.all(need.slice(i, i + 4).map(async x => { try { const t = await (await fetch(x.textUrl)).json(); docTxt.set(x.textUrl, Array.isArray(t.pages) ? t.pages.map(String) : []); } catch (e) {} }));
+      }
+    } catch (e) { if (docsFor === jid) { docs = []; docsErr = navigator.onLine ? "Couldn't load the documents. Close this and open Documents again to retry." : "No internet. The documents show when you're back online."; } }
+    finally { docsLoading = null; }
+    if (docsFor !== jid) return;
+    docDraw();
+    if (fw && !$("fwModal").hidden) fwDrawList();
+  })();
+}
+// every place the words are written: [{ d, page, at, len, txt (html with <mark>) }]
+function docFind(q, whole, max = 400) {
+  const out = [], nq = docNorm(q).trim().toLowerCase();
+  if (!nq || !docs) return out;
+  const re = new RegExp((whole ? "(^|[^a-z0-9])" : "()") + nq.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (whole ? "(?![a-z0-9])" : ""), "g");
+  for (const d of docs) {
+    if (d.gone) continue;
+    const pages = docTxt.get(d.textUrl) || [];
+    pages.forEach((raw, pi) => {
+      const t = docNorm(raw), low = t.toLowerCase(); let m; re.lastIndex = 0;
+      while ((m = re.exec(low)) && out.length < max) {
+        const a = m.index + m[1].length, b = a + nq.length;
+        out.push({ d, page: pi + 1, at: a, txt: (a > 60 ? "…" : "") + esc(t.slice(Math.max(0, a - 60), a)) + "<mark>" + esc(t.slice(a, b)) + "</mark>" + esc(t.slice(b, b + 80)) + (b + 80 < t.length ? "…" : "") });
+        re.lastIndex = a + Math.max(1, nq.length);
+      }
+    });
+  }
+  return out;
+}
+const docWhen = s => { const x = new Date(s); return isNaN(x) ? "" : x.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }); };
+const docTitle = d => d.kind === "addendum" && d.num && !new RegExp("addend\\w*\\s*(no\\.?|#)?\\s*0*" + d.num + "\\b", "i").test(d.name) ? `Addendum #${d.num}: ${d.name}` : d.name;
+function docHow(d) {
+  if (d.how === "none") return `<span class="doc-warn">No words found in it${d.url ? " (tap Scan again to try)" : ""}</span>`;
+  const p = docTxt.get(d.textUrl);
+  const w = d.how === "ocr" ? "read from the scan" : d.how === "mixed" ? "words read (some from scans)" : d.how === "typed" ? "typed in" : "words read";
+  return `✓ ${w}${!p && d.textUrl ? " · loading…" : ""}${d.more ? ` · <span class="doc-warn">${d.more} more scanned page${d.more === 1 ? "" : "s"} not read</span>` : ""}`;
+}
+function docDraw() {
+  if ($("docModal").hidden || !$("docView").hidden) return;
+  const L = $("docList"), q = $("docQ").value.trim(), may = docMay();
+  $("docBtns").hidden = !may; if (!may) $("docPasteBox").hidden = true;
+  if (!docs) { L.innerHTML = `<p class="hint">Loading the documents…</p>`; $("docSum").textContent = ""; return; }
+  const live = docs.filter(d => !d.gone), gone = docs.filter(d => d.gone);
+  if (q) {
+    const hits = docFind(q, false), by = new Map();
+    hits.forEach(h => (by.get(h.d) || by.set(h.d, []).get(h.d)).push(h));
+    const notYet = live.filter(d => d.textUrl && !docTxt.has(d.textUrl)).length;
+    $("docSum").textContent = hits.length ? `Found "${q}" ${hits.length >= 400 ? "400+" : hits.length} time${hits.length === 1 ? "" : "s"} in ${by.size} document${by.size === 1 ? "" : "s"}. Tap one to see it.` : `"${q}" isn't in any of the documents${notYet ? ` yet (${notYet} still loading)` : ""}.`;
+    L.innerHTML = [...by].map(([d, hs]) => `<div class="doc-k">${esc(docTitle(d))} · ${hs.length}</div>` + hs.slice(0, 60).map((h, i) => `<button type="button" class="doc-hit" data-dk="${esc(d.key)}" data-pg="${h.page}" data-i="${i}"><small>Page ${h.page}</small><br>${h.txt}</button>`).join("")).join("");
+    L.querySelectorAll(".doc-hit").forEach(b => b.onclick = () => { const d = docs.find(x => x.key === b.dataset.dk); if (d) docOpenText(d, q, +b.dataset.i); });
+    return;
+  }
+  $("docSum").textContent = docsErr || (live.length ? `${live.length} document${live.length === 1 ? "" : "s"} on this job. Type above to search every word in them.` : "");
+  const order = DOC_KINDS.map(k => k[0]), row = d => {
+    const kindSel = may && !d.gone ? `<select data-dkind="${esc(d.key)}" title="What kind of document">${DOC_KINDS.map(([k, n]) => `<option value="${k}"${k === d.kind ? " selected" : ""}>${n}</option>`).join("")}</select>` : "";
+    const btns = d.gone ? (docMine(d) ? `<button class="btn sm" type="button" data-dback="${esc(d.key)}">↩ Bring back</button>` : "")
+      : `${d.textUrl ? `<button class="btn sm primary" type="button" data-dread="${esc(d.key)}">Read</button>` : ""}${d.url ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open</a>` : ""}${kindSel}` +
+        (may ? `<button class="btn sm" type="button" data-dren="${esc(d.key)}" title="Rename it">✎</button>` : "") +
+        (may && d.url && (d.how === "none" || d.more) && /pdf|image/.test(d.type || "") ? `<button class="btn sm" type="button" data-dscan="${esc(d.key)}">🔎 Scan again</button>` : "") +
+        (docMine(d) ? `<button class="btn sm" type="button" data-ddel="${esc(d.key)}" title="Admin or the person who added it">✕ Delete</button>` : "");
+    return `<div class="doc-row${d.gone ? " gone" : ""}"><div class="doc-nm"><b>${esc(docTitle(d))}</b><br><small>${d.gone ? `Deleted ${esc(docWhen(d.gone.at))} by ${esc(d.gone.by || "")}` : `Added ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""} · ${docHow(d)}`}</small></div><div class="doc-b">${btns}</div></div>`;
+  };
+  const groups = order.map(k => [k, live.filter(d => (order.includes(d.kind) ? d.kind : "other") === k)]).filter(g => g[1].length);
+  groups.forEach(g => g[1].sort((a, b) => g[0] === "addendum" ? (+a.num || 0) - (+b.num || 0) || String(a.at).localeCompare(String(b.at)) : String(b.at).localeCompare(String(a.at))));
+  L.innerHTML = (groups.map(([k, list]) => `<div class="doc-k">${esc(docKindName(k))}${k === "addendum" || k === "spec" ? "" : "s"}</div>` + list.map(row).join("")).join("") ||
+    (docsErr ? "" : `<p class="hint">No documents on this job yet.${may ? " Tap <b>＋ Add documents</b> and pick the scope letter, addenda or specs (PDF, Word, a photo or a scan). The app reads the words in them so you can search them." : ""}</p>`)) +
+    (gone.length ? `<p><button class="btn sm" type="button" id="docGoneT">${docShowGone ? "Hide" : "Show"} deleted (${gone.length})</button></p>` + (docShowGone ? gone.map(row).join("") : "") : "");
+  const find = k => docs.find(x => x.key === k);
+  L.querySelectorAll("[data-dread]").forEach(b => b.onclick = () => docOpenText(find(b.dataset.dread), "", 0));
+  L.querySelectorAll("[data-dkind]").forEach(s => s.onchange = () => docEdit(find(s.dataset.dkind), { kind: s.value, ...(s.value === "addendum" && !find(s.dataset.dkind).num ? { num: docGuess(find(s.dataset.dkind).name).num || "" } : {}) }, "Saved."));
+  L.querySelectorAll("[data-dren]").forEach(b => b.onclick = () => {
+    const d = find(b.dataset.dren), nm = prompt("Name for this document:", d.name); if (nm == null || !nm.trim()) return;
+    const num = d.kind === "addendum" ? prompt("Addendum number (leave blank if none):", d.num || "") : null;
+    docEdit(d, { name: nm.trim(), ...(num != null ? { num: num.trim() } : {}) }, "Renamed.");
+  });
+  L.querySelectorAll("[data-ddel]").forEach(b => b.onclick = () => { const d = find(b.dataset.ddel); if (confirm(`Delete "${docTitle(d)}" from this job? You can bring it back from "Show deleted" at the bottom of the list.`)) docEdit(d, { gone: true }, "Deleted. Tap Show deleted at the bottom to bring it back."); });
+  L.querySelectorAll("[data-dback]").forEach(b => b.onclick = () => docEdit(find(b.dataset.dback), { gone: false }, "It's back."));
+  L.querySelectorAll("[data-dscan]").forEach(b => b.onclick = () => docRescan(find(b.dataset.dscan)));
+  if ($("docGoneT")) $("docGoneT").onclick = () => { docShowGone = !docShowGone; docDraw(); };
+}
+async function docEdit(d, ch, msg) {
+  if (!d) return;
+  try {
+    const nd = await docPost({ op: "edit", id: docsFor, key: d.key, ...ch });
+    if (nd) Object.keys(d).forEach(k => delete d[k]), Object.assign(d, nd); else Object.assign(d, ch);
+    docDraw(); if (msg) toast(msg);
+  } catch (e) { toast(/admin|person who added/i.test(e.message) ? e.message : "Couldn't save that. Check your internet and try again."); }
+}
+async function docAddFiles(files) {
+  if (!docMay() || !files.length) return;
+  const jid = segId(job.id); let ok = 0, bad = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], ext = ((f.name || "").match(/\.(\w{1,5})$/) || [])[1] || (/pdf/.test(f.type) ? "pdf" : /jpe?g/.test(f.type) ? "jpg" : /png/.test(f.type) ? "png" : "");
+    if (!/^(pdf|png|jpe?g|gif|webp|heic|tiff?|docx?|xlsx?|csv|txt|rtf|eml|msg|zip)$/i.test(ext)) { bad.push(`${f.name} (that kind of file can't be added)`); continue; }
+    const label = files.length > 1 ? `document ${i + 1} of ${files.length}` : "the document";
+    try {
+      let rd = { pages: [], how: "none", more: 0 };
+      try { rd = await docRead(f, label); } catch (e) {}
+      const text = rd.pages.join("\n"), g = docGuess(f.name, text), stamp = docStamp(i);
+      busy(`Saving ${label} online…`, .9, f.name);
+      const url = await docPut(`team/docs/${jid}/f-${stamp}.${ext.toLowerCase()}`, f, f.type);
+      const textUrl = rd.pages.some(p => p.trim()) ? await docSaveText(jid, rd.pages, stamp) : "";
+      const d = await docPost({ op: "add", id: jid, url, textUrl, name: f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim() || "Document", kind: g.kind, num: g.num, pages: rd.pages.length, how: textUrl ? rd.how : "none", chars: text.length, type: f.type || ext, size: f.size, more: rd.more });
+      if (d && docsFor === jid && docs && !docs.some(x => x.key === d.key)) docs.unshift(d);
+      ok++;
+    } catch (e) { bad.push(f.name); }
+  }
+  busy(null, null);
+  docDraw();
+  toast(bad.length ? `Couldn't add ${bad.join(", ")}. ${ok ? `Added ${ok}.` : "Check your internet and try again."}` : `Added ${ok} document${ok === 1 ? "" : "s"}. Type in the search box to find any word in ${ok === 1 ? "it" : "them"}.`);
+}
+async function docRescan(d) {
+  if (!d || !d.url) return;
+  try {
+    busy("Getting the document…", .05, d.name);
+    const b = await (await fetch(d.url)).blob(), f = new File([b], d.name + (/pdf/.test(d.type) ? ".pdf" : ""), { type: d.type || b.type });
+    const rd = await docRead(f, "the document");
+    if (!rd.pages.some(p => p.trim())) { busy(null, null); return toast("Still no words found in it. It may be a drawing or a very faint scan."); }
+    const textUrl = await docSaveText(docsFor, rd.pages, docStamp());
+    busy(null, null);
+    await docEdit(d, { textUrl, pages: rd.pages.length, how: rd.how, chars: rd.pages.join("\n").length }, "Read it. Its words are searchable now.");
+  } catch (e) { busy(null, null); toast("Couldn't read it again. Check your internet and try again."); }
+}
+// the words of one document, with what was searched for marked; ‹ › step through them
+function docOpenText(d, q, hitI) {
+  if (!d) return;
+  docCur = { d, q, i: Math.max(0, hitI || 0) };
+  $("docMain").hidden = true; $("docView").hidden = false;
+  $("docVName").textContent = docTitle(d) + (d.how === "ocr" || d.how === "mixed" ? " (words read from a scan: check the original for anything important)" : "");
+  const o = $("docOrig"); o.hidden = !d.url; if (d.url) o.href = d.url;
+  const pages = docTxt.get(d.textUrl) || [], nq = docNorm(q).trim().toLowerCase();
+  let n = 0;
+  $("docText").innerHTML = pages.length ? pages.map((raw, pi) => {
+    const t = docNorm(raw).length > raw.length * .9 ? raw : raw; // keep the line breaks as they were read
+    let html = "";
+    if (nq) {
+      const low = t.toLowerCase(); let at = 0, m;
+      const re = new RegExp(nq.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"), "g");
+      while ((m = re.exec(low))) { html += esc(t.slice(at, m.index)) + `<mark data-n="${n++}">` + esc(t.slice(m.index, m.index + m[0].length)) + "</mark>"; at = m.index + m[0].length; re.lastIndex = at + (m[0].length ? 0 : 1); }
+      html += esc(t.slice(at));
+    } else html = esc(t);
+    return (pages.length > 1 ? `<span class="doc-pg">Page ${pi + 1}</span>` : "") + html;
+  }).join("\n") : `<p class="hint">${d.textUrl ? "Loading the words…" : "No words were found in this one. Tap Open the original to see it."}</p>`;
+  docCur.n = n;
+  $("docHitN").textContent = n ? "" : ""; $("docPrevHit").hidden = $("docNextHit").hidden = n < 2;
+  docHitGo(0);
+}
+function docHitGo(step) {
+  if (!docCur) return;
+  const all = $("docText").querySelectorAll("mark");
+  if (!all.length) { $("docHitN").textContent = ""; $("docText").scrollTop = 0; return; }
+  docCur.i = (docCur.i + step + all.length) % all.length;
+  all.forEach(m => m.classList.remove("on"));
+  const m = all[Math.min(docCur.i, all.length - 1)]; m.classList.add("on");
+  $("docText").scrollTop = Math.max(0, m.offsetTop - $("docText").offsetTop - 80);
+  $("docHitN").textContent = `${docCur.i + 1} of ${all.length}`;
+}
+function docOpen(d, q, hitI) {
+  if (!job || job.example) return toast("Open a job first. Each job has its own documents.");
+  if (docSub()) return toast("Job documents aren't shared with subcontractor logins.");
+  if (!teamOn) return toast("Documents are kept online with the job. Sign in with your AJ Takeoff login to use them.");
+  if (tool) setTool(null);
+  $("docModal").hidden = false; $("docMain").hidden = false; $("docView").hidden = true; $("docPasteBox").hidden = true;
+  $("docTitle").textContent = `Job documents · ${job.name}`;
+  if (q != null) $("docQ").value = q;
+  docLoad().then(() => { if (d) { const x = docs && docs.find(y => y.key === d.key); if (x) docOpenText(x, q || "", hitI); } });
+  docDraw();
+  if (d && docs) { const x = docs.find(y => y.key === d.key); if (x) docOpenText(x, q || "", hitI); }
+}
+$("docBtn").onclick = () => docOpen();
+$("docClose").onclick = () => { $("docModal").hidden = true; };
+$("docModal").addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("docView").hidden) $("docBack").click(); else $("docModal").hidden = true; } });
+$("docBack").onclick = () => { $("docView").hidden = true; $("docMain").hidden = false; docCur = null; docDraw(); };
+$("docPrevHit").onclick = () => docHitGo(-1); $("docNextHit").onclick = () => docHitGo(1);
+let docQT = 0;
+$("docQ").oninput = () => { clearTimeout(docQT); docQT = setTimeout(docDraw, 200); };
+$("docAdd").onclick = () => $("docInput").click();
+$("docInput").onchange = async () => { const f = [...$("docInput").files]; $("docInput").value = ""; await docLoad(); docAddFiles(f); };
+$("docPasteBtn").onclick = () => { $("docPasteBox").hidden = !$("docPasteBox").hidden; if (!$("docPasteBox").hidden) $("docPasteName").focus(); };
+$("docPasteNo").onclick = () => { $("docPasteBox").hidden = true; };
+$("docPasteBox").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("docPasteText").value.trim(), name = $("docPasteName").value.trim() || "Pasted text";
+  if (!text) return toast("Paste the words first.");
+  const jid = segId(job.id), g = docGuess(name, text);
+  try {
+    busy("Saving it online…", .5, name);
+    const textUrl = await docSaveText(jid, [text], docStamp());
+    const d = await docPost({ op: "add", id: jid, url: "", textUrl, name, kind: g.kind, num: g.num, pages: 1, how: "typed", chars: text.length, type: "text/plain" });
+    if (d && docs && !docs.some(x => x.key === d.key)) docs.unshift(d);
+    $("docPasteText").value = $("docPasteName").value = ""; $("docPasteBox").hidden = true;
+    busy(null, null); docDraw(); toast("Saved with the job's documents.");
+  } catch (er) { busy(null, null); toast("Couldn't save it. Check your internet and try again."); }
+});
 /* ---------- AI plan reading (Jonathan 2026-11-06: "build the system ... try it on LDS ... they can work away through the whole process") ----------
    Claude reads a sheet once (api/aiscan): notes, keynotes, schedule rows, tags, room names. What it read is saved with the job
    online, so every login searches it for free with Find words. Sheets are read in the background, two at a time, while you work.
@@ -10851,7 +11233,7 @@ $("labelForm").addEventListener("submit", e => {
    the tools, the sheets (count, bid, proposal…) and the plan sheets by name. "/" jumps to it from anywhere. */
 const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
   ["prop", "Proposal", "quote send customer price"], ["rate", "Labor rates", "hours table"], ["asm", "Parts lists", "assemblies boxes rings"], ["ug", "Underground sub", "trench ditch"], ["notes", "Notes list", "highlights"]];
-const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
+const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["docBtn", "documents scope letter addendum addenda specs search"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
   ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"],
   ["hlYBtn", "highlight"], ["hlRBtn", "highlight supplier"], ["hlQBtn", "rfi question request for information engineer gc"], ["roomBtn", "typical repeat"], ["replBtn", "addendum revision revised"], ["lblBtn", "name sheets title block"], ["symBtn", "auto count symbols"],
   ["pnlBtn", "breakers panel schedule"], ["schedBtn", "fixture schedule lights"], ["impBtn", "import excel csv other app"], ["addCountBtn", "new count fixture type"], ["addWireBtn", "new conduit wire type"]];
@@ -14485,6 +14867,23 @@ const HELP = [
     "Type the **Job name**, **Customer / GC**, **Bid date** and **Address**.",
     "Tap **Start job**.",
     "Now upload the drawings (see **Upload drawings** below)."] },
+  { s: "Jobs", t: "Keep the scope letter and addenda with the job", k: "documents document scope letter addendum addenda specs spec rfi answer bid invite upload add file word pdf scan", ok: () => helpShown("docBtn") && docMay(), steps: [
+    "Open the job, then {top:Documents}.",
+    "Tap **＋ Add documents** and pick the files (PDF, Word, a photo or a scan). You can pick several at once.",
+    "Wait for **Reading the document…** to finish. The app reads every word, even from a scanned page.",
+    "It sorts each one under **Scope letters**, **Addendum**, **Specs** and so on. Wrong group? Pick the right one in its drop-down.",
+    "Scope letter came in an email? Copy the words, tap **✎ Paste text**, paste, then **Save**.",
+    "Everyone on the job sees the same list on every computer and iPad."] },
+  { s: "Jobs", t: "Search the scope letter and addenda", k: "documents search find word scope letter addendum addenda specs", ok: () => helpShown("docBtn"), steps: [
+    "{top:Documents}.",
+    "Type a word in the search box, like **GFCI**, **generator** or **by others**.",
+    "Every place it's written shows with its page. Tap one to read it there, with the word marked. Use **‹ ›** to step through them.",
+    "Tap **Open the original** to see the real file, or **← Back to the documents** to go back.",
+    "{tools:Find words} looks in the documents too: they show under the drawings with a 📄."] },
+  { s: "Jobs", t: "Delete a document (or bring it back)", k: "documents delete remove undo bring back restore", ok: () => helpShown("docBtn") && docMay(), steps: [
+    "{top:Documents}.",
+    "Tap **✕ Delete** beside it, then **OK**. (Only an Admin or the person who added it can.)",
+    "Changed your mind? Tap **Show deleted** at the bottom of the list, then **↩ Bring back**."] },
   { s: "Jobs", t: "Start a new job from a Google Drive folder", k: "drive folder google new job import pdf plans auto name ai rfi", ok: () => drvOk(), steps: [
     "In Google Drive, open the job folder. Tap **Share** > **Copy link**.",
     "{top:New job} (if it asks to save first, tap **Don't save, start new**).",
