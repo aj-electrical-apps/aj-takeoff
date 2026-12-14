@@ -23,7 +23,27 @@ a short plain kind name used the same way every time (like "Duplex receptacle", 
 "Exit sign", "Smoke detector"), and the tag or label written beside it if any (like A, F5, WP, GFI, "a").
 Use the legend on the sheet, if there is one, to know what each symbol means. If the job's own count types are listed, use the matching
 one's name as the kind and its id as "type"; otherwise leave "type" empty. A symbol in the overlap of two tiles goes in only one of them.
-Don't guess: leave out anything you can't tell is an electrical device. Also give "legend": one line per symbol meaning you read off the legend.`;
+Symbols are drawn turned to suit the wall or room they are on: the same symbol can be turned any way (up, sideways, upside down, at an angle)
+or flipped, and it is still the SAME device. The legend shows each symbol only one way. So never decide what a symbol is from which way it faces
+on the page. Judge it by its shape compared to itself: the outline (circle, square, triangle, half circle), how many lines go through or stick
+out of it, whether those lines are parallel to each other or cross each other, what is filled in, and the letters or numbers beside it.
+For example a circle with two parallel lines is a duplex receptacle whether the lines run up and down, across, or slanted; a circle with two
+pairs of lines crossing each other is a quad (double duplex), never a duplex; a circle with one line is a single receptacle.
+Words like vertical, horizontal, left, right, up and down in the legend or in a count type only say how the legend happened to draw it.
+When the legend says "vertical" and "horizontal" lines together, that means lines that cross each other. Tags and letters stay upright and
+are read as usual.
+Don't guess: leave out anything you can't tell is an electrical device. Also give "legend": one line per symbol meaning you read off the legend,
+describing the symbol by its shape compared to itself (like "circle with two parallel lines"), not by vertical or horizontal.`;
+/* v250 (Jonathan 2026-12-14: the legend draws a duplex with vertical lines, on the plan the same duplex sits sideways on another wall: "its the
+   same thing just facing a different direction"). Symbol words that name a direction are turned into words about the symbol itself, so the
+   Counter never takes a turned symbol for a different device. Same function as symRel() in index.html. */
+export function symRel(t) {
+  let s = String(t || "");
+  const v = /\bvertical(ly)?\b/i.test(s), h = /\bhorizontal(ly)?\b/i.test(s);
+  if (v && h) return s.replace(/\b(vertical|horizontal)(ly)?\b/gi, (m, w) => w.toLowerCase() === "vertical" ? "parallel" : "crossing");
+  if (!v && !h) return s;
+  return s.replace(/\b(vertical|horizontal)(ly)?\s+(lines|bars|marks|strokes)\b/gi, "parallel $3").replace(/\s*\b(vertical|horizontal)(ly)?\b/gi, "").trim();
+}
 const SCHEMA = {
   type: "object",
   properties: {
@@ -50,7 +70,9 @@ Find two things on it, if they are there:
    emergency lights, junction boxes, disconnects, panels, data, phone, cameras, fire alarm devices and the like. Skip lines for wiring, conduit,
    home runs, circuit tags, abbreviations, keynote bubbles, detail and section marks.
    For each: the name exactly as the legend writes it, a short description of what the symbol looks like (like "circle with two lines and a
-   triangle"), and any letters drawn with the symbol (like GFI, WP, D, USB, 3, OS).
+   triangle"), and any letters drawn with the symbol (like GFI, WP, D, USB, 3, OS). On the plans the same symbol is drawn turned any way to suit
+   the wall, so describe it by its shape compared to itself, never by which way it faces on the page: say "two parallel lines" (not "two vertical
+   lines"), "two pairs of lines crossing" (not "two vertical and two horizontal lines"), "one line" (not "one horizontal line").
 For every fixture and device, pick the ONE toolbox kind from the list given that is the same thing, and copy it exactly (like "rcp|Dedicated receptacle").
 Be strict: a dedicated receptacle is "Dedicated receptacle", not "Duplex"; a GFCI is "GFCI"; a weatherproof GFCI is "WR GFCI"; a dedicated GFCI is
 "Dedicated GFCI". If nothing in the list is really the same thing, leave kind empty and say in "note" what it is, so the estimator can decide.
@@ -119,7 +141,7 @@ export async function POST(request) {
     const types = (Array.isArray(b.types) ? b.types : []).slice(0, 300).map(t => ({ id: String(t.id || "").slice(0, 80), name: String(t.name || "").replace(/\s+/g, " ").slice(0, 200) })).filter(t => t.id && t.name);
     const content = [];
     tiles.forEach((t, i) => { content.push({ type: "text", text: `Tile ${i + 1} of ${tiles.length} (${t.iw} x ${t.ih} pixels):` }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: t.data } }); });
-    content.push({ type: "text", text: `Sheet name in the app: ${String(b.name || "").slice(0, 120) || "(not named)"}.\n${types.length ? `The job's own count types (id: name):\n${types.map(t => `${t.id}: ${t.name}`).join("\n")}` : "The job has no count types yet."}\nCount every electrical device symbol on all ${tiles.length} tiles.` });
+    content.push({ type: "text", text: `Sheet name in the app: ${String(b.name || "").slice(0, 120) || "(not named)"}.\n${types.length ? `The job's own count types (id: name):\n${types.map(t => `${t.id}: ${symRel(t.name)}`).join("\n")}` : "The job has no count types yet."}\nA symbol turned any way is the same device as the legend shows.\nCount every electrical device symbol on all ${tiles.length} tiles.` });
     const r = await askJson(st.model, { system: SYSTEM, content, schema: SCHEMA, maxTokens: 32000 });
     // tile pixels -> sheet pixels; the same kind found twice in an overlap counts once
     const marks = [], near = Math.max(W, Hh) * 0.006;
@@ -131,7 +153,7 @@ export async function POST(request) {
       marks.push({ id: rid(), x, y, kind, tag: String(m.tag || "").trim().slice(0, 20), type: types.some(t2 => t2.id === m.type) ? m.type : "" });
     });
     const out = { name: String(b.name || "").slice(0, 120), at: new Date().toISOString(), by: who.n || "Office", model: r.model, w: W, h: Hh,
-      legend: (r.out.legend || []).slice(0, 80).map(l => String(l).slice(0, 200)), marks, d: {}, cost: r.cost, cut: r.cut || undefined };
+      legend: (r.out.legend || []).slice(0, 80).map(l => symRel(String(l).slice(0, 200))), marks, d: {}, cost: r.cost, cut: r.cut || undefined };
     await save(b.job, b.sheet, out);
     return Response.json({ ...out, at: Date.now() }, { headers: H });
   } catch (e) { return bad(e.message || "The AI couldn't count that sheet.", e.status || 500); }
@@ -160,7 +182,7 @@ async function setup(b, who) {
     schedule: !!o.schedule, legend: !!o.legend,
     fixtures: (o.fixtures || []).slice(0, 150).map(f => ({ type: txt(f.type, 20), desc: txt(f.desc, 300), maker: txt(f.maker, 80), model: txt(f.model, 160), watts: txt(f.watts, 20),
       volts: txt(f.volts, 30), mount: txt(f.mount, 60), em: !!f.em, kind: ok(f.kind) })).filter(f => f.type || f.desc),
-    devices: (o.devices || []).slice(0, 150).map(d => ({ name: txt(d.name, 120), looks: txt(d.looks, 160), tag: txt(d.tag, 20), kind: ok(d.kind), note: txt(d.note, 200) })).filter(d => d.name),
+    devices: (o.devices || []).slice(0, 150).map(d => ({ name: txt(d.name, 120), looks: symRel(txt(d.looks, 160)), tag: txt(d.tag, 20), kind: ok(d.kind), note: txt(d.note, 200) })).filter(d => d.name),
   }, { headers: H });
 }
 
