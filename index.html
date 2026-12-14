@@ -1282,7 +1282,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v246<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v247<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -2753,6 +2753,7 @@ async function addFiles(files, { photo = false, want: wantIn = null, bare = fals
   if (fieldMode) pages.slice(startCount).forEach(p => shOp({ op: "add", id: p.id }));
   let scMsg = ""; // v245: new sheets get the scale written on them
   if (!fieldMode && scAutoOn()) try { scMsg = scSay(scaleAuto(pages.slice(startCount))); } catch (e) {}
+  if (!fieldMode) jobInfoAuto(pages.slice(startCount)); // v247: job name + address off the drawings
   renderAll();
   if (!total && !bad) { if (!pages.length) renderAll(); return toast("No pages added."); }
   if (bad) toast("One file or page couldn't be read. It may be damaged or password protected.");
@@ -9887,6 +9888,91 @@ $("scaleForm").addEventListener("submit", e => {
   if (then) setTool(then);
 });
 
+/* ---------- v247 Job name and address read off the drawings (Jonathan 2026-12-14: "can it pull the name and address off the drawings
+   or do i need to do that when i start a new job?"). When sheets come into a job that has no address yet (Upload plans, 📁 From a Drive
+   folder, 📥 Bid inbox), the first sheets' words (cover sheet, title block) are read for the project name and the project's address.
+   The AI does it when it's on (a text-only call, about a penny); otherwise a free guess from the words: the address with a city, state
+   and ZIP that isn't next to a phone number, web address or "Architects/Engineers/Inc", and the biggest line that repeats on the sheets.
+   The name only replaces a name the app made up (the PDF's file name or the Drive folder's name), never one you typed.
+   Fix either one: tap the job name at the top. Test: estimating-app/tests/t247.mjs */
+const JI_ST = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|Tennessee|Alabama|Georgia|Kentucky|Mississippi|Virginia|North Carolina|South Carolina";
+const JI_CITY = new RegExp(`([A-Za-z][A-Za-z .'-]{1,30}?),?\\s+(${JI_ST})\\.?,?\\s+(\\d{5})(?:-\\d{4})?(?!\\d)`, "i");
+const JI_CITY_BIG = new RegExp(`^([A-Za-z][A-Za-z .'-]{1,30}?),\\s+(${JI_ST})\\.?$`, "i");
+const med = bits => { const hs = bits.map(b => b.h).sort((a, b) => a - b); return hs[Math.floor(hs.length / 2)] || 1; };
+const JI_STREET = /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?[A-Za-z0-9.' -]{1,40}?\b(?:STREET|ST|ROAD|RD|AVENUE|AVE|HIGHWAY|HWY|DRIVE|DR|LANE|LN|BOULEVARD|BLVD|PIKE|PARKWAY|PKWY|WAY|COURT|CT|CIRCLE|CIR|PLACE|PL|TRAIL|TRL|LOOP|SQUARE|SQ|TERRACE|TER)\b\.?(?:\s*(?:SUITE|STE|UNIT|#)\s*\w+)?/i;
+const JI_FIRM = /architect|engineer|consult|associates|\binc\b|\bllc\b|\bp\.\s?c\.|pllc|\bgroup\b|\bdesign|studio|www\.|\.com|@|phone|\btel\b|\bfax\b|\(\d{3}\)|\d{3}[-.\s]\d{3}[-.]\d{4}|seal|license/i;
+const JI_NOTNAME = /^(E|A|M|P|S|C|G|T|FP|FA|LV|CS)[-.\s]?\d|sheet|symbols?|legend|notes|schedules?|index|cover|drawings?|issued?|date|revision|scale|project\s*(no|#|number)|job\s*(no|#)|checked|drawn|approved|for\s+construction|bid\s+set|permit|electrical|lighting|power|plans?$|^plan|details?|^\W*$|copyright|:$|\d{1,2}\/\d{1,2}\/\d{2,4}/i;
+// a sheet's words as bits of text: lines cut where there's a wide gap (two blocks side by side)
+function wordBits(ws) {
+  const bits = [];
+  pnlLines(ws).forEach(L => { let cur = null;
+    L.w.forEach(w => { if (cur && (w[1] - (cur.x1) > Math.max(L.h, w[4]) * 1.5 || Math.max(w[4], cur.wh) > Math.min(w[4], cur.wh) * 1.6)) { bits.push(cur); cur = null; } // a gap, or a different size of text
+      if (!cur) cur = { t: "", x0: w[1], x1: w[1] + w[3], y: L.cy, h: Math.max(L.h, w[4]), wh: w[4] };
+      cur.t += " " + w[0]; cur.x1 = Math.max(cur.x1, w[1] + w[3]); cur.h = Math.max(cur.h, w[4]); });
+    if (cur) bits.push(cur); });
+  bits.forEach(b => { b.t = b.t.replace(/\s+/g, " ").trim(); });
+  return bits;
+}
+// v247: title blocks are often turned on their side, so turned words are read too (as if the sheet were turned upright)
+const jiBits = p => { const ws = p.words || []; return wordBits(ws.filter(w => !w[5])).concat(wordBits(ws.filter(w => w[5]).map(w => [w[0], -(w[2] + w[4]), w[1], w[4], w[3]]))); };
+const jiSheets = list => list.filter(p => p && !p.example && (p.words || []).length).slice(0, 3);
+const jiTidy = s => String(s || "").replace(/\s+/g, " ").replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").trim();
+// the free guess: { name, addr }
+function jiFree(list) {
+  const sh = jiSheets(list); if (!sh.length) return null;
+  const all = sh.map(jiBits);
+  const near = (bits, b, k) => bits.filter(x => Math.abs(x.y - b.y) < Math.max(b.h, x.h) * k && x.x1 > b.x0 - b.h * 4 && x.x0 < b.x1 + b.h * 4);
+  // address: city, ST 12345 with the street on the same line or the line above
+  const adds = [];
+  all.forEach(bits => bits.forEach(b => {
+    let m = JI_CITY.exec(b.t);
+    // no ZIP: only a big "City, ST" by itself (the project's name block, like ESTILL SPRINGS, TN)
+    if (!m) { const k = JI_CITY_BIG.exec(b.t); if (!k || b.h < med(bits) * 1.6) return; m = [k[0], k[1], k[2], ""]; m.index = k.index; }
+    let street = (JI_STREET.exec(b.t.slice(0, m.index)) || [])[0];
+    if (!street) { const up = bits.filter(x => x.y < b.y && b.y - x.y < b.h * 2.6 && x.x1 > b.x0 - b.h * 4 && x.x0 < b.x1 + b.h * 4).sort((a, c) => c.y - a.y)[0]; if (up) street = (JI_STREET.exec(up.t) || [])[0]; }
+    const ctx = near(bits, b, 2.6).map(x => x.t).join(" ");
+    const a = jiTidy([street, jiTidy(`${jiTidy(m[1].replace(/^.*\b(?:STREET|ST|ROAD|RD|AVENUE|AVE|HIGHWAY|HWY|DRIVE|DR|LANE|LN|BLVD|PIKE|PKWY|WAY)\b\.?,?\s*/i, ""))}, ${m[2].length === 2 ? m[2].toUpperCase() : m[2]} ${m[3]}`)].filter(Boolean).join(", "));
+    adds.push({ a, firm: JI_FIRM.test(ctx), h: b.h, street: !!street, zip: !!m[3] });
+  }));
+  const okA = adds.filter(x => !x.firm).sort((x, y) => (y.street - x.street) || (y.zip - x.zip) || y.h - x.h)[0];
+  // name: the biggest line that shows on more than one of the first sheets (the title block), else the biggest on the first sheet
+  const seen = {}; all.forEach((bits, i) => new Set(bits.map(b => b.t.toUpperCase())).forEach(t => { seen[t] = (seen[t] || 0) + 1; }));
+  const nameOk = b => b.t.length >= 4 && b.t.length <= 70 && /[A-Za-z]{3}/.test(b.t) && !JI_NOTNAME.test(b.t) && !JI_FIRM.test(b.t) && !JI_CITY.test(b.t) && !JI_STREET.test(b.t) && !/^\d/.test(b.t);
+  const cands = all.flat().filter(nameOk);
+  const rep = cands.filter(b => sh.length > 1 && seen[b.t.toUpperCase()] > 1).sort((a, b) => b.h - a.h)[0];
+  const big = all[0].filter(nameOk).sort((a, b) => b.h - a.h)[0];
+  return { name: jiTidy((rep || big || {}).t || ""), addr: okA ? okA.a : "" };
+}
+// the AI: the first sheets' lines (bigger text marked) -> { name, addr }
+async function jiAi(list) {
+  const sh = jiSheets(list); if (!sh.length) return null;
+  const text = sh.map(p => { const bits = jiBits(p), m = med(bits);
+    return `--- Sheet ${sheetName(p, pages.indexOf(p))} ---\n` + bits.map(b => (b.h > m * 2.2 ? "[BIG] " : "") + b.t).join("\n"); }).join("\n").slice(0, 24000);
+  const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "jobinfo", text }) });
+  const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || "The AI didn't answer.");
+  const addr = jiTidy([o.street, o.city && o.state ? `${o.city}, ${o.state} ${o.zip || ""}` : o.city || ""].filter(Boolean).join(", "));
+  return { name: jiTidy(o.name), addr, ai: true };
+}
+const jiBusy = {};
+function jobInfoAuto(list) {
+  const j = job; if (!j || j.example || fieldMode) return Promise.resolve(null);
+  if (j.address && !j.nameAuto) return Promise.resolve(null);
+  if (j.infoTried && !j.nameAuto) return Promise.resolve(null);
+  return jiBusy[j.id] || (jiBusy[j.id] = (async () => {
+    let r = null;
+    try { if (teamOn && aiOk) { await aiLoad(); if (aiSt && aiSt.ready && job === j) r = await jiAi(list); } } catch (e) {}
+    if (!r || (!r.name && !r.addr)) r = jiFree(list);
+    j.infoTried = true;
+    if (!r) { saveJob(j); return null; }
+    const got = [];
+    if (r.addr && !j.address) { j.address = r.addr; got.push(r.addr); }
+    if (r.name && j.nameAuto) { j.name = r.name; j.nameAuto = false; got.unshift(r.name); }
+    j.updated = new Date().toISOString(); await saveJob(j);
+    if (job === j) { showJobName(); if (got.length) toast(`Read off the drawings: ${got.join(", ")}. Not right? Tap the job name at the top to fix it.`); }
+    if (got.length && job === j) try { await trkAddJob(true, true); } catch (e) {}
+    return r;
+  })().finally(() => { delete jiBusy[j.id]; }));
+}
 /* ---------- v245 Automatic scale (Jonathan 2026-12-14: "I need a system that is doing everything possible without my direct hands on").
    Each PDF sheet's own words are searched for the scale written on it (SCALE: 1/8" = 1'-0", 1" = 20'). One scale on the sheet: it is set.
    More than one: the one under a PLAN title is used (not ENLARGED / PARTIAL / DETAIL); otherwise the sheet is left for you.
@@ -9918,12 +10004,7 @@ function scFind(p) {
   if (!ws.length) return { why: "A scanned sheet: no words to read" };
   const long = p.pxPerInch < 287 ? MAX_SIDE / p.pxPerInch : 11;
   // the words grouped into lines, each line cut where there's a wide gap (two drawings side by side)
-  const bits = [];
-  pnlLines(ws).forEach(L => { let cur = null;
-    L.w.forEach(w => { if (cur && w[1] - (cur.x1) > Math.max(L.h, w[4]) * 3) { bits.push(cur); cur = null; }
-      if (!cur) cur = { t: "", x0: w[1], x1: w[1] + w[3], y: L.cy, h: Math.max(L.h, w[4]) };
-      cur.t += " " + w[0]; cur.x1 = Math.max(cur.x1, w[1] + w[3]); cur.h = Math.max(cur.h, w[4]); });
-    if (cur) bits.push(cur); });
+  const bits = wordBits(ws);
   const hits = [];
   bits.forEach(b => scParse(b.t).forEach(i => {
     const wd = b.x1 - b.x0, ctx = ws.filter(w => { const cx = w[1] + w[3] / 2, cy = w[2] + w[4] / 2; return cy > b.y - b.h * 6 && cy < b.y + b.h * 1.5 && cx > b.x0 - wd * 2 - b.h * 10 && cx < b.x1 + wd + b.h * 4; }).map(w => w[0]).join(" ");
@@ -11686,6 +11767,7 @@ async function drvGo() {
   dfj.busy = true; $("drvGo").disabled = $("drvLook").disabled = true;
   const fields = { name: $("drvName").value.trim() || dfj.name || "Untitled job", customer: $("drvCust").value.trim(), bidDate: $("drvBid").value, address: $("drvAddr").value.trim(),
     drive: { id: dfj.id, name: dfj.name, url: dfj.url } };
+  fields.nameAuto = !$("drvName").value.trim() || $("drvName").value.trim() === dfj.name; // v247: the folder's name can be replaced by the one on the drawings
   try { await drvMake(list, fields, opts, dfj.name, drvSay, () => { $("drvModal").hidden = true; dfj = null; }); }
   catch (e) { if (dfj) { drvSay(e.message || "Couldn't get the files from Drive."); dfj.busy = false; $("drvGo").disabled = $("drvLook").disabled = false; } else toast(e.message || "Stopped."); }
 }
@@ -12069,7 +12151,8 @@ async function ibxStart(b, auto) {
     // v246: scope letters / addenda / specs go in Documents; if nothing looks like drawings and nothing like a document, it's all drawings
     const docsL = b.files.filter(f => drvAs(f) === "doc"), keep = b.files.filter(f => drvAs(f) === "dwg"), list = keep.length || docsL.length ? keep : b.files;
     const say = t => { ibx.say = "📥 " + t; ibxBar(); };
-    const j = await drvMake(list, { name: b.name, drive: { id: ib.id, name: ib.name, url: `https://drive.google.com/drive/folders/${ib.id}`, bid: b.name } }, { name: true, auto: true, docs: docsL }, b.name, say);
+    const j = await drvMake(list, { name: b.name, drive: { id: ib.id, name: ib.name, url: `https://drive.google.com/drive/folders/${ib.id}`, bid: b.name }, nameAuto: true }, { name: true, auto: true, docs: docsL }, b.name, say);
+    say(`${b.name}: reading the job name and address off the drawings…`); try { await jobInfoAuto(pages.filter(p => !p.example)); } catch (e) {}
     await claim("done", { job: j.id }); b.claim = { state: "done", at: new Date().toISOString() };
     say(`${b.name}: adding it to the Bid tracker…`); try { await trkAddJob(true); } catch (e) {}
     const nm = pages.filter(p => !p.example).length;
@@ -13389,7 +13472,7 @@ $("jobForm").addEventListener("submit", async e => {
   const fields = { name: $("jobNameIn").value.trim() || "Untitled job", customer: $("jobCustIn").value.trim(), bidDate: $("jobBidIn").value, address: $("jobAddrIn").value.trim() };
   $("jobsModal").hidden = true;
   if (editingJob) {
-    Object.assign(editingJob, fields, { updated: new Date().toISOString() });
+    Object.assign(editingJob, fields, { updated: new Date().toISOString(), nameAuto: false });
     await saveJob(editingJob); showJobName(); toast("Job details saved.");
   } else {
     const j = newJobRecord(fields);
@@ -13403,7 +13486,7 @@ $("jobForm").addEventListener("submit", async e => {
 // Called before the first upload while the example sheets are showing.
 async function ensureJob(firstFileName) {
   if (job) return;
-  const j = newJobRecord({ name: (firstFileName || "Untitled job").replace(/\.[a-z0-9]+$/i, "") });
+  const j = newJobRecord({ name: (firstFileName || "Untitled job").replace(/\.[a-z0-9]+$/i, ""), nameAuto: true }); // v247: the drawings can rename it
   await saveJob(j);
   job = j; lsSet("aj-current-job", j.id); showJobName(); pcStamp();
 }
@@ -15895,6 +15978,10 @@ const HELP = [
     "Beside each PDF, pick **Drawings** (comes in as sheets), **Job document** (scope letters, addenda, specs: they go in **Documents**, every word searchable) or **Leave out**. The app picks for you first. Check the job name, GC and bid date.",
     { p: "Tap **Make the job**. The sheets come in, then the sheet names show for you to check. Tap **Name sheets**. (The AI steps start from the office computer.)", d: "Want the AI to help? Check **AI Reader** (scope summary + likely RFIs) and **AI Counter** (teal dots on the E sheets). **AI Setup** makes the count types from the fixture schedule and legend first, so the Counter's dots match our tools. Tap **Make the job**, then tap **Name sheets** after checking the names." },
     "Nothing the AI finds counts until you check it: go through the AI Reader list (tap **RFI** on the ones to send) and the AI Counter's teal dots (tap **Add**)."] },
+  { s: "Jobs", t: "Job name and address come off the drawings", k: "job name address project title block cover sheet read automatic fill", ok: () => true, steps: [
+    "Nothing to do. When the plans come in, the app reads the project name and address off the cover sheet and title block.",
+    "The address fills in if the job doesn't have one. The name replaces only a name the app made up (the PDF or Drive folder name), never one you typed.",
+    "Not right? {top:Job} (the job name at the top), fix it, tap **Save details**."] },
   { s: "Jobs", t: "Have a new bid start itself (Bid inbox)", k: "bid inbox drive folder automatic new bid start itself hands off drop", ok: () => drvOk(), steps: [
     "In Google Drive, open the **New bids** folder. Make a folder inside it named for the job (like **Hangar Two - ETC**).",
     "Drop the bid's drawing PDFs into it (from the GC's email: Save to Drive). Scope letters, addenda and specs go in too: they land in the job's **Documents**.",

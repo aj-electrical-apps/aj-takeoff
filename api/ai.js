@@ -65,6 +65,22 @@ export async function POST(request) {
       const phrases = [...new Set([q, ...(r.out.phrases || []).map(p => String(p).trim()).filter(p => p && p.length <= 60)])].slice(0, 16);
       return Response.json({ phrases, cost: r.cost }, { headers: H });
     }
+    // v247: the project's name and address from the words of a job's first sheets (cover sheet, title block). About a penny.
+    if (b.op === "jobinfo") {
+      if (!canAi(who)) return bad(ADMIN_ONLY, 403);
+      const st = await status();
+      if (!st.key || !st.on) return bad("The AI is off.", 400);
+      const text = String(b.text || "").slice(0, 24000); if (text.length < 20) return bad("No words to read.");
+      const S = { type: "string" };
+      const r = await askJson(st.model, {
+        system: "You read the words of the first sheets of a construction drawing set (cover sheet and title blocks) for an electrical estimator. Lines marked [BIG] are large text.",
+        content: [{ type: "text", text: `${text}\n\nWhat is this project's name (the building or project, like "Estill Springs Church of the Nazarene" or "Hangar One", not a sheet title, not the architect or engineer firm) and the address where the project will be built (not the architect's, engineer's, owner's office or contractor's address)? Leave anything you can't find as an empty string; don't guess.` }],
+        schema: { type: "object", properties: { name: S, street: S, city: S, state: S, zip: S }, required: ["name", "street", "city", "state", "zip"], additionalProperties: false },
+        maxTokens: 2000,
+      });
+      const o = r.out || {}, t = v => String(v || "").replace(/\s+/g, " ").trim().slice(0, 120);
+      return Response.json({ name: t(o.name), street: t(o.street), city: t(o.city), state: t(o.state).slice(0, 20), zip: t(o.zip).slice(0, 10), cost: r.cost }, { headers: H });
+    }
     if (b.op === "review" || b.op === "decide") {
       if (!canAi(who)) return bad(ADMIN_ONLY, 403);
       if (!b.job || !(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
