@@ -468,7 +468,7 @@ tr.cm-qrow td { padding-top: 0; }
 .doc-row { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line); padding: 8px 2px; flex-wrap: wrap; }
 .doc-row .doc-nm { flex: 1 1 260px; min-width: 0; } .doc-row .doc-nm b { word-break: break-word; } .doc-row small { color: var(--muted); }
 .doc-row .doc-b { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .doc-row select { max-width: 140px; }
-.doc-row.gone { opacity: .55; } .doc-watch { margin: 6px 0; } .doc-row .doc-ok { color: var(--ok); } .doc-new { color: #e8590c; font-weight: 700; font-size: 12px; }
+.doc-row.gone { opacity: .55; } .doc-watch:not([hidden]) { margin: 8px 0; display: flex !important; gap: 8px; align-items: flex-start; } .doc-watch input { width: auto !important; height: auto; margin-top: 3px; flex: 0 0 auto; } .doc-row .doc-ok { color: var(--ok); } .doc-new { color: #e8590c; font-weight: 700; font-size: 12px; }
 #docBtn.doc-dot { position: relative; } #docBtn.doc-dot::after { content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #fa5252; box-shadow: 0 0 0 2px var(--panel); } .doc-row .doc-warn { color: #c92a2a; }
 .doc-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 4px; color: inherit; font: inherit; cursor: pointer; }
 .doc-hit:hover { background: var(--accent-soft, rgb(255 212 59 / .15)); }
