@@ -11719,7 +11719,12 @@ async function drvLook() {
     $("drvFolder").textContent = `${dfj.name}: ${dfj.files.length} PDF${dfj.files.length === 1 ? "" : "s"}`;
     $("drvName").value = dfj.fields.name || dfj.name; $("drvCust").value = dfj.fields.customer || ""; $("drvBid").value = dfj.fields.bidDate || ""; $("drvAddr").value = dfj.fields.address || "";
     drvList(); $("drvBody").hidden = false; $("drvGo").hidden = false;
-    drvSay(dfj.files.length ? "Check what each PDF is: Drawings come in as sheets, Job documents (scope letters, addenda, specs) go in Documents where every word is searchable. Then tap Make the job." : "No PDFs in that folder or its subfolders.");
+    // v247: a folder of bid folders is the Bid inbox, not one job
+    const tops = new Set(dfj.files.map(f => String(f.path || "").split(" / ")[0])), inboxLike = dfj.files.length && !dfj.files.some(f => !f.path) && tops.size > 1;
+    const where = isAdmin ? "set it in Admin > Company & settings > 📥 Bid inbox" : "an Admin sets it in Admin > Company & settings > 📥 Bid inbox";
+    drvSay(!dfj.files.length ? `No PDFs in that folder or its subfolders yet. If this is your Bid inbox (like New bids), don't make a job here: close this and ${where}. Then put each bid in its own folder inside it.`
+      : inboxLike ? `This folder has ${tops.size} folders of PDFs. If each one is a different bid, this is your Bid inbox: close this and ${where}. If it's all one job, check the PDFs and tap Make the job.`
+      : "Check what each PDF is: Drawings come in as sheets, Job documents (scope letters, addenda, specs) go in Documents where every word is searchable. Then tap Make the job.");
   } catch (e) { drvSay(e.message); }
   finally { dfj.busy = false; $("drvLook").disabled = false; }
 }
@@ -13470,6 +13475,13 @@ $("jobNewToggle").onclick = () => { editingJob = null; fillJobForm(); $("jobName
 $("jobForm").addEventListener("submit", async e => {
   e.preventDefault();
   const fields = { name: $("jobNameIn").value.trim() || "Untitled job", customer: $("jobCustIn").value.trim(), bidDate: $("jobBidIn").value, address: $("jobAddrIn").value.trim() };
+  // v247 (Jonathan 2026-12-14 pasted the Bid inbox folder link here): a Drive folder link is never a job name
+  if (/drive\.google\.com\/\S*folders\//i.test(fields.name)) {
+    const link = fields.name; $("jobNameIn").value = "";
+    if (editingJob || !drvOk()) return toast("That's a Google Drive folder link, not a job name. Type the job's name.");
+    $("jobsModal").hidden = true; await drvOpen({}); if (!dfj) return;
+    $("drvUrl").value = link; return drvLook();
+  }
   $("jobsModal").hidden = true;
   if (editingJob) {
     Object.assign(editingJob, fields, { updated: new Date().toISOString(), nameAuto: false });
