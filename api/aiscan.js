@@ -12,7 +12,8 @@ const SYSTEM = `You read construction drawings for an electrical contractor's es
 You get one drawing sheet cut into numbered tiles that overlap a little at the edges.
 Write down the readable text on the sheet as blocks:
 - every general note, keyed note and keynote (one block per numbered note, with its number),
-- every schedule or table row (one block per row, the cells joined with " | "), and each schedule's title,
+- every schedule or table row (one block per row, the cells joined with " | "), and each schedule's title and its header row, in order from the top,
+  with total rows kept as their own row (like "Total Building Areas | 6317 SF"),
 - callouts and labels on the drawing (circuit and panel tags, fixture and device tags, equipment names and tags, "EXISTING TO REMAIN", "BY OTHERS" and the like),
 - room names and numbers,
 - the sheet number and title.
