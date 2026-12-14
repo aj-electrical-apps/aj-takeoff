@@ -20,7 +20,11 @@ import { createHash } from "node:crypto";
    GET ?op=inbox                       -> { inbox: { id, name, on, auto, ai } | null, bids: [{ key, name, files, newest, claim }] }
    POST { op: "inbox", folder, on, auto, ai }  Admin only: the inbox folder and its switches (folder "" = no inbox)
    POST { op: "claim", key, name, state: "start" | "done" | "fail" | "skip", job }  who started which bid (team/inbox/<key>.json);
-        "start" fails with 409 when another computer already started it (one left "start" for 3 hours counts as stopped) */
+        "start" fails with 409 when another computer already started it (one left "start" for 3 hours counts as stopped)
+   v248 watched job folders (Jonathan 2026-12-14: "can you auto update folders?"): a job started from a Drive folder by hand keeps its
+   folder watched, like a Bid inbox job: an office computer brings in a new addendum / scope letter dropped in it later.
+   GET ?op=watches                     -> { watches: [{ job, folder, name, jobName, on, since, by, at }] }   (team/watch/<job>.json)
+   POST { op: "watch", job, folder, name, jobName, on, since }  turn watching a job's folder on or off */
 const H = { "Cache-Control": "no-store" };
 const bad = (error, status = 400) => Response.json({ error }, { status, headers: H });
 const who0 = { id: "open", n: "Office", r: "admin", p: "admin" };
@@ -44,6 +48,13 @@ async function claims(keys) {
   do { const r = await list({ prefix: IBX, limit: 1000, cursor }); r.blobs.forEach(b => { const k = b.pathname.slice(IBX.length).replace(/\.json$/, ""); if (keys.has(k)) out[k] = b; }); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
   await Promise.all(Object.entries(out).map(async ([k, b]) => { try { const r = await fetch(b.url + "?v=" + new Date(b.uploadedAt).getTime(), { cache: "no-store" }); out[k] = r.ok ? await r.json() : { state: "?" }; } catch (e) { out[k] = { state: "?" }; } }));
   return out;
+}
+const WAT = "team/watch/";
+const okJob = j => /^[\w-]{1,80}$/.test(String(j || ""));
+async function watches() {
+  const bl = []; let cursor;
+  do { const r = await list({ prefix: WAT, limit: 1000, cursor }); bl.push(...r.blobs); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
+  return (await Promise.all(bl.map(async b => { try { const r = await fetch(b.url + "?v=" + new Date(b.uploadedAt).getTime(), { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } }))).filter(Boolean);
 }
 const saveClaim = (key, data, over) => put(IBX + key + ".json", JSON.stringify(data), { access: "public", addRandomSuffix: false, allowOverwrite: !!over, contentType: "application/json", cacheControlMaxAge: 0 });
 async function conf() { const c = (await loadDrive()).data; return c && c.url && c.key ? c : null; }
@@ -73,6 +84,7 @@ export async function GET(request) {
       const out = Object.values(bids).map(b => ({ ...b, claim: cl[b.key] || null })).sort((a, b) => a.newest.localeCompare(b.newest));
       return Response.json({ inbox: { ...ib, name: o.name || ib.name }, bids: out }, { headers: H });
     }
+    if (op === "watches") return Response.json({ watches: await watches() }, { headers: H });
     if (op === "get") {
       const id = String(u.searchParams.get("id") || ""), start = Math.max(0, parseInt(u.searchParams.get("start"), 10) || 0);
       if (!/^[\w-]{10,}$/.test(id)) return bad("Which file?");
@@ -101,6 +113,15 @@ export async function POST(request) {
         if (!stale && !b.again) return Response.json({ error: `${was.by || "Someone"} already started this bid.`, claim: was }, { status: 409, headers: H });
         await saveClaim(key, rec, true); return Response.json({ ok: true, claim: rec }, { headers: H });
       }
+    }
+    if (b.op === "watch") {
+      if (!canAi(who)) return bad("Watching a job's Drive folder is for Admin and Estimator logins.", 403);
+      const job = String(b.job || ""), folder = folderId(b.folder); if (!okJob(job) || !folder) return bad("Which job and folder?");
+      const was = (await watches()).find(w => w.job === job && w.folder === folder);
+      const since = Date.parse(b.since), rec = { job, folder, name: String(b.name || "").slice(0, 120), jobName: String(b.jobName || "").slice(0, 120), on: b.on !== false,
+        since: was && was.since ? was.since : new Date(Number.isFinite(since) ? since : Date.now()).toISOString(), by: who.n || "Office", at: new Date().toISOString() };
+      await put(WAT + job + ".json", JSON.stringify(rec), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 });
+      return Response.json({ watch: rec }, { headers: H });
     }
     if (!has(who, "admin")) return bad("Only an Admin sets up the Drive helper.", 403);
     if (b.op === "inbox") {
