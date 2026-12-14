@@ -36,6 +36,11 @@ const fields = (b, rec) => {
   if (b.num != null) rec.num = str(b.num, 20).trim();
   if (b.pages != null && Number.isFinite(+b.pages)) rec.pages = Math.max(0, Math.min(5000, Math.round(+b.pages)));
   if (b.how != null) rec.how = ["text", "ocr", "mixed", "none", "typed"].includes(b.how) ? b.how : "none";
+  // what an addendum did when the Bid inbox brought it in: sheets it replaced, drawing pages it couldn't match
+  if (Array.isArray(b.repl)) rec.repl = b.repl.slice(0, 300).map(r => ({ n: +r.n || 0, sheet: str(r.sheet, 80) }));
+  if (Array.isArray(b.miss)) rec.miss = b.miss.slice(0, 300).map(r => ({ n: +r.n || 0, label: str(r.label, 40) }));
+  if (b.late != null) rec.late = !!b.late; // came in later from the Bid inbox (shows as new)
+  if (b.drv != null) rec.drv = str(b.drv, 80); // the Drive file it came from (Bid inbox / From Drive), so it isn't added twice
   if (b.chars != null && Number.isFinite(+b.chars)) rec.chars = Math.max(0, Math.round(+b.chars));
 };
 

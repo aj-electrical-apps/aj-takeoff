@@ -468,7 +468,8 @@ tr.cm-qrow td { padding-top: 0; }
 .doc-row { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line); padding: 8px 2px; flex-wrap: wrap; }
 .doc-row .doc-nm { flex: 1 1 260px; min-width: 0; } .doc-row .doc-nm b { word-break: break-word; } .doc-row small { color: var(--muted); }
 .doc-row .doc-b { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .doc-row select { max-width: 140px; }
-.doc-row.gone { opacity: .55; } .doc-row .doc-warn { color: #c92a2a; }
+.doc-row.gone { opacity: .55; } .doc-row .doc-ok { color: var(--ok); } .doc-new { color: #e8590c; font-weight: 700; font-size: 12px; }
+#docBtn.doc-dot { position: relative; } #docBtn.doc-dot::after { content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #fa5252; box-shadow: 0 0 0 2px var(--panel); } .doc-row .doc-warn { color: #c92a2a; }
 .doc-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 4px; color: inherit; font: inherit; cursor: pointer; }
 .doc-hit:hover { background: var(--accent-soft, rgb(255 212 59 / .15)); }
 .doc-list mark, .doc-text mark, .fw-list mark { background: #ffe066; color: #1c2233; padding: 0 1px; border-radius: 2px; } .doc-text mark.on { background: #ff922b; outline: 2px solid #e8590c; }
@@ -897,7 +898,7 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .adm-ai { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; } .adm-ai h3 { margin: 0 0 4px; font-size: 1rem; }
 .drv-row { display: flex; gap: 8px; } .drv-row input { flex: 1; min-width: 0; }
 .drv-files { max-height: 34vh; } .drv-files .drv-f { display: flex; gap: 8px; align-items: flex-start; padding: 5px 2px; border-bottom: 1px solid var(--line); }
-.drv-files .drv-f input { width: auto; height: auto; margin-top: 3px; } .drv-files .drv-p { color: var(--muted); font-size: 12px; }
+.drv-files .drv-f input { width: auto; height: auto; margin-top: 3px; } .drv-files .drv-as { width: auto; flex: 0 0 auto; } .drv-files .drv-f.off b { opacity: .55; } .drv-files .drv-p { color: var(--muted); font-size: 12px; }
 .drv-opts { display: grid; gap: 4px; margin-top: 8px; } .drv-opts label { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; } .drv-opts label[hidden] { display: none; } .drv-opts input { width: auto; height: auto; margin-top: 3px; flex: none; } .drv-msg { font-weight: 600; min-height: 1em; }
 .drv-note { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; background: var(--panel, transparent); }
 .adm-drv-steps { margin: 6px 0 6px 18px; padding: 0; } .adm-drv-steps li { margin: 3px 0; }
@@ -1137,7 +1138,7 @@ html.ph-lay #altPh:not([hidden]) { display: inline-flex; position: fixed; top: 8
 .ctx button.del:hover, .ctx button.del:focus-visible { background: var(--warn-soft); }
 .mark-tip { position: fixed; z-index: 31; pointer-events: none; background: var(--fg); color: var(--bg); padding: 6px 10px; border-radius: 6px; font-size: 13px; line-height: 1.35; max-width: 260px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .mark-tip b { font-size: 14px; }
-.ver-bar.ibx-bar { top: auto; bottom: 14px; z-index: 24; }
+.ver-bar.ibx-bar { top: auto; bottom: 14px; z-index: 24; } .ver-bar.doc-upd { max-width: min(820px, 94vw); z-index: 24; }
 .rall-list label { align-items: flex-start; }
 .rall-row .rall-st { width: 1.6em; text-align: center; }
 .rall-list .btn { margin-left: auto; }
@@ -1595,6 +1596,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   </form>
 </div>
 
+<div class="ver-bar doc-upd" id="docUpd" hidden role="status"><span id="docUpdText"></span><button class="btn primary sm" type="button" id="docUpdGo">See what changed</button><button class="btn sm" type="button" id="docUpdOk">OK</button></div>
 <div class="ver-bar ibx-bar" id="ibxBar" hidden role="status"><span id="ibxText"></span><button class="btn primary sm" type="button" id="ibxGo">Start them</button><button class="btn sm" type="button" id="ibxLater">Not now</button></div>
 <div class="ver-bar" id="verBar" hidden role="status"><span id="verText"></span><button class="btn primary sm" type="button" id="verGo">Update now</button><button class="btn sm" type="button" id="verLater">Later</button></div>
 <div class="busy" id="busy" hidden>
@@ -1732,7 +1734,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="drv-row"><input id="drvUrl" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" aria-label="Drive job folder link"><button class="btn primary" type="button" id="drvLook">Look in the folder</button></div>
     <div id="drvBody" hidden>
       <p class="sub-h" id="drvFolder"></p>
-      <div class="air-btns"><button class="btn sm" type="button" id="drvAll">Check all</button><button class="btn sm" type="button" id="drvNone">Uncheck all</button><span class="hint" id="drvCount"></span></div>
+      <div class="air-btns"><button class="btn sm" type="button" id="drvAll">All drawings</button><button class="btn sm" type="button" id="drvNone">Leave all out</button><span class="hint" id="drvCount"></span></div>
       <div class="aic-pick-list drv-files" id="drvFiles"></div>
       <div class="job-fields">
         <label class="wide">Job name<input id="drvName" placeholder="e.g. Riverside Medical Office"></label>
@@ -1993,7 +1995,13 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div id="docMain">
       <p class="hint" id="docHint">Scope letters, addenda, specs, RFI answers: everything for this job in one place. Everyone on the job sees them, and the app reads every word so you can search them.</p>
       <div class="row fw-row"><input type="search" id="docQ" placeholder="Search the documents (like GFCI, generator, by others)" maxlength="80" enterkeyhint="search" autocomplete="off"></div>
-      <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
+      <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docDrv" hidden title="Bring scope letters, addenda and specs straight in from the job's Google Drive folder">📁 From Drive</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
+      <div id="docDrvBox" class="doc-paste" hidden>
+        <div class="drv-row"><input id="docDrvUrl" placeholder="Drive folder link: https://drive.google.com/drive/folders/…" autocomplete="off" aria-label="Drive folder link"><button class="btn" type="button" id="docDrvLook">Look in the folder</button></div>
+        <p class="hint" id="docDrvMsg" aria-live="polite"></p>
+        <div class="aic-pick-list drv-files" id="docDrvFiles"></div>
+        <div class="fw-ai-btns"><button class="btn primary" type="button" id="docDrvGo" hidden>Add them</button><button class="btn" type="button" id="docDrvNo">Cancel</button></div>
+      </div>
       <form id="docPasteBox" class="doc-paste" hidden autocomplete="off">
         <input id="docPasteName" placeholder="Name it, like Scope letter from Smith Construction" maxlength="200">
         <textarea id="docPasteText" rows="7" placeholder="Paste the words here"></textarea>
@@ -7550,27 +7558,50 @@ $("replManyInput").onchange = async e => {
   const pick = rmPdf.numPages > 1 ? await pickPages(rmPdf, f.name, { multi: true, all: true, title: "Pick the new pages", verb: "Use" }) : [1];
   if (!pick || !pick.length) { rmPdf.destroy(); rmPdf = null; return; }
   busy("Reading the sheet numbers…", 0, f.name);
-  const mine = pages.map((p, i) => ({ p, i, code: sheetCode(sheetName(p, i)) })).filter(x => !x.p.example);
-  const used = new Set();
-  rmRows = [];
-  for (const [k, n] of pick.entries()) {
-    let code = "", label = "";
-    try {
-      const pg = await rmPdf.getPage(n), it = (await pg.getTextContent()).items.filter(t => /^[A-Z]{1,3}[-.]?\d{1,3}(\.\d+)?[A-Z]?$/.test(t.str.trim()));
-      // the sheet number is usually the biggest short text near the bottom right; take the first one that matches a sheet here
-      it.sort((a, b) => Math.abs(b.transform[3]) - Math.abs(a.transform[3]) || b.transform[4] - a.transform[4]);
-      for (const t of it) { const c = sheetCode(t.str); if (mine.some(x => x.code === c && !used.has(x.p.id))) { code = c; label = t.str.trim(); break; } }
-      if (!label && it.length) label = it[0].str.trim();
-    } catch (er) {}
-    const hit = code ? mine.find(x => x.code === code && !used.has(x.p.id)) : null;
-    if (hit) used.add(hit.p.id);
-    rmRows.push({ n, label, id: hit ? hit.p.id : "" });
-    busy("Reading the sheet numbers…", (k + 1) / pick.length, `Page ${k + 1} of ${pick.length}`);
-  }
+  rmRows = await rmMatch(rmPdf, pick);
   busy(null, null);
   $("rmAdd").value = nextAdd(); $("rmDate").value = todayMDY();
   rmRender(); $("rmModal").hidden = false;
 };
+// each page's sheet number, matched to a sheet here with the same number. strict (v246, the Bid inbox doing it by itself):
+// only drawing-size pages (bigger than 11x17... well, over about 14 inches) whose BIGGEST sheet-number text matches, so a letter-size
+// addendum page that says "revise sheet E2.1" never replaces E2.1
+async function rmMatch(pdf, pick, strict) {
+  const mine = pages.map((p, i) => ({ p, i, code: sheetCode(sheetName(p, i)) })).filter(x => !x.p.example);
+  const used = new Set(), rows = [];
+  for (const [k, n] of pick.entries()) {
+    let code = "", label = "", big = true;
+    try {
+      const pg = await pdf.getPage(n), v = pg.getViewport({ scale: 1 }), it = (await pg.getTextContent()).items.filter(t => /^[A-Z]{1,3}[-.]?\d{1,3}(\.\d+)?[A-Z]?$/.test(t.str.trim()));
+      big = Math.max(v.width, v.height) >= 1000;
+      // the sheet number is usually the biggest short text near the bottom right; take the first one that matches a sheet here
+      it.sort((a, b) => Math.abs(b.transform[3]) - Math.abs(a.transform[3]) || b.transform[4] - a.transform[4]);
+      const top = it.length ? Math.abs(it[0].transform[3]) : 0;
+      for (const t of strict ? it.filter(t => Math.abs(t.transform[3]) >= top * .95) : it) { const c = sheetCode(t.str); if (mine.some(x => x.code === c && !used.has(x.p.id))) { code = c; label = t.str.trim(); break; } }
+      if (!label && it.length) label = it[0].str.trim();
+    } catch (er) {}
+    const hit = code && (!strict || big) ? mine.find(x => x.code === code && !used.has(x.p.id)) : null;
+    if (hit) used.add(hit.p.id);
+    rows.push({ n, label, big, id: hit ? hit.p.id : "" });
+    busy("Reading the sheet numbers…", (k + 1) / pick.length, `Page ${k + 1} of ${pick.length}`);
+  }
+  return rows;
+}
+// put the new drawings in (the old ones are kept, v240); returns the sheet names replaced
+async function rmApply(rows, pdf, file, label, date) {
+  const todo = rows.filter(r => r.id), names = []; let bad = 0;
+  busy("Putting in the new drawings…", 0, "");
+  const lib = await vecSource(file);
+  for (const r of todo) {
+    const p = pages.find(x => x.id === r.id); if (!p) continue;
+    const nm = sheetName(p, pages.indexOf(p));
+    busy("Putting in the new drawings…", names.length / todo.length, `${nm} (${names.length + 1} of ${todo.length})`);
+    try { await replDo(p, { pdf, n: r.n, lib }, label, date); names.push(nm); r.done = nm; } catch (er) { bad++; }
+    await new Promise(res => setTimeout(res));
+  }
+  showOld = 0; touchJob(); busy(null, null); renderAll();
+  return { names, bad };
+}
 function rmRender() {
   const opts = pages.map((p, i) => p.example ? "" : `<option value="${esc(p.id)}">${esc(sheetName(p, i))}</option>`).join("");
   const found = rmRows.filter(r => r.id).length;
@@ -7587,17 +7618,8 @@ $("rmOk").onclick = async () => {
   const label = $("rmAdd").value.trim(), date = $("rmDate").value.trim(), todo = rmRows.filter(r => r.id);
   const ids = todo.map(r => r.id); if (new Set(ids).size !== ids.length) return toast("Two pages are set to replace the same sheet. Pick a different sheet for one of them.");
   $("rmModal").hidden = true;
-  let done = 0, bad = 0;
-  busy("Putting in the new drawings…", 0, "");
-  const lib = await vecSource(rmFile);
-  for (const r of todo) {
-    const p = pages.find(x => x.id === r.id); if (!p) continue;
-    busy("Putting in the new drawings…", done / todo.length, `${sheetName(p, pages.indexOf(p))} (${done + 1} of ${todo.length})`);
-    try { await replDo(p, { pdf: rmPdf, n: r.n, lib }, label, date); done++; } catch (er) { bad++; }
-    await new Promise(res => setTimeout(res));
-  }
+  const { names, bad } = await rmApply(todo, rmPdf, rmFile, label, date), done = names.length;
   rmPdf && rmPdf.destroy(); rmPdf = null;
-  showOld = 0; touchJob(); busy(null, null); renderAll();
   toast(`${done} sheet${done === 1 ? "" : "s"} replaced${date ? `, marked ${date}` : ""}. The old drawings are kept: Show old under Tools shows them in red.${bad ? ` ${bad} couldn't be used.` : ""}`);
 };
 // move every markup on a sheet; s is how much bigger the drawing got, so the scale stays right in feet
@@ -10206,6 +10228,25 @@ const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec",
 const docKindName = k => (DOC_KINDS.find(x => x[0] === k) || DOC_KINDS[DOC_KINDS.length - 1])[1];
 const DOC_OCR_MAX = 80; // scanned pages read with the picture reader per document (about 10-20 seconds a page)
 let docs = null, docsFor = "", docsErr = "", docsLoading = null, docTxt = new Map(), docShowGone = false, docCur = null;
+// v246: an addendum the Bid inbox brought in after the job was made shows 🆕 for 14 days, and the Documents button gets a dot until it's opened
+const docNew = d => !!d.late && !d.gone && Date.now() - new Date(d.at || 0).getTime() < 14 * 864e5;
+function docDot() {
+  const b = $("docBtn"); if (!b) return;
+  let seen = 0; try { seen = +localStorage.getItem("aj-docseen-" + docsFor) || 0; } catch (e) {}
+  const n = job && docs && docsFor === segId(job.id) ? docs.filter(d => docNew(d) && new Date(d.at).getTime() > seen).length : 0;
+  b.classList.toggle("doc-dot", !!n);
+  // the bar that says what came in and what it changed, until someone taps OK or See what changed
+  const nw = n ? docs.filter(d => docNew(d) && new Date(d.at).getTime() > seen) : [];
+  $("docUpd").hidden = !nw.length;
+  if (nw.length) $("docUpdText").textContent = `📥 New for this job from the Bid inbox: ` + nw.map(d => `${docTitle(d)}${docReplTxt(d) ? ": " + docReplTxt(d) : ""}`).join(". ") + "."; b.title = n ? `${n} new document${n === 1 ? "" : "s"} came in for this job (like an addendum). Tap to see.` : "Job documents: scope letters, addenda, specs and RFI answers for this job, kept online for everyone, with every word searchable";
+}
+const docReplTxt = d => [(d.repl || []).length ? `replaced ${d.repl.length} sheet${d.repl.length === 1 ? "" : "s"}: ${d.repl.map(r => r.sheet).join(", ")} (old drawings kept, in red)` : "",
+  (d.miss || []).length ? `${d.miss.length} drawing page${d.miss.length === 1 ? "" : "s"} not matched to a sheet (${d.miss.map(m => `page ${m.n}${m.label ? " " + m.label : ""}`).join(", ")})` : ""].filter(Boolean).join(". ");
+function docReplHtml(d, nw) {
+  const r = (d.repl || []).length ? `<br><span class="doc-ok">✓ Replaced ${d.repl.length} sheet${d.repl.length === 1 ? "" : "s"} with its drawings: <b>${esc(d.repl.map(x => x.sheet).join(", "))}</b>. The old drawings are kept: Tools &gt; Show old shows them in red.</span>` : "";
+  const m = (d.miss || []).length ? `<br><span class="doc-warn">${d.miss.length} drawing page${d.miss.length === 1 ? "" : "s"} didn't match a sheet here (${esc(d.miss.map(x => `page ${x.n}${x.label ? " " + x.label : ""}`).join(", "))}). Open it and use Replace several sheets or Upload plans.</span>` : "";
+  return r || m ? r + m : nw && d.pages > 1 ? `<br><span class="doc-warn">Revised drawings in it? Use Replace several sheets (Tools) with this PDF.</span>` : "";
+}
 const docSub = () => { try { return localStorage.getItem("aj-sub") != null; } catch (e) { return false; } };
 const docMay = () => !!job && !job.example && (can("edit") || can("sheets") || can("cost"));
 const docMine = d => isAdmin || (!!d.by && d.by === teamWho);
@@ -10316,10 +10357,14 @@ async function docSaveText(jid, pages, stamp) {
   docTxt.set(url, pages);
   return url;
 }
-function docLoad(force) {
+// light: just the list (when a job opens, for the new-addendum dot); the words load only once Documents or Find words is opened,
+// so nothing slows the app (Jonathan 2026-12-14: "is this going to slow the app down at all?")
+let docWant = false;
+function docLoad(force, light) {
   if (!job || job.example) return Promise.resolve();
   const jid = segId(job.id);
-  if (!force && docsFor === jid && (docs || docsLoading)) return docsLoading || Promise.resolve();
+  if (!light) docWant = true;
+  if (!force && docsFor === jid && (docs || docsLoading)) return (docsLoading || Promise.resolve()).then(() => light ? null : docTexts(jid));
   docsFor = jid; docs = null; docsErr = "";
   return docsLoading = (async () => {
     try {
@@ -10328,18 +10373,26 @@ function docLoad(force) {
       const d = await r.json();
       if (docsFor !== jid) return;
       docs = d.docs || [];
-      // the words of each document, a few at a time (kept on this device while the app is open)
-      const need = docs.filter(x => x.textUrl && !docTxt.has(x.textUrl));
       docDraw();
-      for (let i = 0; i < need.length; i += 4) {
-        await Promise.all(need.slice(i, i + 4).map(async x => { try { const t = await (await fetch(x.textUrl)).json(); docTxt.set(x.textUrl, Array.isArray(t.pages) ? t.pages.map(String) : []); } catch (e) {} }));
-      }
+      if (!light || docWant) await docTexts(jid);
     } catch (e) { if (docsFor === jid) { docs = []; docsErr = navigator.onLine ? "Couldn't load the documents. Close this and open Documents again to retry." : "No internet. The documents show when you're back online."; } }
     finally { docsLoading = null; }
     if (docsFor !== jid) return;
-    docDraw();
+    docDraw(); docDot();
     if (fw && !$("fwModal").hidden) fwDrawList();
   })();
+}
+// the words of each document, a few at a time (kept on this device while the app is open)
+async function docTexts(jid) {
+  if (!docs || docsFor !== jid) return;
+  const need = docs.filter(x => x.textUrl && !docTxt.has(x.textUrl));
+  if (!need.length) return;
+  for (let i = 0; i < need.length; i += 4) {
+    await Promise.all(need.slice(i, i + 4).map(async x => { try { const t = await (await fetch(x.textUrl)).json(); docTxt.set(x.textUrl, Array.isArray(t.pages) ? t.pages.map(String) : []); } catch (e) {} }));
+  }
+  if (docsFor !== jid) return;
+  docDraw();
+  if (fw && !$("fwModal").hidden) fwDrawList();
 }
 // every place the words are written: [{ d, page, at, len, txt (html with <mark>) }]
 function docFind(q, whole, max = 400) {
@@ -10371,7 +10424,8 @@ function docHow(d) {
 function docDraw() {
   if ($("docModal").hidden || !$("docView").hidden) return;
   const L = $("docList"), q = $("docQ").value.trim(), may = docMay();
-  $("docBtns").hidden = !may; if (!may) $("docPasteBox").hidden = true;
+  $("docBtns").hidden = !may; if (!may) $("docPasteBox").hidden = $("docDrvBox").hidden = true;
+  $("docDrv").hidden = !may || !drvOk();
   if (!docs) { L.innerHTML = `<p class="hint">Loading the documents…</p>`; $("docSum").textContent = ""; return; }
   const live = docs.filter(d => !d.gone), gone = docs.filter(d => d.gone);
   if (q) {
@@ -10391,7 +10445,8 @@ function docDraw() {
         (may ? `<button class="btn sm" type="button" data-dren="${esc(d.key)}" title="Rename it">✎</button>` : "") +
         (may && d.url && (d.how === "none" || d.more) && /pdf|image/.test(d.type || "") ? `<button class="btn sm" type="button" data-dscan="${esc(d.key)}">🔎 Scan again</button>` : "") +
         (docMine(d) ? `<button class="btn sm" type="button" data-ddel="${esc(d.key)}" title="Admin or the person who added it">✕ Delete</button>` : "");
-    return `<div class="doc-row${d.gone ? " gone" : ""}"><div class="doc-nm"><b>${esc(docTitle(d))}</b><br><small>${d.gone ? `Deleted ${esc(docWhen(d.gone.at))} by ${esc(d.gone.by || "")}` : `Added ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""} · ${docHow(d)}`}</small></div><div class="doc-b">${btns}</div></div>`;
+    const nw = docNew(d);
+    return `<div class="doc-row${d.gone ? " gone" : ""}"><div class="doc-nm">${nw ? `<span class="doc-new">🆕 New: came in from the Bid inbox</span><br>` : ""}<b>${esc(docTitle(d))}</b><br><small>${d.gone ? `Deleted ${esc(docWhen(d.gone.at))} by ${esc(d.gone.by || "")}` : `Added ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""} · ${docHow(d)}`}${docReplHtml(d, nw)}</small></div><div class="doc-b">${btns}</div></div>`;
   };
   const groups = order.map(k => [k, live.filter(d => (order.includes(d.kind) ? d.kind : "other") === k)]).filter(g => g[1].length);
   groups.forEach(g => g[1].sort((a, b) => g[0] === "addendum" ? (+a.num || 0) - (+b.num || 0) || String(a.at).localeCompare(String(b.at)) : String(b.at).localeCompare(String(a.at))));
@@ -10414,14 +10469,15 @@ function docDraw() {
 async function docEdit(d, ch, msg) {
   if (!d) return;
   try {
-    const nd = await docPost({ op: "edit", id: docsFor, key: d.key, ...ch });
+    const nd = await docPost({ op: "edit", id: d.jid || docsFor, key: d.key, ...ch });
     if (nd) Object.keys(d).forEach(k => delete d[k]), Object.assign(d, nd); else Object.assign(d, ch);
     docDraw(); if (msg) toast(msg);
   } catch (e) { toast(/admin|person who added/i.test(e.message) ? e.message : "Couldn't save that. Check your internet and try again."); }
 }
-async function docAddFiles(files) {
-  if (!docMay() || !files.length) return;
-  const jid = segId(job.id); let ok = 0, bad = [];
+// jid0: another job than the one open (the Bid inbox adding a late addendum); returns how many went in
+async function docAddFiles(files, quiet, jid0) {
+  if (!(jid0 ? can("edit") || can("sheets") || can("cost") : docMay()) || !files.length) return [];
+  const jid = jid0 || segId(job.id), added = []; let ok = 0, bad = [];
   for (let i = 0; i < files.length; i++) {
     const f = files[i], ext = ((f.name || "").match(/\.(\w{1,5})$/) || [])[1] || (/pdf/.test(f.type) ? "pdf" : /jpe?g/.test(f.type) ? "jpg" : /png/.test(f.type) ? "png" : "");
     if (!/^(pdf|png|jpe?g|gif|webp|heic|tiff?|docx?|xlsx?|csv|txt|rtf|eml|msg|zip)$/i.test(ext)) { bad.push(`${f.name} (that kind of file can't be added)`); continue; }
@@ -10433,14 +10489,17 @@ async function docAddFiles(files) {
       busy(`Saving ${label} online…`, .9, f.name);
       const url = await docPut(`team/docs/${jid}/f-${stamp}.${ext.toLowerCase()}`, f, f.type);
       const textUrl = rd.pages.some(p => p.trim()) ? await docSaveText(jid, rd.pages, stamp) : "";
-      const d = await docPost({ op: "add", id: jid, url, textUrl, name: f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim() || "Document", kind: g.kind, num: g.num, pages: rd.pages.length, how: textUrl ? rd.how : "none", chars: text.length, type: f.type || ext, size: f.size, more: rd.more });
+      const d = await docPost({ op: "add", id: jid, url, textUrl, name: f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim() || "Document", kind: g.kind, num: g.num, pages: rd.pages.length, how: textUrl ? rd.how : "none", chars: text.length, type: f.type || ext, size: f.size, more: rd.more, drv: f.drvId || "", late: !!f.late });
       if (d && docsFor === jid && docs && !docs.some(x => x.key === d.key)) docs.unshift(d);
+      if (d) { d.file = f; d.jid = jid; added.push(d); }
       ok++;
     } catch (e) { bad.push(f.name); }
   }
   busy(null, null);
   docDraw();
+  if (quiet && !bad.length) return added;
   toast(bad.length ? `Couldn't add ${bad.join(", ")}. ${ok ? `Added ${ok}.` : "Check your internet and try again."}` : `Added ${ok} document${ok === 1 ? "" : "s"}. Type in the search box to find any word in ${ok === 1 ? "it" : "them"}.`);
+  return added;
 }
 async function docRescan(d) {
   if (!d || !d.url) return;
@@ -10493,14 +10552,20 @@ function docOpen(d, q, hitI) {
   if (docSub()) return toast("Job documents aren't shared with subcontractor logins.");
   if (!teamOn) return toast("Documents are kept online with the job. Sign in with your AJ Takeoff login to use them.");
   if (tool) setTool(null);
-  $("docModal").hidden = false; $("docMain").hidden = false; $("docView").hidden = true; $("docPasteBox").hidden = true;
+  $("docModal").hidden = false; $("docMain").hidden = false; $("docView").hidden = true; $("docPasteBox").hidden = $("docDrvBox").hidden = true;
   $("docTitle").textContent = `Job documents · ${job.name}`;
   if (q != null) $("docQ").value = q;
   docLoad().then(() => { if (d) { const x = docs && docs.find(y => y.key === d.key); if (x) docOpenText(x, q || "", hitI); } });
   docDraw();
   if (d && docs) { const x = docs.find(y => y.key === d.key); if (x) docOpenText(x, q || "", hitI); }
 }
-$("docBtn").onclick = () => docOpen();
+const docSeen = () => { try { if (job) localStorage.setItem("aj-docseen-" + segId(job.id), String(Date.now())); } catch (e) {} setTimeout(docDot, 50); };
+$("docUpdGo").onclick = () => { docOpen(); docSeen(); };
+$("docUpdOk").onclick = () => docSeen();
+$("docBtn").onclick = () => { docOpen(); try { if (job) localStorage.setItem("aj-docseen-" + segId(job.id), String(Date.now())); } catch (e) {} setTimeout(docDot, 50); };
+// look for new documents when a job opens (and every 10 minutes while it's open) so the dot shows
+{ const oj = openJob; openJob = async function (...a) { const r = await oj.apply(this, a); try { docWant = false; if (teamOn && job && !job.example && !docSub()) docLoad(true, true); else docDot(); } catch (e) {} return r; }; }
+setInterval(() => { if (teamOn && job && !job.example && !docSub() && !document.hidden && $("docModal").hidden) docLoad(true, true); }, 10 * 60e3);
 $("docClose").onclick = () => { $("docModal").hidden = true; };
 $("docModal").addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("docView").hidden) $("docBack").click(); else $("docModal").hidden = true; } });
 $("docBack").onclick = () => { $("docView").hidden = true; $("docMain").hidden = false; docCur = null; docDraw(); };
@@ -10509,7 +10574,54 @@ let docQT = 0;
 $("docQ").oninput = () => { clearTimeout(docQT); docQT = setTimeout(docDraw, 200); };
 $("docAdd").onclick = () => $("docInput").click();
 $("docInput").onchange = async () => { const f = [...$("docInput").files]; $("docInput").value = ""; await docLoad(); docAddFiles(f); };
-$("docPasteBtn").onclick = () => { $("docPasteBox").hidden = !$("docPasteBox").hidden; if (!$("docPasteBox").hidden) $("docPasteName").focus(); };
+// v246: straight from the job's Drive folder (the same Drive helper as New job from a Drive folder; PDFs only)
+let docDrvList = [];
+function docDrvDraw() {
+  const box = $("docDrvFiles"); box.replaceChildren();
+  const have = new Set((docs || []).filter(d => !d.gone).map(d => String(d.name).toLowerCase()));
+  docDrvList.forEach(f => {
+    const nm = f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim().toLowerCase(), already = have.has(nm);
+    if (f.on == null) f.on = !already && DRV_DOC.test(f.name + " " + (f.path || ""));
+    const l = document.createElement("label"); l.className = "drv-f";
+    l.innerHTML = `<input type="checkbox"${f.on ? " checked" : ""}><span><b></b> <span class="hint"></span>${f.path ? `<div class="drv-p"></div>` : ""}</span>`;
+    l.querySelector("b").textContent = f.name; l.querySelector(".hint").textContent = drvMb(f.size || 0) + (already ? " · already in Documents" : "");
+    if (f.path) l.querySelector(".drv-p").textContent = "in " + f.path;
+    l.querySelector("input").onchange = e => { f.on = e.target.checked; docDrvBtn(); };
+    box.appendChild(l);
+  });
+  docDrvBtn();
+}
+function docDrvBtn() { const n = docDrvList.filter(f => f.on).length; $("docDrvGo").hidden = !docDrvList.length; $("docDrvGo").disabled = !n; $("docDrvGo").textContent = n ? `Add ${n} document${n === 1 ? "" : "s"}` : "Check the ones to add"; }
+async function docDrvLook() {
+  const url = $("docDrvUrl").value.trim(); if (!url) return $("docDrvMsg").textContent = "Paste the Drive folder link first.";
+  $("docDrvMsg").textContent = "Looking in the folder…"; $("docDrvLook").disabled = true;
+  try {
+    const o = await (await drvApi({ op: "list", folder: url })).json();
+    docDrvList = (o.files || []).sort((a, b) => (a.path || "").localeCompare(b.path || "") || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    $("docDrvMsg").textContent = docDrvList.length ? `${o.name || "Drive folder"}: ${docDrvList.length} PDF${docDrvList.length === 1 ? "" : "s"}. Scope letters, addenda and specs start checked. Check what to add, then tap Add.` : "No PDFs in that folder or its subfolders.";
+    if (job && !job.drive && o.id) { job.drive = { id: o.id, name: o.name || "", url }; job.updated = new Date().toISOString(); saveJob(job); }
+    docDrvDraw();
+  } catch (e) { $("docDrvMsg").textContent = e.message; }
+  finally { $("docDrvLook").disabled = false; }
+}
+$("docDrv").onclick = () => {
+  const b = $("docDrvBox"); b.hidden = !b.hidden; $("docPasteBox").hidden = true; if (b.hidden) return;
+  docDrvList = []; $("docDrvFiles").replaceChildren(); $("docDrvGo").hidden = true; $("docDrvMsg").textContent = "";
+  $("docDrvUrl").value = (job && job.drive && job.drive.url) || "";
+  if ($("docDrvUrl").value) docDrvLook(); else $("docDrvUrl").focus();
+};
+$("docDrvLook").onclick = docDrvLook;
+$("docDrvNo").onclick = () => { $("docDrvBox").hidden = true; };
+$("docDrvGo").onclick = async () => {
+  const pick = docDrvList.filter(f => f.on); if (!pick.length) return;
+  $("docDrvGo").disabled = true; const files = [];
+  try {
+    for (let i = 0; i < pick.length; i++) { const f = pick[i]; files.push(await drvFetch(f, got => busy(`Getting ${f.name} from Drive (${i + 1} of ${pick.length})…`, (f.size ? got / f.size : .5), drvMb(got)))); }
+  } catch (e) { busy(null, null); $("docDrvGo").disabled = false; return toast(e.message || "Couldn't get the files from Drive."); }
+  busy(null, null); $("docDrvBox").hidden = true;
+  await docAddFiles(files);
+};
+$("docPasteBtn").onclick = () => { $("docDrvBox").hidden = true; $("docPasteBox").hidden = !$("docPasteBox").hidden; if (!$("docPasteBox").hidden) $("docPasteName").focus(); };
 $("docPasteNo").onclick = () => { $("docPasteBox").hidden = true; };
 $("docPasteBox").addEventListener("submit", async e => {
   e.preventDefault();
@@ -11473,6 +11585,9 @@ $("aipModal").addEventListener("keydown", e => { if (e.key === "Escape") $("aipC
    Test: estimating-app/tests/t243.mjs. */
 const DRV_PIECE = 4000000; // same as api/drive.js
 const DRV_SKIP = /spec|project manual|geotech|soil|report|bid form|invoice|contract|schedule of values|submittal|narrative/i;
+// v246: these go in the job's Documents (words read and searchable), not in as sheets
+const DRV_DOC = /addend|scope|\brfi|bid form|invitation|\bitb\b|instructions to bidders|clarification|spec|project manual|geotech|soil|report|narrative/i;
+const drvAs = f => DRV_DOC.test(f.name) || DRV_DOC.test(f.path || "") ? "doc" : DRV_SKIP.test(f.name) || DRV_SKIP.test(f.path || "") ? "off" : "dwg";
 const DRV_E = /^E[-.\s]?[1-9]/i; // E-101, E1.1, E2 ... (E0 sheets are usually symbols and notes)
 let dfj = null, drvSt = null, drvAfter = null;
 const drvMb = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
@@ -11516,12 +11631,14 @@ async function drvLook() {
     const o = await (await drvApi({ op: "list", folder: url })).json();
     dfj.id = o.id; dfj.name = o.name || "Drive folder"; dfj.url = url;
     dfj.files = (o.files || []).sort((a, b) => (a.path || "").localeCompare(b.path || "") || a.name.localeCompare(b.name, undefined, { numeric: true }));
-    const keep = dfj.files.filter(f => !DRV_SKIP.test(f.name) && !DRV_SKIP.test(f.path || ""));
-    dfj.on = new Set((keep.length ? keep : dfj.files).map(f => f.id));
+    // v246: each PDF goes in as drawings (sheets), as a job document (scope letter, addendum, specs...) or not at all
+    dfj.as = new Map(dfj.files.map(f => [f.id, drvAs(f)]));
+    if (dfj.files.length && ![...dfj.as.values()].includes("dwg") && !dfj.files.some(f => DRV_DOC.test(f.name))) dfj.files.forEach(f => dfj.as.set(f.id, "dwg"));
+    dfj.on = new Set(dfj.files.filter(f => dfj.as.get(f.id) === "dwg").map(f => f.id));
     $("drvFolder").textContent = `${dfj.name}: ${dfj.files.length} PDF${dfj.files.length === 1 ? "" : "s"}`;
     $("drvName").value = dfj.fields.name || dfj.name; $("drvCust").value = dfj.fields.customer || ""; $("drvBid").value = dfj.fields.bidDate || ""; $("drvAddr").value = dfj.fields.address || "";
     drvList(); $("drvBody").hidden = false; $("drvGo").hidden = false;
-    drvSay(dfj.files.length ? "Uncheck anything that isn't drawings (specs and reports start unchecked), then tap Make the job." : "No PDFs in that folder or its subfolders.");
+    drvSay(dfj.files.length ? "Check what each PDF is: Drawings come in as sheets, Job documents (scope letters, addenda, specs) go in Documents where every word is searchable. Then tap Make the job." : "No PDFs in that folder or its subfolders.");
   } catch (e) { drvSay(e.message); }
   finally { dfj.busy = false; $("drvLook").disabled = false; }
 }
@@ -11529,17 +11646,19 @@ function drvList() {
   const box = $("drvFiles"); box.replaceChildren();
   dfj.files.forEach(f => {
     const l = document.createElement("label"); l.className = "drv-f";
-    l.innerHTML = `<input type="checkbox"${dfj.on.has(f.id) ? " checked" : ""}><span><b></b> <span class="hint"></span>${f.path ? `<div class="drv-p"></div>` : ""}</span>`;
+    l.innerHTML = `<select class="drv-as" aria-label="What this PDF is"><option value="dwg">Drawings</option><option value="doc">Job document</option><option value="off">Leave out</option></select><span><b></b> <span class="hint"></span>${f.path ? `<div class="drv-p"></div>` : ""}</span>`;
     l.querySelector("b").textContent = f.name; l.querySelector(".hint").textContent = drvMb(f.size || 0); if (f.path) l.querySelector(".drv-p").textContent = "in " + f.path;
-    l.querySelector("input").onchange = e => { e.target.checked ? dfj.on.add(f.id) : dfj.on.delete(f.id); drvCount(); };
+    const sel = l.querySelector("select"); sel.value = dfj.as.get(f.id) || "dwg"; l.classList.toggle("off", sel.value === "off");
+    sel.onchange = () => { dfj.as.set(f.id, sel.value); sel.value === "dwg" ? dfj.on.add(f.id) : dfj.on.delete(f.id); l.classList.toggle("off", sel.value === "off"); drvCount(); };
     box.appendChild(l);
   });
   drvCount();
 }
 function drvCount() {
-  const fs = dfj.files.filter(f => dfj.on.has(f.id)), mb = fs.reduce((t, f) => t + (f.size || 0), 0);
-  $("drvCount").textContent = `${fs.length} of ${dfj.files.length} checked (${drvMb(mb)})`;
-  $("drvGo").disabled = !fs.length; $("drvGo").textContent = fs.length ? `Make the job with ${fs.length} PDF${fs.length === 1 ? "" : "s"}` : "Make the job";
+  const fs = dfj.files.filter(f => dfj.on.has(f.id)), ds = dfj.files.filter(f => dfj.as && dfj.as.get(f.id) === "doc"), mb = [...fs, ...ds].reduce((t, f) => t + (f.size || 0), 0);
+  $("drvCount").textContent = `${fs.length} drawing PDF${fs.length === 1 ? "" : "s"}, ${ds.length} job document${ds.length === 1 ? "" : "s"} (${drvMb(mb)})`;
+  $("drvGo").disabled = !fs.length && !ds.length;
+  $("drvGo").textContent = fs.length || ds.length ? `Make the job (${[fs.length ? `${fs.length} drawing PDF${fs.length === 1 ? "" : "s"}` : "", ds.length ? `${ds.length} document${ds.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ")})` : "Make the job";
 }
 // one Drive file in pieces (three at a time), each piece passed along by api/drive.js
 async function drvFetch(f, prog) {
@@ -11556,12 +11675,14 @@ async function drvFetch(f, prog) {
   await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (next < n) await one(next++); }));
   // size unknown or wrong: keep asking until a short piece comes back
   if (!f.size || parts[n - 1].byteLength === DRV_PIECE) for (let i = n; i < 200; i++) { const r = await drvApi({ op: "get", id: f.id, start: i * DRV_PIECE }), b = await r.arrayBuffer(); if (!b.byteLength) break; parts[i] = b; got += b.byteLength; prog(got); if (b.byteLength < DRV_PIECE) break; }
-  return new File(parts.filter(Boolean), /\.pdf$/i.test(f.name) ? f.name : f.name + ".pdf", { type: "application/pdf" });
+  const file = new File(parts.filter(Boolean), /\.pdf$/i.test(f.name) ? f.name : f.name + ".pdf", { type: "application/pdf" });
+  file.drvId = f.id; // v246: which Drive file a job document came from, so it's never added twice
+  return file;
 }
 async function drvGo() {
   if (!dfj || dfj.busy) return;
-  const list = dfj.files.filter(f => dfj.on.has(f.id)); if (!list.length) return;
-  const opts = { name: $("drvOptName").checked, read: !$("drvOptReadL").hidden && $("drvOptRead").checked, count: !$("drvOptCountL").hidden && $("drvOptCount").checked, setup: !$("drvOptSetupL").hidden && $("drvOptSetup").checked, pick: $("drvPick").checked };
+  const list = dfj.files.filter(f => dfj.on.has(f.id)), docsL = dfj.files.filter(f => dfj.as && dfj.as.get(f.id) === "doc"); if (!list.length && !docsL.length) return;
+  const opts = { docs: docsL, name: $("drvOptName").checked, read: !$("drvOptReadL").hidden && $("drvOptRead").checked, count: !$("drvOptCountL").hidden && $("drvOptCount").checked, setup: !$("drvOptSetupL").hidden && $("drvOptSetup").checked, pick: $("drvPick").checked };
   dfj.busy = true; $("drvGo").disabled = $("drvLook").disabled = true;
   const fields = { name: $("drvName").value.trim() || dfj.name || "Untitled job", customer: $("drvCust").value.trim(), bidDate: $("drvBid").value, address: $("drvAddr").value.trim(),
     drive: { id: dfj.id, name: dfj.name, url: dfj.url } };
@@ -11570,15 +11691,20 @@ async function drvGo() {
 }
 // v245: also used by the Bid inbox (opts.auto: the sheet names are used as read, no window, and no AI here)
 async function drvMake(list, fields, opts, folder, say, made0) {
-  const files = [], all = list.reduce((t, f) => t + (f.size || 0), 0); let before = 0;
+  const files = [], dl = opts.docs || [], all = [...list, ...dl].reduce((t, f) => t + (f.size || 0), 0); let before = 0;
   for (const f of list) {
     const k = files.length + 1;
     files.push(await drvFetch(f, got => say(`Getting ${f.name} from Drive (${k} of ${list.length}): ${drvMb(before + got)} of ${drvMb(all)}…`)));
     before += f.size || 0;
   }
+  // v246: scope letters, addenda, specs... come along into the job's Documents
+  const dfiles = [];
+  for (const f of dl) { dfiles.push(await drvFetch(f, got => say(`Getting ${f.name} from Drive (document ${dfiles.length + 1} of ${dl.length}): ${drvMb(before + got)} of ${drvMb(all)}…`))); before += f.size || 0; }
   say("Making the job…");
   const j = newJobRecord(fields); await saveJob(j); await openJob(j);
   if (made0) made0();
+  if (dfiles.length) { try { await docLoad(); await docAddFiles(dfiles, true); } catch (e) {} }
+  if (!list.length) { if (opts.auto) return j; toast(`Job made with ${dfiles.length} document${dfiles.length === 1 ? "" : "s"}. Tap Documents to see ${dfiles.length === 1 ? "it" : "them"}.`); return j; }
   const start = pages.length;
   await addFiles(files, opts.pick ? {} : { want: Array.from({ length: MAX_PAGES }, (_, i) => i + 1) });
   if (!job || job.id !== j.id) return j;
@@ -11648,8 +11774,8 @@ async function drvNamed() {
 $("drvStart").onclick = () => { const f = { name: $("jobNameIn").value.trim(), customer: $("jobCustIn").value.trim(), bidDate: $("jobBidIn").value, address: $("jobAddrIn").value.trim() }; $("jobsModal").hidden = true; drvOpen(f); };
 $("drvLook").onclick = drvLook;
 $("drvUrl").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); drvLook(); } });
-$("drvAll").onclick = () => { dfj.files.forEach(f => dfj.on.add(f.id)); drvList(); };
-$("drvNone").onclick = () => { dfj.on.clear(); drvList(); };
+$("drvAll").onclick = () => { dfj.files.forEach(f => { dfj.on.add(f.id); dfj.as.set(f.id, "dwg"); }); drvList(); };
+$("drvNone").onclick = () => { dfj.on.clear(); dfj.files.forEach(f => dfj.as.set(f.id, "off")); drvList(); };
 $("drvGo").onclick = drvGo;
 $("drvClose").onclick = () => { if (dfj && dfj.busy) return toast("Still getting the files. Wait for it to finish."); $("drvModal").hidden = true; dfj = null; };
 $("drvModal").addEventListener("keydown", e => { if (e.key === "Escape") $("drvClose").click(); });
@@ -11857,9 +11983,69 @@ async function ibxCheck() {
   try { const r = await fetch("/api/drive?op=inbox", { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error); ibx.st = o; ibx.err = ""; }
   catch (e) { ibx.err = e.message || "Couldn't look in the Bid inbox."; return; }
   ibxBar();
-  if (!ibxOn() || !ibx.st.inbox.auto) return;
+  if (!ibxOn()) return;
   if (Date.now() - ibxIdle < (window.AJ_IBX_IDLE ?? IBX_IDLE) || loading || ibxModal()) return;
+  if (await ibxLate()) return;
+  if (!ibx.st.inbox.auto) return;
   const b = ibxNew()[0]; if (b) ibxStart(b, true);
+}
+/* v246 (Jonathan 2026-12-14: "pull from the folders inside to get the addendums add and the scope letter and the drawings"):
+   a PDF dropped into a bid's folder after its job was made (an addendum, a new scope letter) goes into that job's Documents,
+   words read and searchable. Revised drawings in it are not swapped in by themselves: the toast says to use Replace several sheets. */
+ibx.lateTried = new Set();
+async function ibxOpenJob(jid) {
+  if (job && segId(job.id) === jid) return true;
+  const t = teamIndex[jid];
+  if (t && !t.deleted) await pullTeam(t);
+  else { let js = []; try { js = await getAll("jobs"); } catch (e) {} const j = js.find(x => segId(x.id) === jid); if (j) await openJob(j); }
+  return !!(job && segId(job.id) === jid);
+}
+async function ibxReplace(d, jid) {
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await d.file.arrayBuffer()) }).promise;
+  try {
+    // only open the job if the PDF has drawing-size pages
+    const n = pdf.numPages, all = Array.from({ length: n }, (_, i) => i + 1); let any = false;
+    for (const k of all) { const v = (await pdf.getPage(k)).getViewport({ scale: 1 }); if (Math.max(v.width, v.height) >= 1000) { any = true; break; } }
+    if (!any || !await ibxOpenJob(jid)) return;
+    const rows = await rmMatch(pdf, all, true); busy(null, null);
+    const g = docGuess(d.name, (docTxt.get(d.textUrl) || []).join(" ")), label = g.kind === "addendum" && g.num ? `Addendum ${g.num}` : nextAdd();
+    const { names } = rows.some(r => r.id) ? await rmApply(rows, pdf, d.file, label, todayMDY()) : { names: [] };
+    const repl = rows.filter(r => r.done).map(r => ({ n: r.n, sheet: r.done })), miss = rows.filter(r => r.big && !r.done).map(r => ({ n: r.n, label: r.label || "" }));
+    if (repl.length || miss.length) await docEdit(d, { repl, miss }, "");
+    return names;
+  } finally { try { pdf.destroy(); } catch (e) {} busy(null, null); }
+}
+async function ibxLate() {
+  const settle = window.AJ_IBX_SETTLE ?? IBX_SETTLE;
+  for (const b of ibx.st.bids || []) {
+    const c = b.claim; if (!c || c.state !== "done" || !c.job) continue;
+    const late = b.files.filter(f => String(f.at || "") > String(c.at || "") && !ibx.lateTried.has(f.id));
+    if (!late.length || Date.now() - new Date(b.newest || 0).getTime() < settle) continue;
+    const jid = segId(c.job);
+    let have = [];
+    try { const r = await fetch(`/api/docs?id=${encodeURIComponent(jid)}`, { cache: "no-store" }); if (!r.ok) continue; have = (await r.json()).docs || []; } catch (e) { continue; }
+    const got = new Set(have.map(d => d.drv).filter(Boolean)), todo = late.filter(f => !got.has(f.id));
+    late.forEach(f => ibx.lateTried.add(f.id));
+    if (!todo.length) continue;
+    ibx.busy = true; ibx.say = `📥 Bid inbox: new in ${b.name}: ${todo.map(f => f.name).join(", ")}`; ibxBar();
+    try {
+      const files = [];
+      for (const f of todo) files.push(await drvFetch(f, () => {}));
+      files.forEach(f => { f.late = true; });
+      const added = await docAddFiles(files, true, jid);
+      // revised drawings in it: open the job, swap in each page whose sheet number matches a sheet (old drawings kept, red)
+      for (const d of added) {
+        if (!/pdf/i.test(d.type || "") || !d.file) continue;
+        try { await ibxReplace(d, jid); } catch (e) {}
+        delete d.file;
+      }
+      if (docsFor === jid) docLoad(true);
+      if (added.length) toast(`📥 New in the ${b.name} bid folder: ${todo.map(f => f.name).join(", ")}. It's in that job's Documents.`);
+    } catch (e) { toast(`📥 Couldn't bring in the new file in ${b.name}: ${e.message || "it stopped"}.`); }
+    finally { ibx.busy = false; ibx.say = ""; ibxBar(); }
+    return true;
+  }
+  return false;
 }
 function ibxBar() {
   const nw = ibxNew().filter(b => !ibx.later.has(b.key)), bar = $("ibxBar");
@@ -11880,9 +12066,10 @@ async function ibxStart(b, auto) {
     const r = await claim("start", b.claim && b.claim.state !== "start" ? { again: true } : {}); if (r.status === 409) { ibx.busy = false; return ibxCheck(); }
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't start the bid.");
     started = true; b.claim = { state: "start", at: new Date().toISOString() }; ibxBar(); // so the bar stops offering it
-    const keep = b.files.filter(f => !DRV_SKIP.test(f.name) && !DRV_SKIP.test(f.path || "")), list = keep.length ? keep : b.files;
+    // v246: scope letters / addenda / specs go in Documents; if nothing looks like drawings and nothing like a document, it's all drawings
+    const docsL = b.files.filter(f => drvAs(f) === "doc"), keep = b.files.filter(f => drvAs(f) === "dwg"), list = keep.length || docsL.length ? keep : b.files;
     const say = t => { ibx.say = "📥 " + t; ibxBar(); };
-    const j = await drvMake(list, { name: b.name, drive: { id: ib.id, name: ib.name, url: `https://drive.google.com/drive/folders/${ib.id}`, bid: b.name } }, { name: true, auto: true }, b.name, say);
+    const j = await drvMake(list, { name: b.name, drive: { id: ib.id, name: ib.name, url: `https://drive.google.com/drive/folders/${ib.id}`, bid: b.name } }, { name: true, auto: true, docs: docsL }, b.name, say);
     await claim("done", { job: j.id }); b.claim = { state: "done", at: new Date().toISOString() };
     say(`${b.name}: adding it to the Bid tracker…`); try { await trkAddJob(true); } catch (e) {}
     const nm = pages.filter(p => !p.example).length;
@@ -15689,6 +15876,7 @@ const HELP = [
     "Wait for **Reading the document…** to finish. The app reads every word, even from a scanned page.",
     "It sorts each one under **Scope letters**, **Addendum**, **Specs** and so on. Wrong group? Pick the right one in its drop-down.",
     "Scope letter came in an email? Copy the words, tap **✎ Paste text**, paste, then **Save**.",
+    { if: () => drvOk(), x: "In the job's Google Drive folder? Tap **📁 From Drive**, check the ones to add (scope letters, addenda and specs start checked), then tap **Add**." },
     "Everyone on the job sees the same list on every computer and iPad."] },
   { s: "Jobs", t: "Search the scope letter and addenda", k: "documents search find word scope letter addendum addenda specs", ok: () => helpShown("docBtn"), steps: [
     "{top:Documents}.",
@@ -15700,16 +15888,17 @@ const HELP = [
     "{top:Documents}.",
     "Tap **✕ Delete** beside it, then **OK**. (Only an Admin or the person who added it can.)",
     "Changed your mind? Tap **Show deleted** at the bottom of the list, then **↩ Bring back**."] },
-  { s: "Jobs", t: "Start a new job from a Google Drive folder", k: "drive folder google new job import pdf plans auto name ai rfi", ok: () => drvOk(), steps: [
+  { s: "Jobs", t: "Start a new job from a Google Drive folder", k: "drive folder google new job import pdf plans auto name ai rfi documents scope letter addendum specs", ok: () => drvOk(), steps: [
     "In Google Drive, open the job folder. Tap **Share** > **Copy link**.",
     "{top:New job} (if it asks to save first, tap **Don't save, start new**).",
     "Tap **📁 From a Drive folder…**, paste the link, tap **Look in the folder**.",
-    "Uncheck any PDF that isn't drawings (specs and reports start unchecked). Check the job name, GC and bid date.",
+    "Beside each PDF, pick **Drawings** (comes in as sheets), **Job document** (scope letters, addenda, specs: they go in **Documents**, every word searchable) or **Leave out**. The app picks for you first. Check the job name, GC and bid date.",
     { p: "Tap **Make the job**. The sheets come in, then the sheet names show for you to check. Tap **Name sheets**. (The AI steps start from the office computer.)", d: "Want the AI to help? Check **AI Reader** (scope summary + likely RFIs) and **AI Counter** (teal dots on the E sheets). **AI Setup** makes the count types from the fixture schedule and legend first, so the Counter's dots match our tools. Tap **Make the job**, then tap **Name sheets** after checking the names." },
     "Nothing the AI finds counts until you check it: go through the AI Reader list (tap **RFI** on the ones to send) and the AI Counter's teal dots (tap **Add**)."] },
   { s: "Jobs", t: "Have a new bid start itself (Bid inbox)", k: "bid inbox drive folder automatic new bid start itself hands off drop", ok: () => drvOk(), steps: [
     "In Google Drive, open the **New bids** folder. Make a folder inside it named for the job (like **Hangar Two - ETC**).",
-    "Drop the bid's drawing PDFs into it (from the GC's email: Save to Drive).",
+    "Drop the bid's drawing PDFs into it (from the GC's email: Save to Drive). Scope letters, addenda and specs go in too: they land in the job's **Documents**.",
+    "An addendum or scope letter that comes later? Drop it in the same bid folder. About 10 minutes later it shows up in that job's **Documents**. (Revised drawings in it: open the job and use **Replace several sheets**.)",
     "That's it. About 10 minutes after the last file lands, the office computer makes the job: sheets named, scales set, on the Bid tracker, and the AI run if that's turned on.",
     "If a bar says **📥 new bid in your Drive Bid inbox**, tap **Start it**."] },
   { s: "Admin", t: "Set up Google Drive folders (once)", k: "drive helper apps script setup google folder", ok: () => isAdmin, steps: [
