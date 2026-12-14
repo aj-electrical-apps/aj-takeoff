@@ -11217,6 +11217,14 @@ function aicRender() {
     if (kinds.length > 1) { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm primary"; b.textContent = "Add every kind that has a count type";
       b.onclick = () => { const mp = aicMap(); let n = 0; [...box.querySelectorAll(".aic-row")].forEach((row, i) => { const v = row.querySelector("select").value; if (v) { mp[kinds[i]] = v; n += aicAdd(p, groups[kinds[i]], v, true); } }); lsSet(aicMapKey(), JSON.stringify(mp)); if (!n) toast("Pick what each kind counts as first."); };
       all.appendChild(b); }
+    // v250 (Jonathan 2026-12-14: "what about bringing back counts it already found once?"): the AI's dots are kept online, so dots you
+    // dropped or added come back free; a dot that already sits on one of your marks isn't added twice when you Add again
+    const dn = r.marks.filter(m => (r.d || {})[m.id] === "n").length, dy = r.marks.filter(m => (r.d || {})[m.id] === "y").length;
+    if (dn || dy) { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.id = "aicBack";
+      b.textContent = `↩ Bring back the AI's dots (${dn ? dn + " dropped" : ""}${dn && dy ? ", " : ""}${dy ? dy + " added" : ""}) — free`;
+      b.title = "Puts the teal dots the AI already found on this sheet back up to check again. Nothing is counted again and it costs nothing. Your own marks stay as they are.";
+      b.onclick = () => { aicDecide(p, r.marks.filter(m => (r.d || {})[m.id]).map(m => m.id), null); toast(`Brought back ${dn + dy} AI dot${dn + dy === 1 ? "" : "s"}. Nothing was charged.`); };
+      box.appendChild(b); }
     if ((r.legend || []).length) box.insertAdjacentHTML("beforeend", `<details class="aic-leg"><summary>What the AI read on the legend (${r.legend.length})</summary>${r.legend.map(l => `<div>${esc(symRel(l))}</div>`).join("")}</details>`);
   }
   aicBar();
@@ -16371,6 +16379,10 @@ const HELP = [
     "The AI Counter treats a symbol turned any way as the same device the legend shows. A duplex with its two lines up and down on the legend is still a duplex when it sits sideways on another wall.",
     "It tells them apart by the symbol itself: two **parallel** lines = duplex, two pairs of lines **crossing** = quad, one line = single.",
     "Ran a sheet before this fix? Open **AI Counter** and tap **Count this sheet again**."] },
+  { s: "Let the app read it", t: "Bring back the AI's dots (free)", k: "bring back ai counter dots dropped added undo again free counts found", ok: () => helpShown("aicBtn"), steps: [
+    "Go to the sheet, then tap {tools:AI Counter}.",
+    "Tap **↩ Bring back the AI's dots**. Every dot the AI found on that sheet, dropped or added, comes back teal to check again. It's free; nothing is counted again.",
+    "Pick what each kind counts as and tap **Add**. A dot already sitting on one of your marks isn't added twice."] },
 
   // ---- Admin
   { s: "Admin", t: "Add a person", k: "add person user login password new employee", ok: () => isAdmin, steps: [
