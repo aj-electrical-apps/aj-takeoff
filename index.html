@@ -894,7 +894,8 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .tagc.air-red { background: #d33; color: #fff; } .tagc.air-yellow { background: #ffe14d; color: #3d3200; } .tagc.air-rfi { background: #1c7ed6; color: #fff; }
 .btn.air-r { background: #ffd6d6; color: #5a0000; border-color: #d33; } .btn.air-y { background: #fff3a6; color: #3d3200; border-color: #d4b100; } .btn.air-qb { background: #d0ebff; color: #0b3d6e; border-color: #1864ab; }
 .selbar.air-bar { top: 14px; bottom: auto; max-width: min(640px, calc(100% - 24px)); border: 2px solid #0ca678; max-height: 50%; overflow-y: auto; }
-.air-bar .air-card { margin: 0; width: 100%; } #airBarC { width: 100%; }
+.air-bar .air-card { margin: 0; width: 100%; }
+.air-math { font-size: 13px; margin: 4px 0; opacity: .9; } .air-wrongbox { width: 100%; } .air-wrongbox label { display: block; font-size: 13px; } .air-wrongbox input { width: 100%; margin: 4px 0; font-size: 16px; } .btn.air-wrong { background: #fee2e2; color: #991b1b; border-color: #fca5a5; } #airBarC { width: 100%; }
 .adm-ai { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; } .adm-ai h3 { margin: 0 0 4px; font-size: 1rem; }
 .drv-row { display: flex; gap: 8px; } .drv-row input { flex: 1; min-width: 0; }
 .drv-files { max-height: 34vh; } .drv-files .drv-f { display: flex; gap: 8px; align-items: flex-start; padding: 5px 2px; border-bottom: 1px solid var(--line); }
@@ -1282,7 +1283,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v247<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v249<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -10883,7 +10884,7 @@ const airPad = () => !window.AJ_AIR_PAD && (/iPad|iPhone|iPod|Android/i.test(nav
 var air = null, airAt = -1, airHi = null, airBusy = false, airLoadingFor = null;
 const AIR_CAT = { scope: "Scope", alternate: "Alternate", material: "Materials", device: "Devices", lighting: "Lighting", equipment: "Equipment", lowvolt: "Fire alarm / low voltage", general: "General", conflict: "Conflict", question: "Question" };
 const AIR_LVL = { red: "Changes price", yellow: "Good to know", rfi: "Needs an RFI" };
-const AIR_D = { r: "Red note made", y: "Yellow note made", q: "RFI made", n: "Skipped" };
+const AIR_D = { r: "Red note made", y: "Yellow note made", q: "RFI made", n: "Skipped", w: "AI was wrong" };
 const airPg = f => pages.find(p => p.id === f.sheet && !p.example);
 const airMine = () => !!(air && job && air.job === job.id);
 const airPend = () => !airMine() ? [] : air.flags.filter(f => !air.d[f.id] && airPg(f)).sort((a, b) => pages.indexOf(airPg(a)) - pages.indexOf(airPg(b)) || a.r[1] - b.r[1]);
@@ -10980,28 +10981,40 @@ function airNatBox(sc) {
 function airCard(f, inBar) {
   const d = air.d[f.id], el = document.createElement("div"); el.className = "air-card lvl-" + f.lvl + (d ? " done" : "");
   el.innerHTML = `<div class="air-h"><span class="tagc air-${f.lvl}">${AIR_LVL[f.lvl] || ""}</span> <b>${esc(AIR_CAT[f.cat] || "General")}</b> · ${esc(airWhere(f))}${f.also && f.also.length ? ` <span class="hint">(also on ${esc(f.also.join(", "))})</span>` : ""}</div>
-    <div class="air-why">${esc(f.why)}</div>${f.ask ? `<div class="air-ask"><b>Question to send:</b> ${esc(f.ask)}</div>` : ""}
+    <div class="air-why">${esc(f.why)}</div>${f.math ? `<div class="air-math"><b>The math:</b> ${esc(f.math)}</div>` : ""}${d && d.d === "w" && d.note ? `<div class="air-math"><b>Why it was wrong:</b> ${esc(d.note)}</div>` : ""}${f.ask ? `<div class="air-ask"><b>Question to send:</b> ${esc(f.ask)}</div>` : ""}
     <div class="air-q"><b>On the drawing:</b> “${esc(f.t)}”</div><div class="air-btns"></div>`;
   const bs = el.lastChild, add = (txt, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm " + cls; b.textContent = txt; b.onclick = fn; bs.appendChild(b); };
   if (!inBar && airPg(f)) add("Go to", "", () => { $("airModal").hidden = true; airWalkTo(f); });
-  if (d) { add(AIR_D[d.d] + (d.by ? ` by ${d.by}` : ""), "air-donebtn", () => {}); bs.lastChild.disabled = true; if (d.d === "n") add("Undo", "", () => airDecide(f, null)); }
+  if (d) { add(AIR_D[d.d] + (d.by ? ` by ${d.by}` : ""), "air-donebtn", () => {}); bs.lastChild.disabled = true; if (d.d === "n" || d.d === "w") add("Undo", "", () => airDecide(f, null)); }
   else if (airPg(f)) {
-    add("Red note", "air-r", () => airTake(f, "r")); add("Yellow note", "air-y", () => airTake(f, "y")); add("RFI", "air-qb", () => airTake(f, "q")); add("Skip", "", () => airTake(f, "n"));
+    add("Red note", "air-r", () => airTake(f, "r")); add("Yellow note", "air-y", () => airTake(f, "y")); add("RFI", "air-qb", () => airTake(f, "q")); add("✕ AI was wrong", "air-wrong", () => airWrongAsk(el, f)); add("Skip", "", () => airTake(f, "n"));
   }
   return el;
 }
-async function airDecide(f, d) {
-  try { const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "decide", job: air.job, id: f.id, d }) }), o = await r.json();
+// v249 (Jonathan 2026-12-14: "ai read this wrong"): mark a flag wrong, with an optional reason, so the AI Reader learns from it next time
+function airWrongAsk(el, f) {
+  const bs = el.querySelector(".air-btns"); bs.replaceChildren();
+  bs.insertAdjacentHTML("beforeend", `<div class="air-wrongbox"><label>What did the AI get wrong? <span class="hint">(optional, it learns from this)</span>
+    <input type="text" class="air-wrongt" maxlength="300" placeholder="Like: that's 2 floors added up, not a conflict"></label>
+    <div class="air-btns"><button class="btn sm primary" type="button">Mark wrong</button><button class="btn sm" type="button">Cancel</button></div></div>`);
+  const t = bs.querySelector(".air-wrongt"), [ok, no] = bs.querySelectorAll("button");
+  ok.onclick = () => airTake(f, "w", t.value.trim());
+  t.onkeydown = e => { if (e.key === "Enter") ok.click(); };
+  no.onclick = () => { if (airAt >= 0) airBar(); else airRender(); };
+  setTimeout(() => t.focus(), 50);
+}
+async function airDecide(f, d, note) {
+  try { const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "decide", job: air.job, id: f.id, d, note: note || "" }) }), o = await r.json();
     if (!r.ok) throw new Error(o.error); air = { ...o, d: o.d || {}, flags: o.flags || [], sums: o.sums || [], job: air.job }; }
-  catch (e) { if (d) air.d[f.id] = { d, by: teamWho || "Office", at: new Date().toISOString() }; else delete air.d[f.id]; toast("Saved on this device. " + (e.message || "")); }
+  catch (e) { if (d) air.d[f.id] = { d, by: teamWho || "Office", at: new Date().toISOString(), ...(note ? { note } : {}) }; else delete air.d[f.id]; toast("Saved on this device. " + (e.message || "")); }
   airRender(); drawOverlay();
 }
 // accept: the flag becomes an ordinary red or yellow note or RFI on the drawing, with the AI's note and the words it read
-async function airTake(f, d) {
+async function airTake(f, d, note) {
   const pg = airPg(f); if (!pg) return;
-  if (d !== "n") {
+  if (d !== "n" && d !== "w") {
     const [x, y, w, hh] = f.r, pad = 6, h = { id: uid(), c: d, x: Math.max(0, Math.round(x - pad)), y: Math.max(0, Math.round(y - pad)), w: Math.round(w + pad * 2), h: Math.round(hh + pad * 2), aif: f.id };
-    h.note = d === "q" ? (f.ask || f.why) : `${f.why}\nOn the drawing: "${f.t}"${f.also && f.also.length ? `\nAlso on: ${f.also.join(", ")}` : ""}\n(AI Reader, checked by ${teamWho || "Office"})`;
+    h.note = d === "q" ? (f.ask || f.why) : `${f.why}${f.math ? `\nThe math: ${f.math}` : ""}\nOn the drawing: "${f.t}"${f.also && f.also.length ? `\nAlso on: ${f.also.join(", ")}` : ""}\n(AI Reader, checked by ${teamWho || "Office"})`;
     if (d === "q") { rfiInit(h); h.subj = (AIR_CAT[f.cat] || "Question") + ": " + f.why.split(/[.?!]/)[0].slice(0, 60); }
     if (coScope) h.co = coScope;
     if (isPc()) { Object.assign(h, { pc: 1, by: teamWho || "Precon" }); ghostOf(pg).hl = [...(ghostOf(pg).hl || []), h]; fieldTouch(); }
@@ -11009,8 +11022,8 @@ async function airTake(f, d) {
     if (!$("takeoffModal").hidden) renderTakeoff();
   }
   const wasAt = airAt >= 0;
-  await airDecide(f, d);
-  toast(d === "n" ? "Skipped. Undo it from the AI Reader list." : d === "q" ? "RFI made. Print or send it from Notes & RFIs." : d === "r" ? "Red note made: on Notes & RFIs, the count sheet and the supplier sheet." : "Yellow note made: on Notes & RFIs.");
+  await airDecide(f, d, note);
+  toast(d === "w" ? "Marked wrong. The AI Reader will see this next time it runs. Undo it from the list." : d === "n" ? "Skipped. Undo it from the AI Reader list." : d === "q" ? "RFI made. Print or send it from Notes & RFIs." : d === "r" ? "Red note made: on Notes & RFIs, the count sheet and the supplier sheet." : "Yellow note made: on Notes & RFIs.");
   if (wasAt) { const p = airPend(); if (p.length) airWalkTo(p[Math.min(airAt, p.length - 1)]); else { airAt = -1; airBar(); toast("All the AI flags are checked."); } }
 }
 function airZoom(pg, r) {
@@ -16339,7 +16352,8 @@ const HELP = [
   { s: "Let the app read it", t: "Have the AI Reader go over the job", k: "ai reader scope summary flags", ok: () => helpShown("airBtn"), steps: [
     "{tools:AI Reader}",
     "Tap **Have the AI Reader go through this job**.",
-    "Check each flag (teal box on the drawing) and keep or skip it."] },
+    "Check each flag (teal box on the drawing) and keep or skip it.",
+    "Flag is just wrong? Tap **✕ AI was wrong**, type why if you like (like \"that's 2 floors added up\"), and tap **Mark wrong**. The AI Reader reads that next time so it doesn't do it again."] },
   { s: "Let the app read it", t: "Set up count types from the schedule and legend (AI Setup)", k: "ai setup legend symbol fixture schedule dedicated receptacle gfci count types match tools", ok: () => helpShown("aisBtn"), steps: [
     "{tools:AI Setup}",
     "The sheets with the fixture schedule and the legend are checked for you. Fix the checks if needed, then tap **Look at … sheets**.",

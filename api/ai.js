@@ -84,7 +84,7 @@ export async function POST(request) {
     if (b.op === "review" || b.op === "decide") {
       if (!canAi(who)) return bad(ADMIN_ONLY, 403);
       if (!b.job || !(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
-      if (b.op === "decide") return Response.json(await decide(who, b.job, String(b.id || ""), ["r", "y", "q", "n"].includes(b.d) ? b.d : null), { headers: H });
+      if (b.op === "decide") return Response.json(await decide(who, b.job, String(b.id || ""), ["r", "y", "q", "n", "w"].includes(b.d) ? b.d : null, b.note), { headers: H });
       const st = await status();
       if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
       if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
@@ -112,6 +112,19 @@ const READER = `You are an experienced commercial electrical estimator's second 
 - general: temporary power, permits, testing, commissioning, demolition, existing to remain or relocate, working hours, coordination that costs money,
 - conflict: two sheets or a sheet and a spec say different things,
 - question: something unclear or missing that needs an RFI.
+Numbers, schedules and totals (v249, Jonathan 2026-12-14: an area schedule listing Entry 90 + First floor 4,878 + Second floor 1,348
+= Total 6,317 SF was flagged as a "conflict" with the 4,500 SF footprint on the site plan):
+- Schedule and table rows come as their own blocks, cells joined with " | ", in order under the schedule's title. Read the rows of one schedule
+  together: a "Total" (or "Gross", "Sum") row adds up the rows above it, and each row is one part (one floor, area, panel or load) of that total.
+- Different measures are not a conflict. A building's footprint (site plan, first floor outline, roof) is not its gross area: gross area adds up
+  every floor, mezzanine, entry and canopy, so a two story building's total is bigger than its footprint. Likewise heated vs unheated area,
+  one floor vs the whole building, one phase vs the whole job, existing vs new, connected load vs demand load, and a panel's bus vs its main breaker.
+- Only call two numbers a conflict when they describe the very same thing (same floor, same area, same equipment) and still differ after you work
+  it out. Before writing any flag about numbers, do the math yourself from the blocks. If the parts add up to the total (or are within rounding),
+  there is nothing to flag.
+- In "math", show the numbers and the arithmetic you checked, with what each number is (like "First floor 4,878 + second floor 1,348 + entry 90
+  = 6,316 SF; the schedule's total says 6,317 SF, 1 SF off, rounding" or "Site plan footprint 4,918 SF is the first floor only, not a conflict").
+  Write "" when the flag isn't about numbers.
 Only flag things that change the price, the counts or what gets bought, or that a careful estimator would write down. Skip boilerplate code references,
 sheet titles, plain room names, plain device tags and anything obvious. One flag per item; if the same thing is written on several sheets, flag it once and list
 all its block numbers. Level: "red" = it changes price, counts or materials; "yellow" = good to know; "rfi" = needs a question to the architect or engineer.
@@ -131,8 +144,8 @@ const FLAG_SCHEMA = {
     refs: { type: "array", items: { type: "string" } },
     cat: { type: "string", enum: FLAG_CATS },
     lvl: { type: "string", enum: ["red", "yellow", "rfi"] },
-    why: { type: "string" }, ask: { type: "string" },
-  }, required: ["refs", "cat", "lvl", "why", "ask"], additionalProperties: false } },
+    why: { type: "string" }, ask: { type: "string" }, math: { type: "string" },
+  }, required: ["refs", "cat", "lvl", "why", "ask", "math"], additionalProperties: false } },
     summary: { type: "array", items: { type: "object", properties: {
       head: { type: "string" }, text: { type: "string" }, refs: { type: "array", items: { type: "string" } },
     }, required: ["head", "text", "refs"], additionalProperties: false } },
@@ -155,6 +168,20 @@ export async function loadFlags(job) {
   return { flags: [], d: {}, runs: [], sums: [] };
 }
 const saveFlags = (job, o) => put(flagKey(job), JSON.stringify(o), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 });
+/* v249 "AI was wrong" (Jonathan 2026-12-14): a person marks a flag wrong (and can say why). The last ones, from every job, go with the next
+   AI Reader run so it doesn't make the same mistake twice. team/admin/ai-wrong.json = { list: [{ id, job, t, why, cat, note, by, at }] } */
+const WRONG = "team/admin/ai-wrong.json";
+export async function loadWrong() {
+  try {
+    const { blobs } = await list({ prefix: WRONG });
+    const b = blobs.find(x => x.pathname === WRONG);
+    if (b) { const r = await fetch(b.url + "?v=" + new Date(b.uploadedAt).getTime(), { cache: "no-store" }); if (r.ok) { const o = await r.json(); return Array.isArray(o.list) ? o.list : []; } }
+  } catch (e) {}
+  return [];
+}
+const saveWrong = l => put(WRONG, JSON.stringify({ list: l.slice(-40) }), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 });
+export const wrongText = l => !l.length ? "" : `People checked past flags from this AI Reader and marked these WRONG. Don't make the same kind of mistake again:\n${
+  l.slice(-25).map(w => `- It flagged "${String(w.t).slice(0, 200)}" saying "${String(w.why).slice(0, 240)}"${w.note ? `. The person said: "${String(w.note).slice(0, 300)}"` : ""}`).join("\n")}\n\n`;
 const rid = () => Math.random().toString(36).slice(2, 10);
 const MAX_CHARS = 320000; // about 80k tokens of drawing words in one go; the app sends bigger jobs in groups of sheets
 export async function review(who, st, job, sheetIds) {
@@ -172,7 +199,8 @@ export async function review(who, st, job, sheetIds) {
   });
   if (!n) throw Object.assign(new Error("The AI found no words on these sheets."), { status: 400 });
   if (text.length > MAX_CHARS) throw Object.assign(new Error("Too many words to check at once."), { status: 413 });
-  const r = await askJson(st.model, { system: READER, content: [{ type: "text", text: `The job's sheets:\n${text}\n\n${(st.phrases || []).length ? `This company also always wants these flagged wherever they show up (their "key phrases"): ${st.phrases.join("; ")}.\n\n` : ""}Flag what the estimator must not miss.` }], schema: FLAG_SCHEMA, maxTokens: 32000 });
+  const wrong = await loadWrong();
+  const r = await askJson(st.model, { system: READER, effort: "medium", content: [{ type: "text", text: `The job's sheets:\n${text}\n\n${wrongText(wrong)}${(st.phrases || []).length ? `This company also always wants these flagged wherever they show up (their "key phrases"): ${st.phrases.join("; ")}.\n\n` : ""}Flag what the estimator must not miss.` }], schema: FLAG_SCHEMA, maxTokens: 32000 });
   const now = new Date().toISOString(), fresh = [];
   const refsOf = a => (a || []).map(x => /^\[?s(\d+)n(\d+)\]?$/.exec(String(x).trim())).filter(Boolean).map(m => ({ s: reads[+m[1]], b: reads[+m[1]] && (reads[+m[1]].notes || [])[+m[2]] })).filter(x => x.s && x.b);
   (r.out.flags || []).slice(0, 80).forEach(f => {
@@ -184,7 +212,7 @@ export async function review(who, st, job, sheetIds) {
     fresh.push({ id: rid(), sheet: s.id, name: String(s.name || "").slice(0, 120), r: [x0, y0, Math.max(8, x1 - x0), Math.max(8, y1 - y0)],
       t: refs.filter(x => x.s === s).map(x => x.b.t).join(" … ").slice(0, 600), also: also.slice(0, 8),
       cat: FLAG_CATS.includes(f.cat) ? f.cat : "general", lvl: ["red", "yellow", "rfi"].includes(f.lvl) ? f.lvl : "yellow",
-      why: String(f.why || "").slice(0, 500), ask: f.lvl === "rfi" ? String(f.ask || "").slice(0, 800) : "", at: now, by: who.n || "Office", model: r.model });
+      why: String(f.why || "").slice(0, 500), math: String(f.math || "").slice(0, 600), ask: f.lvl === "rfi" ? String(f.ask || "").slice(0, 800) : "", at: now, by: who.n || "Office", model: r.model });
   });
   const o = await loadFlags(job), sheets = new Set(reads.map(s => s.id)), dec = o.d || {};
   // a new run replaces the undecided flags on these sheets; flags someone already decided stay, and the same thing isn't flagged twice
@@ -214,11 +242,18 @@ export async function review(who, st, job, sheetIds) {
   await saveFlags(job, o);
   return { ...o, cost: r.cost, added: fresh.length };
 }
-export async function decide(who, job, id, d) {
-  const o = await loadFlags(job);
-  if (!o.flags.some(f => f.id === id)) throw Object.assign(new Error("That AI flag is gone. Open the AI Reader again."), { status: 404 });
+export async function decide(who, job, id, d, note) {
+  const o = await loadFlags(job), f = o.flags.find(x => x.id === id);
+  if (!f) throw Object.assign(new Error("That AI flag is gone. Open the AI Reader again."), { status: 404 });
   o.d = o.d || {};
-  if (d) o.d[id] = { d, by: who.n || "Office", at: new Date().toISOString() }; else delete o.d[id];
+  const was = o.d[id], at = new Date().toISOString(), why = String(note || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  if (d) o.d[id] = { d, by: who.n || "Office", at, ...(d === "w" && why ? { note: why } : {}) }; else delete o.d[id];
   await saveFlags(job, o);
+  // "AI was wrong" teaches the next run; undoing it takes the lesson back
+  if (d === "w" || (was && was.d === "w")) {
+    const l = (await loadWrong()).filter(w => w.id !== id);
+    if (d === "w") l.push({ id, job: String(job).slice(0, 80), t: String(f.t || "").slice(0, 300), why: String(f.why || "").slice(0, 300), cat: f.cat, note: why, by: who.n || "Office", at });
+    await saveWrong(l);
+  }
   return o;
 }
