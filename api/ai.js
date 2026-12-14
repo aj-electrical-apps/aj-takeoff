@@ -28,7 +28,13 @@ export async function GET(request) {
     if (!okId(job) && !/^[^/]{1,120}$/.test(job)) return bad("Which job?");
     if (!(await jobOk(who, job))) return bad("That job isn't shared with you.", 403);
     const sheets = await sheetsOf(job);
-    if (u.searchParams.get("flags")) { if (!canAi(who)) return bad(ADMIN_ONLY, 403); return Response.json(await loadFlags(job), { headers: H }); }
+    if (u.searchParams.get("flags")) {
+      if (!canAi(who)) return bad(ADMIN_ONLY, 403);
+      // v249: fold copies saved by earlier runs into one flag each (once; saved back so every login sees the clean list)
+      const o = await loadFlags(job), n = o.flags.length; o.flags = dedupeFlags(o.flags, o.d || {});
+      if (o.flags.length < n) { o.folded = n - o.flags.length; await saveFlags(job, o); }
+      return Response.json(o, { headers: H });
+    }
     if (sheet) {
       const s = sheets.find(x => x.id === jobKey(sheet)); if (!s) return bad("The AI hasn't read that sheet.", 404);
       const r = await fetch(s.url + "?v=" + s.at, { cache: "no-store" }); if (!r.ok) return bad("Couldn't open what the AI read.", 502);
@@ -182,6 +188,30 @@ export async function loadWrong() {
 const saveWrong = l => put(WRONG, JSON.stringify({ list: l.slice(-40) }), { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "application/json", cacheControlMaxAge: 0 });
 export const wrongText = l => !l.length ? "" : `People checked past flags from this AI Reader and marked these WRONG. Don't make the same kind of mistake again:\n${
   l.slice(-25).map(w => `- It flagged "${String(w.t).slice(0, 200)}" saying "${String(w.why).slice(0, 240)}"${w.note ? `. The person said: "${String(w.note).slice(0, 300)}"` : ""}`).join("\n")}\n\n`;
+/* v249 (Jonathan 2026-12-14: "over half the ai flags are the same thing copied"): the same general note is printed on many sheets and
+   big jobs are checked in groups of sheets, so each group flagged it again. Same thing = same kind and the same words (or nearly the
+   same words with the same numbers) in the quote or in the AI's note. The copies fold into one flag that lists the other pages. */
+const toks = t => String(t || "").toLowerCase().replace(/[^a-z0-9.\-\/ ]+/g, " ").split(/\s+/).map(w => w.replace(/^[.\-\/]+|[.\-\/]+$/g, "")).filter(w => w.length > 1);
+const nums = t => toks(t).filter(w => /\d/.test(w)).sort().join(" ");
+const jac = (a, b) => { const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / (A.size + B.size - n); };
+export function sameFlag(a, b) {
+  if (a.cat !== b.cat && !(a.lvl === "rfi" && b.lvl === "rfi")) return false;
+  const ta = toks(a.t), tb = toks(b.t), wa = toks(a.why), wb = toks(b.why);
+  if ((ta.join(" ") === tb.join(" ") && ta.length) || (wa.join(" ") === wb.join(" ") && wa.length > 3)) return true;
+  if (nums(a.t + " " + a.why) !== nums(b.t + " " + b.why)) return false; // LP-2 is not LP-3
+  return jac(ta, tb) >= 0.7 || jac(wa, wb) >= 0.6;
+}
+// keeps the first of each set of copies (a decided one before an undecided one) and adds the copies' pages to its "also on"
+export function dedupeFlags(flags, d = {}) {
+  const order = [...flags].sort((a, b) => (d[b.id] ? 1 : 0) - (d[a.id] ? 1 : 0)), out = [];
+  for (const f of order) {
+    const k = out.find(x => sameFlag(x, f) && !(d[x.id] && d[f.id]));
+    if (!k) { out.push({ ...f, also: [...(f.also || [])] }); continue; }
+    const names = [f.sheet !== k.sheet ? f.name || "another sheet" : null, ...(f.also || [])].filter(n => n && n !== k.name);
+    k.also = [...new Set([...(k.also || []), ...names])].slice(0, 12);
+  }
+  return flags.map(f => out.find(x => x.id === f.id)).filter(Boolean);
+}
 const rid = () => Math.random().toString(36).slice(2, 10);
 const MAX_CHARS = 320000; // about 80k tokens of drawing words in one go; the app sends bigger jobs in groups of sheets
 export async function review(who, st, job, sheetIds) {
@@ -199,8 +229,10 @@ export async function review(who, st, job, sheetIds) {
   });
   if (!n) throw Object.assign(new Error("The AI found no words on these sheets."), { status: 400 });
   if (text.length > MAX_CHARS) throw Object.assign(new Error("Too many words to check at once."), { status: 413 });
-  const wrong = await loadWrong();
-  const r = await askJson(st.model, { system: READER, effort: "medium", content: [{ type: "text", text: `The job's sheets:\n${text}\n\n${wrongText(wrong)}${(st.phrases || []).length ? `This company also always wants these flagged wherever they show up (their "key phrases"): ${st.phrases.join("; ")}.\n\n` : ""}Flag what the estimator must not miss.` }], schema: FLAG_SCHEMA, maxTokens: 32000 });
+  const wrong = await loadWrong(), prev = await loadFlags(job), inGroup = new Set(reads.map(s => s.id));
+  const before = prev.flags.filter(f => !inGroup.has(f.sheet)).slice(0, 120);
+  const already = before.length ? `Already flagged from the job's other sheets (don't flag these again; skip anything that is the same thing):\n${before.map(f => `- (${f.cat}) "${String(f.t).slice(0, 160)}": ${String(f.why).slice(0, 160)}`).join("\n")}\n\n` : "";
+  const r = await askJson(st.model, { system: READER, effort: "medium", content: [{ type: "text", text: `The job's sheets:\n${text}\n\n${already}${wrongText(wrong)}${(st.phrases || []).length ? `This company also always wants these flagged wherever they show up (their "key phrases"): ${st.phrases.join("; ")}.\n\n` : ""}Flag what the estimator must not miss.` }], schema: FLAG_SCHEMA, maxTokens: 32000 });
   const now = new Date().toISOString(), fresh = [];
   const refsOf = a => (a || []).map(x => /^\[?s(\d+)n(\d+)\]?$/.exec(String(x).trim())).filter(Boolean).map(m => ({ s: reads[+m[1]], b: reads[+m[1]] && (reads[+m[1]].notes || [])[+m[2]] })).filter(x => x.s && x.b);
   (r.out.flags || []).slice(0, 80).forEach(f => {
@@ -218,7 +250,7 @@ export async function review(who, st, job, sheetIds) {
   // a new run replaces the undecided flags on these sheets; flags someone already decided stay, and the same thing isn't flagged twice
   const keep = o.flags.filter(f => !sheets.has(f.sheet) || dec[f.id]);
   const same = (a, b) => a.sheet === b.sheet && a.t.toLowerCase() === b.t.toLowerCase();
-  o.flags = [...keep, ...fresh.filter(f => !keep.some(k => same(k, f)))];
+  o.flags = dedupeFlags([...keep, ...fresh.filter(f => !keep.some(k => same(k, f)))], dec);
   // the scope summary from this group of sheets replaces the one from any earlier run on the same sheets
   const lines = (r.out.summary || []).slice(0, 16).map(l => ({ head: String(l.head || "").slice(0, 60), text: String(l.text || "").slice(0, 600),
     refs: refsOf(l.refs).slice(0, 6).map(x => ({ sheet: x.s.id, name: String(x.s.name || "").slice(0, 120), r: x.b.r, t: String(x.b.t).slice(0, 300) })) })).filter(l => l.text);
@@ -240,7 +272,7 @@ export async function review(who, st, job, sheetIds) {
   o.runs = [...(o.runs || []), { at: now, by: who.n || "Office", sheets: reads.length, flags: fresh.length, cost: r.cost, model: r.model }].slice(-50);
   o.at = now; o.by = who.n || "Office";
   await saveFlags(job, o);
-  return { ...o, cost: r.cost, added: fresh.length };
+  return { ...o, cost: r.cost, added: fresh.filter(f => o.flags.some(x => x.id === f.id)).length };
 }
 export async function decide(who, job, id, d, note) {
   const o = await loadFlags(job), f = o.flags.find(x => x.id === id);

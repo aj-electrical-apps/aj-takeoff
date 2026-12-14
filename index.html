@@ -10898,7 +10898,8 @@ async function airLoadFlags() {
   if (!job || !teamOn || !aiOk) { air = null; return null; }
   const jid = job.id;
   try { const r = await fetch(`/api/ai?job=${encodeURIComponent(jid)}&flags=1`, { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error);
-    if (job && job.id === jid) air = { ...o, d: o.d || {}, flags: o.flags || [], sums: o.sums || [], job: jid }; } catch (e) {}
+    if (job && job.id === jid) air = { ...o, d: o.d || {}, flags: o.flags || [], sums: o.sums || [], job: jid };
+    if (o.folded) toast(`${o.folded} copied AI flag${o.folded === 1 ? " was" : "s were"} folded into ${o.folded === 1 ? "its" : "their"} first one ("also on" lists the other pages).`); } catch (e) {}
   return air;
 }
 async function airOpen() {
