@@ -87,6 +87,28 @@ export async function POST(request) {
       const o = r.out || {}, t = v => String(v || "").replace(/\s+/g, " ").trim().slice(0, 120);
       return Response.json({ name: t(o.name), street: t(o.street), city: t(o.city), state: t(o.state).slice(0, 20), zip: t(o.zip).slice(0, 10), cost: r.cost }, { headers: H });
     }
+    // v253: a sub's emailed quote (low voltage, fire alarm...) rewritten for our proposal: priced systems with counts, exclusions, notes. About a penny.
+    if (b.op === "subquote") {
+      if (!canAi(who)) return bad(ADMIN_ONLY, 403);
+      const st = await status();
+      if (!st.key || !st.on) return bad("The AI is off.", 400);
+      const text = String(b.text || "").slice(0, 20000); if (text.length < 20) return bad("Paste the quote first.");
+      const S = { type: "string" }, N = { type: "number" };
+      const r = await askJson(st.model, {
+        system: "You help an electrical contractor put a subcontractor's emailed quote (low voltage, fire alarm, security, cameras, data, sound and similar systems) into the contractor's own proposal to a general contractor or owner. You write in the contractor's voice: short, plain, professional, third person, no first person (no I, we, my), no greetings, no thanks, no sales talk, and never the subcontractor's name, company, people or phone numbers.",
+        content: [{ type: "text", text: `The subcontractor's quote, pasted from an email:\n"""\n${text}\n"""\n\nReturn:\n- systems: one entry per priced system, in the order the quote lists them. name: the system's name in title case (like "Background Music System", "Data/TV Cabling"). amt: the price exactly as written, as a number (no rounding, never invent or change a price). summary: one or two short sentences saying what the system includes and how it works, written for the proposal (keep brand names like Honeywell, Reolink, Panduit, FireLite; leave the counts for items; keep any limit that belongs to that system, like "Hardware such as network switches and wireless access points is not included."). items: every piece of equipment with a quantity that the quote names for that system, as qty (a number; "a", "an", "the" or no number = 1; "two" = 2) and text (short, sentence case, keep the brand/model, like "Ceiling speakers (JBL)" or "Smoke detectors"). Never add equipment the quote doesn't name.\n- notes: everything else worth keeping, reworded professionally. kind "excl" = something not included that the customer should see on the proposal (like "Conduit rough-in, raceway and 120V circuits for low voltage systems"; write it as a thing, not a sentence starting with "Not"). kind "clar" = a condition or assumption the customer should see with a system (like "Fire alarm priced as a full system until the sprinkler and mechanical details are known."); put that system's name in sys. kind "internal" = only for the electrical contractor (like what the sub left out that the contractor may need to price themselves, or that the system may not be required by code). One idea per note. Leave out greetings, thanks and sign-offs.\n- company: the subcontractor's company or person if the quote names one, else "".\n- total: the quote's grand total if it states one, else 0.` }],
+        schema: { type: "object", properties: {
+          systems: { type: "array", items: { type: "object", properties: { name: S, amt: N, summary: S, items: { type: "array", items: { type: "object", properties: { qty: N, text: S }, required: ["qty", "text"], additionalProperties: false } } }, required: ["name", "amt", "summary", "items"], additionalProperties: false } },
+          notes: { type: "array", items: { type: "object", properties: { text: S, kind: { type: "string", enum: ["excl", "clar", "internal"] }, sys: S }, required: ["text", "kind", "sys"], additionalProperties: false } },
+          company: S, total: N }, required: ["systems", "notes", "company", "total"], additionalProperties: false },
+        maxTokens: 8000,
+      });
+      const o = r.out || {}, t = (v, n = 600) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+      return Response.json({
+        systems: (o.systems || []).slice(0, 40).map(s => ({ name: t(s.name, 120), amt: Math.max(0, +s.amt || 0), summary: t(s.summary, 1200), items: (s.items || []).slice(0, 80).map(i => ({ q: Math.max(0, +i.qty || 0), t: t(i.text, 160) })).filter(i => i.t) })).filter(s => s.name),
+        notes: (o.notes || []).slice(0, 40).map(n => ({ text: t(n.text, 600), kind: ["excl", "clar", "internal"].includes(n.kind) ? n.kind : "internal", sys: t(n.sys, 120) })).filter(n => n.text),
+        company: t(o.company, 120), total: Math.max(0, +o.total || 0), cost: r.cost }, { headers: H });
+    }
     if (b.op === "review" || b.op === "decide") {
       if (!canAi(who)) return bad(ADMIN_ONLY, 403);
       if (!b.job || !(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);

@@ -748,7 +748,27 @@ li.cnt.hid .cnt-main { opacity: .45; }
 
 /* Scale dialog */
 .modal { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: rgb(0 0 0 / .35); padding: 16px; }
-#coModal, #altModal { z-index: 26; }
+#coModal, #altModal, #sqModal { z-index: 26; }
+/* v253 Paste a sub's quote */
+#sqText { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+#sqPrev { display: grid; gap: 10px; }
+#sqPrev h3 { margin: 6px 0 0; font-size: 16px; }
+.sq-sys { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.sq-sys.off { opacity: .5; }
+.sq-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sq-head input[type=checkbox] { width: 22px; height: 22px; }
+.sq-name { flex: 1; min-width: 180px; font-weight: 600; }
+.sq-amt input { width: 120px; }
+.sq-sys textarea, .sq-notes textarea, .sub-desc textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.sq-items, .sq-notes, .sub-items { width: 100%; border-collapse: collapse; }
+.sq-items th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted, #777); }
+.sq-items td:first-child, .sub-items td:first-child { width: 78px; }
+.sq-items td:first-child input, .sub-items td:first-child input { width: 70px; }
+.sq-items td:last-child, .sub-items td:last-child { width: 44px; }
+.sq-notes td:last-child select { max-width: 220px; }
+.sq-opt { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sq-warn { color: var(--warn); }
+.sub-desc { display: grid; gap: 6px; padding-left: 12px; border-left: 3px solid var(--line); }
 /* v223: deleting a change order asks first, and you type its number to be sure */
 #coDelModal, #altNewModal { z-index: 28; }
 #coDelModal .modal-card { width: min(460px, 100%); }
@@ -1297,7 +1317,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v252<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v253<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1952,6 +1972,15 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   </div>
 </div>
 
+<div class="modal" id="sqModal" hidden role="dialog" aria-modal="true" aria-labelledby="sqTitle">
+  <div class="modal-card co-card sq-card">
+    <h2 id="sqTitle">📋 Paste a sub's quote</h2>
+    <div id="sqStep1"><p class="hint">Copy the whole email from the sub (prices, what each system has, the device list, what they left out) and paste it in the box. Then tap <b>Read it</b>.</p>
+      <textarea id="sqText" rows="12" placeholder="Paste the sub's quote here. Like:&#10;CAMERA SYSTEM - $6,400.00&#10;The Camera System would consist of the recorder, monitor and nine cameras."></textarea></div>
+    <div id="sqPrev" hidden></div>
+    <div class="actions"><button class="btn" type="button" id="sqClose">Cancel</button><button class="btn" type="button" id="sqBack" hidden>← Back</button><button class="btn" type="button" id="sqFree">Read it (free)</button><button class="btn primary" type="button" id="sqAi" hidden>✨ Read it with AI (about 1¢)</button><button class="btn primary" type="button" id="sqAdd" hidden>Add to the proposal</button></div>
+  </div>
+</div>
 <div class="sym-bar" id="symBar" hidden role="region" aria-label="Find symbol">
   <div id="symMsg"></div>
   <div class="row"><label for="symThr">Pickier</label><input type="range" id="symThr" min="40" max="95" step="1" value="50"><span class="hint" id="symThrV"></span></div>
@@ -6448,8 +6477,8 @@ function renderProp() {
   ${p.quotes.map((q, i) => `<tr><td><input class="bid-ln" data-q="${i}" data-f="name" value="${esc(q.name)}" aria-label="Quote name"> <button class="btn sm no-print" type="button" data-qdel="${i}">Delete</button></td><td class="n">${vendorIn(`data-q="${i}"`, q.vendor, "Supplier", "sup")} ${vendorIn(`data-q="${i}"`, q.natl, "National acct", "natl", "natl", "pr-natl")} ${money(q.base, `data-q="${i}" data-f="base" aria-label="${esc(q.name)} quote"`)} <span class="pr-qtax" title="Tax % on this quote. Leave it blank to use the Tax on material % below."><input type="number" class="ts-pct" min="0" max="30" step="0.01" data-q="${i}" data-f="tax" value="${q.tax != null && q.tax !== "" ? q.tax : ""}" placeholder="${+p.tax || 0}" aria-label="Tax percent on ${esc(q.name)}">% tax</span></td><td class="n">${money(q.ve, `data-q="${i}" data-f="ve" aria-label="${esc(q.name)} VE price"`)} <input type="checkbox" data-q="${i}" data-f="useVe"${q.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(q.name)}"></td></tr>${cmQRow(p, q, i)}`).join("")}
   <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddQ">+ Add a quote</button></td></tr>
   <tr class="sec"><td colspan="3">Sub-contractor quotes</td></tr>
-  ${p.subs.map((s, i) => `<tr><td><input class="bid-ln" data-s="${i}" data-f="name" value="${esc(s.name)}" aria-label="Sub name"> <button class="btn sm no-print" type="button" data-sdel="${i}">Delete</button></td><td class="n">${vendorIn(`data-s="${i}"`, s.vendor, "Sub company", subList(s.name))} ${money(s.amt, `data-s="${i}" data-f="amt" aria-label="${esc(s.name)} quote"`)}</td><td class="n">${money(s.ve, `data-s="${i}" data-f="ve" aria-label="${esc(s.name)} VE price"`)} <input type="checkbox" data-s="${i}" data-f="useVe"${s.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(s.name)}"></td></tr>`).join("")}
-  <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddS">+ Add a sub</button></td></tr>
+  ${p.subs.map((s, i) => `<tr><td><input class="bid-ln" data-s="${i}" data-f="name" value="${esc(s.name)}" aria-label="Sub name"> <button class="btn sm no-print" type="button" data-sdel="${i}">Delete</button>${s.desc == null && !s.items ? `<div class="no-print" style="margin-top:4px"><button class="btn sm" type="button" data-sdesc="${i}" title="Add a description and counts that print on the proposal">📝 Description &amp; counts</button></div>` : ""}</td><td class="n">${vendorIn(`data-s="${i}"`, s.vendor, "Sub company", subList(s.name))} ${money(s.amt, `data-s="${i}" data-f="amt" aria-label="${esc(s.name)} quote"`)}</td><td class="n">${money(s.ve, `data-s="${i}" data-f="ve" aria-label="${esc(s.name)} VE price"`)} <input type="checkbox" data-s="${i}" data-f="useVe"${s.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(s.name)}"></td></tr>${subDescRow(s, i)}`).join("")}
+  <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddS">+ Add a sub</button> <button class="btn sm primary" type="button" id="prPasteS">📋 Paste a sub's quote</button></td></tr>
   <tr class="sec"><td colspan="3">Totals</td></tr>
   ${row(`Labor from the bid sheet (${fmtH(tt.hrs)} man hours at $${tt.rate})`, tt.labor)}
   <tr><td>Labor markup <input type="number" class="ts-pct" min="0" max="200" step="0.5" data-mk="labor" value="${p.mk.labor || ""}" placeholder="0"> %</td><td></td><td class="n">${fmt$(tt.laborUp)}</td></tr>
@@ -6509,7 +6538,15 @@ function renderProp() {
   const save = (re = true) => { if (job) saveJob(job); if (re) renderTakeoff(); };
   const num = v => Math.max(0, +v || 0);
   t.querySelectorAll("[data-q]").forEach(el => el.onchange = () => { const q = p.quotes[el.dataset.q], f = el.dataset.f; if (f === "natl") { q.natl = el.value.trim(); addVendor("natl", q.natl); return save(false); } if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } if (f === "base" && cmLine(q)) q.cm = el.value.trim() === "" ? null : false; q[f] = f === "name" ? el.value : f === "useVe" ? el.checked : f === "tax" ? (el.value === "" ? null : num(el.value)) : num(el.value); save(); });
-  t.querySelectorAll("[data-s]").forEach(el => el.onchange = () => { const q = p.subs[el.dataset.s], f = el.dataset.f; if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } q[f] = f === "name" ? el.value : f === "useVe" ? el.checked : num(el.value); save(); });
+  t.querySelectorAll("[data-s]").forEach(el => el.onchange = () => { const q = p.subs[el.dataset.s], f = el.dataset.f; if (f === "vendor") { q.vendor = el.value.trim(); return save(false); } if (f === "desc") { q.desc = el.value; return save(false); } q[f] = f === "name" ? el.value : f === "useVe" || f === "showAmt" ? el.checked : num(el.value); save(); });
+  // v253: a sub line's description and counts (from Paste a sub's quote, or typed in)
+  t.querySelectorAll("[data-sdesc]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sdesc]; s.desc = ""; s.items = []; if (s.showAmt == null) s.showAmt = true; save(); });
+  t.querySelectorAll("[data-siq]").forEach(el => el.onchange = () => { const [i, k] = el.dataset.siq.split(":"); p.subs[i].items[k].q = num(el.value); save(false); });
+  t.querySelectorAll("[data-sit]").forEach(el => el.onchange = () => { const [i, k] = el.dataset.sit.split(":"); p.subs[i].items[k].t = el.value.trim(); save(false); });
+  t.querySelectorAll("[data-sidel]").forEach(b => b.onclick = () => { const [i, k] = b.dataset.sidel.split(":"); p.subs[i].items.splice(+k, 1); save(); });
+  t.querySelectorAll("[data-sinew]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sinew]; (s.items || (s.items = [])).push({ q: 1, t: "" }); save(); const ins = $("tsTable").querySelectorAll(`[data-sit^="${b.dataset.sinew}:"]`); if (ins.length) ins[ins.length - 1].focus(); });
+  t.querySelectorAll("[data-sdoff]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sdoff]; if ((s.desc || "").trim() || (s.items || []).length) { if (!confirm(`Take the description and counts off ${s.name}? The price stays.`)) return; } delete s.desc; delete s.items; delete s.showAmt; save(); });
+  $("prPasteS").onclick = sqOpen;
   t.querySelectorAll("[data-vsel]").forEach(sel => sel.onchange = () => {
     const [kind, i] = sel.dataset.vsel.split("="), q = (kind === "data-q" ? p.quotes : p.subs)[i], box = sel.nextElementSibling;
     if (sel.value === "__other") { box.hidden = false; box.value = ""; q.vendor = ""; box.focus(); }
@@ -6566,6 +6603,179 @@ function renderProp() {
   if ($("prSheets")) $("prSheets").onchange = e => { p.coSheets = e.target.checked; save(false); };
   $("prMake").onclick = () => saveProposal();
   $("prSaved").onclick = () => { tsView = "saved"; propSavedFor = ""; renderTakeoff(); tsTop(); };
+}
+/* ---------- Paste a sub's quote (v253, Jonathan 2026-12-15: "what do we need to do so i can copy and paste this into our
+   proposal" + "it can use AI so it looks professional, but it needs to match the rest of the proposal and include counts").
+   A low voltage / fire alarm sub emails prices per system with a few lines on each and a device list. Paste the whole email;
+   the AI (about a penny, Admin + Estimator) or the free reader turns it into one sub line per system ($ amount), a short
+   description and its counts (qty + item), plus exclusions and notes. Each sub line keeps s.desc, s.items [{q,t}], s.showAmt.
+   They print on the proposal PDF under "Systems included", in the same style as the fixture counts. The sub's name is
+   kept on the line's Sub company box (never printed). */
+const SQ_ACR = new Set(["TV", "CCTV", "AV", "LV", "FA", "FACP", "NVR", "DVR", "WAP", "WAPS", "POE", "UPS", "HVAC", "PA", "CATV", "MDF", "IDF", "BDA", "DAS", "ERRCS", "IP", "UL", "NFPA", "ADA", "JBL", "CAT6", "CAT6A", "CAT5E", "AP"]);
+const SQ_NUM = { a: 1, an: 1, the: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+// ALL CAPS words to Title Case (or sentence case); mixed case is left as typed
+const sqCase = (s, title = true) => {
+  s = String(s || "").replace(/\s+/g, " ").trim(); if (/[a-z]/.test(s)) return s;
+  let first = true;
+  return s.toLowerCase().replace(/[a-z0-9']+/g, w => { const up = w.toUpperCase(); if (SQ_ACR.has(up) || SQ_ACR.has(up.replace(/'?S$/, ""))) { first = false; return SQ_ACR.has(up) ? up : up.replace(/'?S$/, "") + "s"; }
+    const cap = title ? !/^(and|or|of|the|a|an|for|with|to|in|on)$/.test(w) || first : first; first = false; return cap ? w[0].toUpperCase() + w.slice(1) : w; })
+    .replace(/\(([a-z])/g, (m, c) => "(" + c.toUpperCase());
+};
+const SQ_PRICE = /\$\s*([\d,]+(?:\.\d{1,2})?)/;
+const sqKeys = name => String(name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !/^(system|systems|the|and|of|for|with|work|package)$/.test(w));
+function sqFree(raw) {
+  const lines = String(raw || "").replace(/\r/g, "").replace(/ /g, " ").split("\n").map(l => l.replace(/^[\s•*·>-]+(?=\S)/, m => /\d/.test(m) ? m : "").trim());
+  const sys = [], notes = [], units = []; let total = 0, sig = "", para = [];
+  const flush = () => { if (para.length) units.push({ k: "p", t: para.join(" ") }); para = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^(thanks|thank you|sincerely|regards|best regards|best|respectfully|cheers)\b[,!.]?/i.test(l)) { flush(); sig = lines.slice(i).join("\n"); break; }
+    if (!l) { flush(); continue; }
+    const pm = l.length < 110 && SQ_PRICE.exec(l);
+    if (pm) {
+      flush();
+      let name = l.slice(0, pm.index).replace(/[\s\-–—:.=]+$/, "").trim() || l.slice(pm.index + pm[0].length).replace(/^[\s\-–—:.=]+/, "").trim();
+      const amt = +pm[1].replace(/,/g, "");
+      if (/^(grand\s*)?(sub\s*)?total\b/i.test(name)) { total = amt; continue; }
+      if (name && /[a-z]/i.test(name)) { sys.push({ name: sqCase(name), amt, desc: [], items: [] }); continue; }
+    }
+    const dm = l.length < 90 && /^(\d{1,4})\s*(?:-|–|—|x|ea\.?|qty\.?|\))?\s+([A-Za-z].*)$|^(\d{1,4})\s*[-–—x)]\s*([A-Za-z].*)$/i.exec(l);
+    if (dm) { flush(); units.push({ k: "d", q: +(dm[1] || dm[3]), t: sqCase(dm[2] || dm[4], false) }); continue; }
+    para.push(l);
+  }
+  flush();
+  const match = t => { const w = " " + t.toLowerCase().replace(/[^a-z0-9]+/g, " ") + " "; let best = null, bs = 0;
+    sys.forEach(s => { const sc = sqKeys(s.name).filter(k => w.includes(" " + k + " ")).length; if (sc > bs) { bs = sc; best = s; } }); return best; };
+  let ctx = null;
+  units.forEach(u => {
+    if (u.k === "d") { const s = ctx || sys[sys.length - 1]; if (s) s.items.push({ q: u.q, t: u.t }); else notes.push({ text: `${u.q} ${u.t}`, kind: "internal", sys: "" }); return; }
+    const t = u.t;
+    if (/(summary of|here'?s|below is|attached is).{0,40}(pricing|price|quote|proposal)/i.test(t) && t.length < 120) return;
+    if (/^(hi|hello|good (morning|afternoon)|hey)\b/i.test(t) && t.length < 60) return;
+    if (/appreciate the opportunity|let me know|any questions|look forward/i.test(t)) return;
+    const s = match(t); if (s) ctx = s;
+    if (s && !/^(i|if|we|my|our)\b/i.test(t)) {
+      s.desc.push(t);
+      // equipment named in the description: "would consist of the panel, two keypads, siren, three door contacts and eight motion detectors"
+      const m = /\b(?:consists?|consisting|would consist) of\s+(.+?)(?:\.\s|\.$|$)/i.exec(t);
+      if (m && !s.items.length) m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).forEach(bit => {
+        bit = bit.trim().replace(/\.$/, ""); if (!bit || bit.length > 60) return;
+        const n = /^(\d+|[a-z]+)\s+(.*)$/i.exec(bit); let q = 1, txt = bit;
+        if (n && (/^\d+$/.test(n[1]) || SQ_NUM[n[1].toLowerCase()] != null)) { q = /^\d+$/.test(n[1]) ? +n[1] : SQ_NUM[n[1].toLowerCase()]; txt = n[2]; }
+        txt = txt.trim(); if (txt) s.items.push({ q, t: txt[0].toUpperCase() + txt.slice(1) });
+      });
+    } else notes.push({ text: t, kind: /\b(have not|haven'?t|did not|didn'?t|does not|doesn'?t|not included|exclud|no )\b/i.test(t) ? "excl" : "internal", sys: s ? s.name : "" });
+  });
+  const sigL = sig.split("\n").slice(1).map(x => x.trim()).filter(Boolean);
+  return { systems: sys.map(s => ({ name: s.name, amt: s.amt, summary: s.desc.join(" "), items: s.items })), notes, company: sigL[0] || "", total, free: true };
+}
+let sqOut = null, sqOpts = {};
+async function sqOpen() {
+  if (!job) return toast("Open a job first.");
+  sqOut = null; $("sqText").value = ""; sqShow(); $("sqModal").hidden = false; setTimeout(() => $("sqText").focus(), 50);
+  if (teamOn && aiOk && !aiSt) { try { await aiLoad(); } catch (e) {} if (!sqOut) sqShow(); }
+}
+function sqAiOk() { return teamOn && aiOk && aiSt && aiSt.ready; }
+async function sqRead(useAi) {
+  const text = $("sqText").value.trim(); if (text.length < 10) return toast("Paste the sub's email in the box first.");
+  let out = null;
+  if (useAi) {
+    $("sqAi").disabled = true; $("sqAi").textContent = "✨ Reading…";
+    try {
+      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "subquote", text }) });
+      const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || "The AI didn't answer.");
+      out = o;
+    } catch (e) { toast((e.message || "The AI didn't answer.") + " Used the free reader instead."); }
+    $("sqAi").disabled = false; $("sqAi").textContent = "✨ Read it with AI (about 1¢)";
+  }
+  if (!out) out = sqFree(text);
+  const p = propOf(), l = vendors("falv"), blob = (out.company + "\n" + text).toLowerCase();
+  // the sub company: one on the Fire alarm and low voltage list whose name (or the person in brackets) is in the email
+  const ven = l.find(v => [v, ...(/\(([^)]+)\)/.exec(v) || []).slice(1)].some(x => x && x.length > 3 && blob.includes(x.toLowerCase().replace(/\s*\(.*\)/, "")))) || "";
+  sqOut = { systems: out.systems.map(s => ({ on: true, name: s.name, amt: s.amt, desc: s.summary || "", items: (s.items || []).map(i => ({ q: i.q != null ? i.q : i.qty, t: i.t || i.text })) })),
+    notes: out.notes.map(n => ({ text: n.text, sys: n.sys || "", go: n.kind === "excl" ? "excl" : n.kind === "clar" && n.sys ? "sys" : "off" })), total: out.total || 0, ai: !out.free, cost: out.cost };
+  sqOpts = { vendor: ven, showAmt: true, dropEmpty: true, unExcl: true, mk: p.mk.sub || "" };
+  sqShow();
+}
+function sqShow() {
+  const pv = $("sqPrev"), step1 = !sqOut;
+  $("sqStep1").hidden = !step1; pv.hidden = step1; $("sqAdd").hidden = step1; $("sqBack").hidden = step1;
+  $("sqAi").hidden = !step1 || !sqAiOk(); $("sqFree").hidden = !step1; $("sqFree").classList.toggle("primary", !sqAiOk());
+  if (step1) return;
+  const o = sqOut, p = propOf(), sum = o.systems.filter(s => s.on).reduce((t, s) => t + (+s.amt || 0), 0);
+  const empt = p.subs.filter(s => !+s.amt && !(s.desc || "").trim() && subList(s.name) === "falv"), stdX = exclStd().filter(x => /fire alarm|low voltage|data|security|camera/i.test(x) && !(p.exclOff || []).includes(x));
+  const L = vendors("falv");
+  pv.innerHTML = `<p class="hint">${o.ai ? "✨ The AI rewrote it for the proposal." : "Read for free, word for word."} Check it over. Type over anything to change it. Nothing is added until you tap <b>Add to the proposal</b>.</p>
+    ${o.systems.length ? "" : `<p class="hint sq-warn">No prices found. Each price line should look like: <b>Camera system - $6,400.00</b>. Tap <b>← Back</b> and check the paste, or add the systems below by hand.</p>`}
+    ${o.systems.map((s, i) => `<div class="sq-sys${s.on ? "" : " off"}">
+      <div class="sq-head"><label><input type="checkbox" data-sqon="${i}"${s.on ? " checked" : ""} aria-label="Add this system"></label><input class="bid-ln sq-name" data-sqf="name" data-sqi="${i}" value="${esc(s.name)}" aria-label="System name"><span class="sq-amt">$<input type="number" min="0" step="0.01" data-sqf="amt" data-sqi="${i}" value="${+s.amt || ""}" aria-label="Price"></span></div>
+      <textarea rows="3" data-sqf="desc" data-sqi="${i}" placeholder="What this system includes (prints on the proposal)">${esc(s.desc)}</textarea>
+      <table class="sq-items"><tr><th>Qty</th><th>Item (counts print on the proposal)</th><th></th></tr>${s.items.map((it, k) => `<tr><td><input type="number" min="0" step="1" data-sqq="${i}:${k}" value="${it.q}" aria-label="Count"></td><td><input class="bid-ln" data-sqt="${i}:${k}" value="${esc(it.t)}" aria-label="Item"></td><td><button class="btn sm" type="button" data-sqdel="${i}:${k}" aria-label="Remove">✕</button></td></tr>`).join("")}</table>
+      <button class="btn sm" type="button" data-sqnew="${i}">+ Add a count</button></div>`).join("")}
+    <button class="btn sm" type="button" id="sqAddSys">+ Add a system</button>
+    <p class="sq-total">Adds up to <b>${fmt$(sum)}</b>${o.total && Math.abs(o.total - sum) > 0.5 ? ` <span class="sq-warn">The quote says the total is ${fmt$(o.total)}. Check the prices.</span>` : ""}</p>
+    ${o.notes.length ? `<h3>Other things in the quote</h3><table class="sq-notes">${o.notes.map((n, i) => `<tr><td><textarea rows="2" data-sqn="${i}" aria-label="Note">${esc(n.text)}</textarea></td><td><select data-sqgo="${i}" aria-label="Where it goes">
+        <option value="excl"${n.go === "excl" ? " selected" : ""}>Put in Excluded</option>
+        ${o.systems.map((s, k) => `<option value="sys:${k}"${n.go === "sys" && n.sys === s.name || n.go === "sys:" + k ? " selected" : ""}>Note under ${esc(s.name)}</option>`).join("")}
+        <option value="incl"${n.go === "incl" ? " selected" : ""}>Put in Included</option>
+        <option value="off"${n.go === "off" ? " selected" : ""}>Leave it off (just for us)</option></select></td></tr>`).join("")}</table>` : ""}
+    <h3>Options</h3>
+    <label class="sq-opt">Sub company (never printed) <select id="sqVen"><option value="">None</option>${L.map(v => `<option${v === sqOpts.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+    <label class="sq-opt">Sub markup <input type="number" class="ts-pct" min="0" max="200" step="0.5" id="sqMk" value="${esc(sqOpts.mk)}" placeholder="0"> % <small>(goes on every sub line, same as the box on the Proposal tab)</small></label>
+    <label class="sq-opt"><input type="checkbox" id="sqShowAmt"${sqOpts.showAmt ? " checked" : ""}> Show each system's price on the proposal</label>
+    ${empt.length ? `<label class="sq-opt"><input type="checkbox" id="sqDrop"${sqOpts.dropEmpty ? " checked" : ""}> Take off the empty ${empt.map(s => esc(s.name)).join(" and ")} line${empt.length > 1 ? "s" : ""}</label>` : ""}
+    ${stdX.length ? `<label class="sq-opt"><input type="checkbox" id="sqUnX"${sqOpts.unExcl ? " checked" : ""}> Stop excluding: ${stdX.map(esc).join("; ")}</label>` : ""}`;
+  const sys = i => o.systems[+i];
+  pv.querySelectorAll("[data-sqon]").forEach(el => el.onchange = () => { sys(el.dataset.sqon).on = el.checked; sqShow(); });
+  pv.querySelectorAll("[data-sqf]").forEach(el => el.onchange = () => { const s = sys(el.dataset.sqi), f = el.dataset.sqf; s[f] = f === "amt" ? Math.max(0, +el.value || 0) : el.value; if (f === "amt") sqShow(); });
+  pv.querySelectorAll("[data-sqq]").forEach(el => el.onchange = () => { const [i, k] = el.dataset.sqq.split(":"); sys(i).items[k].q = Math.max(0, +el.value || 0); });
+  pv.querySelectorAll("[data-sqt]").forEach(el => el.onchange = () => { const [i, k] = el.dataset.sqt.split(":"); sys(i).items[k].t = el.value; });
+  pv.querySelectorAll("[data-sqdel]").forEach(b => b.onclick = () => { const [i, k] = b.dataset.sqdel.split(":"); sys(i).items.splice(+k, 1); sqShow(); });
+  pv.querySelectorAll("[data-sqnew]").forEach(b => b.onclick = () => { sys(b.dataset.sqnew).items.push({ q: 1, t: "" }); sqShow(); const ins = pv.querySelectorAll(`[data-sqt^="${b.dataset.sqnew}:"]`); if (ins.length) ins[ins.length - 1].focus(); });
+  $("sqAddSys").onclick = () => { o.systems.push({ on: true, name: "", amt: 0, desc: "", items: [] }); sqShow(); const n = pv.querySelectorAll(".sq-name"); n[n.length - 1].focus(); };
+  pv.querySelectorAll("[data-sqn]").forEach(el => el.onchange = () => { o.notes[+el.dataset.sqn].text = el.value; });
+  pv.querySelectorAll("[data-sqgo]").forEach(el => el.onchange = () => { o.notes[+el.dataset.sqgo].go = el.value; });
+  $("sqVen").onchange = e => { sqOpts.vendor = e.target.value; };
+  $("sqMk").onchange = e => { sqOpts.mk = e.target.value; };
+  $("sqShowAmt").onchange = e => { sqOpts.showAmt = e.target.checked; };
+  if ($("sqDrop")) $("sqDrop").onchange = e => { sqOpts.dropEmpty = e.target.checked; };
+  if ($("sqUnX")) $("sqUnX").onchange = e => { sqOpts.unExcl = e.target.checked; };
+}
+function sqApply() {
+  // pick up a box still being typed in (iPad: tapping the button may not fire its change first)
+  const a = document.activeElement; if (a && $("sqPrev").contains(a) && a.onchange) a.onchange();
+  const o = sqOut, p = propOf(), on = o.systems.filter(s => s.on && (s.name.trim() || +s.amt));
+  if (!on.length) return toast("Check at least one system to add.");
+  if (sqOpts.dropEmpty && $("sqDrop")) p.subs = p.subs.filter(s => !(!+s.amt && !(s.desc || "").trim() && !(s.items || []).length && subList(s.name) === "falv"));
+  const rows = on.map(s => ({ name: s.name.trim() || "Sub", amt: +s.amt || 0, ve: 0, useVe: false, vendor: sqOpts.vendor || "", desc: s.desc.trim(), items: s.items.filter(i => String(i.t).trim()).map(i => ({ q: +i.q || 0, t: String(i.t).trim() })), showAmt: !!sqOpts.showAmt, pasted: 1, src: s }));
+  o.notes.forEach(n => { const t = n.text.trim(); if (!t) return;
+    if (n.go === "excl") { if (!p.excl.includes(t)) p.excl.push(t); }
+    else if (n.go === "incl") { if (!p.incl.includes(t)) p.incl.push(t); }
+    else if (/^sys/.test(n.go)) { const k = n.go === "sys" ? o.systems.findIndex(s => s.name === n.sys) : +n.go.slice(4), r = rows.find(r => r.src === o.systems[k]); if (r) r.desc = (r.desc ? r.desc + " " : "") + t; } });
+  rows.forEach(r => delete r.src);
+  p.subs.push(...rows);
+  if (sqOpts.mk !== "" && sqOpts.mk != null) p.mk.sub = Math.max(0, +sqOpts.mk || 0);
+  if (sqOpts.unExcl && $("sqUnX")) { const x = p.exclOff || (p.exclOff = []); exclStd().filter(e => /fire alarm|low voltage|data|security|camera/i.test(e)).forEach(e => { if (!x.includes(e)) x.push(e); }); }
+  if (job) saveJob(job);
+  $("sqModal").hidden = true; sqOut = null; renderTakeoff();
+  toast(`Added ${rows.length} system${rows.length > 1 ? "s" : ""} (${fmt$(rows.reduce((t, r) => t + r.amt, 0))}) under Sub-contractor quotes.`);
+}
+$("sqAi").onclick = () => sqRead(true);
+$("sqFree").onclick = () => sqRead(false);
+$("sqBack").onclick = () => { sqOut = null; sqShow(); };
+$("sqAdd").onclick = sqApply;
+$("sqClose").onclick = () => { $("sqModal").hidden = true; };
+$("sqModal").addEventListener("keydown", e => { if (e.key === "Escape") $("sqModal").hidden = true; });
+// what prints under "Systems included": sub lines with a description or counts
+const sysPrinted = p => p.subs.filter(s => (+s.amt || (s.desc || "").trim() || (s.items || []).length) && ((s.desc || "").trim() || (s.items || []).some(i => String(i.t).trim())));
+function subDescRow(s, i) {
+  if (s.desc == null && !s.items) return "";
+  const items = s.items || [];
+  return `<tr class="sub-desc-row"><td colspan="3"><div class="sub-desc">
+    <textarea rows="2" data-s="${i}" data-f="desc" placeholder="What ${esc(s.name)} includes (prints on the proposal under Systems included)" aria-label="${esc(s.name)} description">${esc(s.desc || "")}</textarea>
+    ${items.length ? `<table class="sub-items">${items.map((it, k) => `<tr><td><input type="number" class="bid-q" min="0" step="1" data-siq="${i}:${k}" value="${it.q}" aria-label="Count"></td><td><input class="bid-ln" data-sit="${i}:${k}" value="${esc(it.t)}" placeholder="Item, like Smoke detectors" aria-label="Item"></td><td class="no-print"><button class="btn sm" type="button" data-sidel="${i}:${k}" aria-label="Remove">✕</button></td></tr>`).join("")}</table>` : ""}
+    <div class="no-print sq-opt"><button class="btn sm" type="button" data-sinew="${i}">+ Add a count</button> <label class="sq-opt"><input type="checkbox" data-s="${i}" data-f="showAmt"${s.showAmt ? " checked" : ""}> Show its price on the proposal</label> <button class="btn sm" type="button" data-sdoff="${i}">Take description off</button></div>
+  </div></td></tr>`;
 }
 function listRows(k, list, ph) {
   return list.map((x, i) => `<tr><td colspan="2"><input class="bid-ln" data-l="${k}" data-li="${i}" value="${esc(x)}"></td><td class="n no-print"><button class="btn sm" type="button" data-ldel="${k}" data-li="${i}">Delete</button></td></tr>`).join("") +
@@ -6668,6 +6878,18 @@ async function makeProposal() {
     secs.forEach(([sec, list]) => { need(30); text(sec, 10.5, "bold", M + 6); doc.setFontSize(9); doc.setTextColor(90); doc.text("Qty", M + 44, y, { align: "right" }); doc.setTextColor(0); y += 12;
       list.forEach(([q, x]) => { need(14); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(q.toLocaleString(), M + 44, y, { align: "right" }); doc.setFont("helvetica", "normal");
         doc.splitTextToSize(x, W - 2 * M - 62).forEach((ln, i) => { if (i) need(14); doc.text(ln, M + 56, y); y += 14; }); }); y += 3; }); y += 6; } }
+  // v253: sub systems (Paste a sub's quote): name (+ price), what it includes, and its counts, in the fixture list's style
+  { const subs = sysPrinted(p); if (subs.length) { text(ded ? "Systems taken off" : "Systems included", 12, "bold");
+    subs.forEach(s => { need(30);
+      const amt = (+(s.useVe && +s.ve ? s.ve : s.amt) || 0) * (1 + (+p.mk.sub || 0) / 100);
+      if (s.showAmt && amt && !p.showBreak) { doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(money(amt * sg), W - M, y, { align: "right" }); }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.splitTextToSize(s.name, W - 2 * M - 120).forEach(ln => { need(14); doc.text(ln, M + 6, y); y += 14; });
+      if ((s.desc || "").trim()) { doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.splitTextToSize(s.desc.trim(), W - 2 * M - 12).forEach(ln => { need(14); doc.text(ln, M + 6, y); y += 14; }); y += 2; }
+      const items = (s.items || []).filter(it => String(it.t).trim());
+      if (items.length) { need(28); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Qty", M + 44, y, { align: "right" }); doc.setTextColor(0); y += 12;
+        items.forEach(it => { need(14); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text((+it.q || 0).toLocaleString(), M + 44, y, { align: "right" }); doc.setFont("helvetica", "normal");
+          doc.splitTextToSize(String(it.t), W - 2 * M - 62).forEach((ln, i) => { if (i) need(14); doc.text(ln, M + 56, y); y += 14; }); }); }
+      y += 5; }); y += 4; } }
   text("Price", 12, "bold");
   if (p.showBreak) {
     const line = (k, v) => { need(15); doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.text(k, M + 10, y); doc.text(money(v * sg), W - M, y, { align: "right" }); y += 15; };
@@ -16396,6 +16618,14 @@ const HELP = [
     "Check the **Bid sheet** tab (labor and price).",
     "Tap the **Proposal** tab. Add your supplier quotes and subs, and tick **Show the price breakdown in the proposal** if you want it.",
     "Tap **Make the proposal PDF**."] },
+  { s: "Bid & proposal", t: "Paste a sub's quote (low voltage, fire alarm) into the proposal", k: "paste sub subcontractor quote low voltage fire alarm security camera data tv music email copy price system counts devices exclusions", ok: () => helpShown("bidBtn"), steps: [
+    "In the sub's email, press and hold on the text, tap **Select All**, then **Copy**.",
+    "{top:Bid & proposal}",
+    "Tap the **Proposal** tab. Under **Sub-contractor quotes**, tap **📋 Paste a sub's quote**.",
+    "Press and hold in the big box and tap **Paste**. Tap **✨ Read it with AI** (rewrites it to read professionally, about 1¢) or **Read it (free)** (word for word).",
+    "Check each system's name, price, description and counts. Type over anything. Tap **+ Add a count** for a missing item.",
+    "Under **Other things in the quote**, pick where each line goes: **Excluded**, a note under a system, **Included**, or **Leave it off**.",
+    "Tap **Add to the proposal**. Each system is now its own sub line, and prints under **Systems included** with its counts when you tap **Make the proposal PDF**."] },
   { s: "Bid & proposal", t: "Look at a proposal I made before (saved proposals)", k: "saved proposals history old proposal copy printed date time who made look back view past pdf change order", ok: () => helpShown("bidBtn"), steps: [
     "Every time you tap **Make the proposal PDF** (or **Print or save PDF** on a change order), the app saves that exact copy online by itself, with the date, time and who made it.",
     "{top:Bid & proposal}",
