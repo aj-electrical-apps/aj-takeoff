@@ -1968,7 +1968,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     </div>
     <div class="sched three">
       <div class="opt"><label for="pnlFt">Avg feet per circuit</label><input type="number" id="pnlFt" min="0" max="2000" step="5" value="50"></div>
-      <div class="opt"><label for="pnlHow">Wired with</label><select id="pnlHow"><option value="mc">MC cable</option><option value="conduit">EMT and wire</option></select></div>
+      <div class="opt"><label for="pnlHow">Wired with</label><select id="pnlHow"><option value="mc">MC cable</option><option value="mchcf">MC-HCF (medical grade)</option><option value="conduit">EMT and wire</option></select></div>
       <div class="opt"><label for="pnlMain">Main breaker</label><select id="pnlMain"></select></div>
     </div>
     <div class="pnl-tbl-wrap"><table class="brk-tbl" id="pnlTbl"></table></div>
@@ -2264,7 +2264,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsCoTab" aria-pressed="false">Change orders</button>
       <button class="btn" type="button" id="tsSavedTab" aria-pressed="false">Saved proposals</button>
       <button class="btn ts-dbo" type="button" id="tsDbo" aria-pressed="false" title="Adds a breaker for every dedicated item, plus one 20A breaker per 5 lights and per 6 receptacles">Design build options</button>
-      <button class="btn" type="button" id="tsRomex" aria-pressed="false" title="Switches every MC feed and every MC cable wire type to Romex (NM-B) of the same size. Conduit and low-voltage feeds stay as they are. Click again to put them back to MC.">All Romex</button>
+      <button class="btn" type="button" id="tsRomex" aria-pressed="false" title="Switches every MC feed and every MC cable wire type to Romex (NM-B) of the same size. Medical grade (MC-HCF) stays as it is. Conduit and low-voltage feeds stay as they are. Click again to put them back to MC.">All Romex</button>
       <label class="ts-all" id="tsAllBox"><span>Add to all footage</span><input type="number" id="tsAll" class="ts-pct" min="0" max="100" step="1" placeholder="%"><span>%</span><button class="btn sm" type="button" id="tsAllSet">Apply</button></label>
     </div>
     <p class="hint no-print" id="tsHint"></p>
@@ -2430,7 +2430,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     </div>
     <label class="ask-em"><input type="checkbox" id="askEm"> Emergency battery <span class="hint">(counts separately, shown with an E)</span></label>
     <div class="opt ask-box"><label for="askBox">Box size</label><select id="askBox"></select></div>
-    <div class="opt ask-wire"><label for="askWire">Fed with</label><select id="askWire"><option>EMT</option><option>MC cable</option></select></div>
+    <div class="opt ask-wire"><label for="askWire">Fed with</label><select id="askWire"><option>EMT</option><option>MC cable</option><option>MC-HCF (medical grade)</option></select></div>
     <datalist id="lvDescList"><option>Data</option><option>Phone</option><option>Data + phone</option><option>TV / coax</option><option>AV / HDMI</option><option>Wireless access point</option><option>Camera</option><option>Card reader</option><option>Speaker</option><option>Security / alarm</option><option>Thermostat</option><option>Nurse call</option><option>Future use</option></datalist>
     <div class="opt ask-mount"><label for="askMount">Mounting height</label><input type="text" id="askMount" list="mountList" placeholder="e.g. 16 ft"></div>
     <div class="opt ask-fan"><label for="askFan">Kind of fan</label><select id="askFan"><option>Wall exhaust fan</option><option>Standard ceiling fan</option><option>Big Ass Fan</option><option>Bathroom exhaust fan</option><option>Louvers</option></select></div>
@@ -4328,6 +4328,13 @@ const LIGHT_W = { "2x4 lay-in": 40, "2x2 lay-in": 30, "1x4 lay-in": 30, "Recesse
   "High bay": 150, "Linear pendant": 40, "Decorative pendant": 25, "Track light": 12, "Chandelier": 60, "Wall pack": 40, "Floodlight": 75, "Canopy light": 40, "Soffit light": 15, "Pole light": 150, "Bollard": 15, "Gooseneck": 20,
   "Exit sign": 3, "Wall-mount exit sign": 3, "Emergency battery light": 3, "Bug-eye emergency light": 3, "Exit/emergency combo": 5, "Remote emergency head": 2,
   "Vanity light": 15, "Wall sconce": 15, "Bed / reading light": 8, "Wall wash": 20, "Linear wall bracket": 25, "Step / stair light": 3, "Night / path light": 3, "Picture light": 8, "Interior wall pack": 25 };
+/* v251 (Jonathan 2026-12-15: "i need to add medgrade mc cable as a option"): healthcare MC cable (MC-HCF, also called hospital grade:
+   green insulated ground plus the armor as a second ground). It goes everywhere MC cable can be picked: run types, item wiring,
+   panel breakers, exterior "Fed with". Same connectors, straps and labor hours as regular MC; its own commodity price (kind mchcf).
+   All Romex leaves it alone: medical grade stays medical grade. */
+const MC_HCF = "MC-HCF (medical grade)";
+const isMcCable = c => c === "MC cable" || c === MC_HCF; // a run type's cable
+const isMcHow = h => h === "mc" || h === "mchcf"; // a breaker's or a feed's method
 /* Panel breakers (Jonathan 2026-10-28): a panel count can list its breakers, [{ a: amps, p: poles, n: how many, ft: avg feet, how: "mc" | "conduit" }].
    Each breaker goes on the count, supplier and bid sheets (times the panels placed), and adds its circuit wire like item wiring does. */
 const BRK_TYPES = ["Panel", "Service entrance"];
@@ -4338,7 +4345,7 @@ const brkSets = a => sizeForAmps("CU", a).sets; // parallel sets past 500 kcmil,
 const brkSt = r => r.st || (r.spare ? "spare" : "new"); // new, spare (breaker, no wire), existing (not priced), space (nothing)
 const BRK_ST = { new: "New", spare: "Spare", existing: "Existing", space: "Space" };
 const brkNeu = r => r.neu != null ? !!r.neu : r.p === 1 || (r.p === 3 && r.a >= 100); // 3-pole 100A and up is likely a panel feeder: carry a neutral // NEC 310.16 75°C copper with 240.4(D), #12 smallest
-const brkWires = r => r.how === "mc" ? r.p + (brkNeu(r) ? 1 : 0) : r.p + (brkNeu(r) ? 1 : 0) + 1; // MC has its own ground; conduit counts a ground wire
+const brkWires = r => isMcHow(r.how) ? r.p + (brkNeu(r) ? 1 : 0) : r.p + (brkNeu(r) ? 1 : 0) + 1; // MC has its own ground; conduit counts a ground wire
 const BRK_GAUGES = ["12", "10", "8", "6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0", "250", "300", "350", "400", "500", "600"];
 /* v231 (Jonathan 2026-12-02: "two of the same thing with different counts"): the panel's breaker list saved a picked conduit size
    without its inch mark (3/4 instead of 3/4"), so its conduit and fittings landed on the supplier list as a second "3/4 EMT ..." row.
@@ -4360,7 +4367,7 @@ function brkSpec(r) {
 // one circuit's parts: [qty, name, unit]. Conduit fittings match the supplier sheet (coupling every 10', strap every 3', 2 connectors per circuit)
 function brkParts(r) {
   const sp = brkSpec(r), ft = brkSt(r) === "new" && !r.main ? (+r.ft || 0) * sp.sets : 0; if (!ft) return [];
-  if (r.how === "mc") return [[ft, mcName({ method: "mc", gauge: sp.g, wires: brkWires(r) }), "ft"], [2, "MC connector", ""], [Math.ceil(ft / 6), "MC strap", ""]];
+  if (isMcHow(r.how)) return [[ft, mcName({ method: r.how, gauge: sp.g, wires: brkWires(r) }), "ft"], [2, "MC connector", ""], [Math.ceil(ft / 6), "MC strap", ""]];
   const nm = `${sp.cs} ${sp.ct}`;
   return [[ft, `${nm} conduit`, "ft"], [ft * sp.hots, `${gaugeTxt(sp.g)} THHN copper wire`, "ft"], [ft, `${gaugeTxt(sp.egc)} THHN copper ground wire`, "ft"],
     [2 * sp.sets, `${nm} connector`, ""], [Math.ceil(ft / 10), `${nm} coupling`, ""], [Math.ceil(ft / 3), `${nm} strap`, ""]];
@@ -4369,14 +4376,14 @@ function renderBrk() {
   const tb = $("brkBody"); if (!tb) return;
   const opt = (list, v, lab) => list.map(o => `<option value="${esc(o)}"${String(o) === String(v) ? " selected" : ""}>${esc(lab ? lab(o) : o)}</option>`).join("");
   tb.innerHTML = brkRows.map((r, i) => {
-    const sp = brkSpec(r), mc = r.how === "mc", n = +r.n || 0, parts = brkParts(r);
+    const sp = brkSpec(r), mc = isMcHow(r.how), n = +r.n || 0, parts = brkParts(r);
     const gOpts = `<option value="">${gaugeTxt(sp.nec)} NEC</option>` + opt(BRK_GAUGES.filter(g => g !== sp.nec), r.g || "", gaugeTxt);
     const csOpts = `<option value="">${sp.necCs} NEC</option>` + opt(CSIZES.filter(c => c !== sp.necCs), csFix(r.cs) || "");
     const ctOpts = `<option value="">EMT</option>` + opt(brkCT().filter(c => c !== "EMT"), r.ct || "");
     const list = parts.map(([q, nm, u]) => `${(q * n).toLocaleString()}${u ? " " + u : ""} ${esc(nm)}`).join(" · ");
     return `<tr data-i="${i}"><td><select data-f="a">${opt(BRK_AMPS, r.a, x => x + "A")}</select></td><td><select data-f="p">${opt([1, 2, 3], r.p)}</select></td>
     <td><input type="number" data-f="n" min="0" max="200" step="1" value="${r.n}"></td><td><input type="number" data-f="ft" min="0" max="2000" step="5" value="${r.ft}"></td>
-    <td><select data-f="how"><option value="mc"${mc ? " selected" : ""}>MC</option><option value="conduit"${!mc ? " selected" : ""}>Conduit</option></select></td>
+    <td><select data-f="how"><option value="mc"${r.how === "mc" ? " selected" : ""}>MC</option><option value="mchcf"${r.how === "mchcf" ? " selected" : ""}>MC-HCF (medical)</option><option value="conduit"${!mc ? " selected" : ""}>Conduit</option></select></td>
     <td><select data-f="g">${gOpts}</select></td><td><select data-f="cs"${mc ? " disabled" : ""}>${csOpts}</select></td><td><select data-f="ct"${mc ? " disabled" : ""}>${ctOpts}</select></td>
     <td><select data-f="st" title="New is priced and wired. Spare is a breaker with no wire. Existing and Space aren't priced.">${Object.entries(BRK_ST).map(([k, v]) => `<option value="${k}"${brkSt(r) === k ? " selected" : ""}>${v}</option>`).join("")}</select></td><td><button type="button" class="x" data-del="${i}" title="Remove" aria-label="Remove">×</button></td></tr>
     <tr class="brk-parts" data-i="${i}"><td colspan="10"><label class="brk-neu"><input type="checkbox" data-main="${i}"${r.main ? " checked" : ""}> Main breaker</label> ${r.main ? "The panel's main: counted once, no circuit wire." : brkSt(r) === "existing" ? "Existing: not priced." : brkSt(r) === "space" ? "Space: nothing to buy." : brkSt(r) === "spare" ? "Spare: breaker only, no wire." : `<label class="brk-neu"><input type="checkbox" data-neu="${i}"${brkNeu(r) ? " checked" : ""}> Neutral</label> ${sp.sets > 1 ? `<b>${sp.sets} parallel sets.</b> ` : ""}` + (list ? `<b>Parts for ${n}:</b> ${list}` : "No wire (0 feet).")}</td></tr>`;
@@ -4801,9 +4808,9 @@ const catBox = (cat, t) => !!cat.box && cat.box.includes(t);
 // Exterior lights (Jonathan 2026-10-31): wall and ceiling fixtures are fed with EMT or MC, picked with the fixture; poles and bollards with PVC or rigid
 const EXT_GROUND = ["Pole light", "Bollard"];
 // connector sizes come from the fixture's feed conduit when it has one (the supplier needs a size on every connector, 2026-10-31)
-const EXT_WIRES = { EMT: s => [[2, `${s} raintight EMT compression connector`]], "MC cable": () => [[2, '3/8" MC connector, wet location (12/2-10/2)']],
+const EXT_WIRES = { EMT: s => [[2, `${s} raintight EMT compression connector`]], "MC cable": () => [[2, '3/8" MC connector, wet location (12/2-10/2)']], [MC_HCF]: () => [[2, '3/8" MC connector, wet location (12/2-10/2)']],
   PVC: s => [[1, `${s} PVC male adapter`]], Rigid: s => [[1, `${s} rigid grounding bushing`]] };
-const extWires = t => EXT_GROUND.includes(t) ? ["PVC", "Rigid"] : ["EMT", "MC cable"];
+const extWires = t => EXT_GROUND.includes(t) ? ["PVC", "Rigid"] : ["EMT", "MC cable", MC_HCF];
 const catWire = (cat, t) => cat.key === "ext";
 const extWireParts = (t, w, f) => { const k = extWires(t).includes(w) ? w : extWires(t)[0], size = f && f.method === "conduit" && f.size ? f.size : k === "EMT" ? '1/2"' : '3/4"'; return EXT_WIRES[k](size); };
 const askAnswer = () => {
@@ -5410,6 +5417,7 @@ const feedOf = () => job ? (job.feed || (job.feed = {})) : exampleFeed;
 const FEED_GROUPS = ["ceil", "open", "ext", "emer", "fans", "sw", "ctl", "rcp", "flr", "spec", "rmt", "lights", "switches", "recept", "special"];
 const feedable = d => !!d && FEED_GROUPS.includes(d.group) && !d.drop;
 function feedPreset(d) {
+  if (/^Hospital-grade/.test(d.kindName || "")) return { method: "mchcf", conduit: "EMT", size: '3/4"', gauge: "12", wires: 2, ft: 25 };
   if (/^Dedicated (receptacle|GFCI)$/.test(d.kindName || "")) return { method: "mc", conduit: "EMT", size: '3/4"', gauge: "12", wires: 2, ft: 50 };
   if (d.kindName === "Dedicated drop") return { method: "conduit", conduit: "EMT", size: '3/4"', gauge: "12", wires: 3, ft: 100 };
   // pole lights and specialty receptacles start empty: Jonathan fills those in per job
@@ -5421,8 +5429,8 @@ function feedPreset(d) {
 }
 const feedFor = d => ({ ...feedPreset(d), ...(feedOf()[d.id] || {}) });
 const ROMEX_PART = { "MC pop-in connector": "Romex connector", "MC connector": "Romex connector", "MC strap": "Romex staple" };
-const FEED_METHODS = { mc: "MC cable", mclv: "MC with low-voltage", romex: "Romex (NM-B)", conduit: "Conduit and wire" };
-const mcName = f => f.method === "romex" ? `${f.gauge}/${f.wires} Romex (NM-B)` : `${f.gauge}/${f.wires} MC cable${f.method === "mclv" ? " with low-voltage pair" : ""}`;
+const FEED_METHODS = { mc: "MC cable", mchcf: "MC-HCF (medical grade)", mclv: "MC with low-voltage", romex: "Romex (NM-B)", conduit: "Conduit and wire" };
+const mcName = f => f.method === "romex" ? `${f.gauge}/${f.wires} Romex (NM-B)` : f.method === "mchcf" ? `${f.gauge}/${f.wires} MC-HCF cable (medical grade)` : `${f.gauge}/${f.wires} MC cable${f.method === "mclv" ? " with low-voltage pair" : ""}`;
 const feedText = f => !f.ft ? "not set yet, click to add" : f.method === "conduit" ? `${f.ft}' of ${f.size} ${f.conduit} with ${f.wires}x ${gaugeTxt(f.gauge)} each` : `${f.ft}' of ${mcName(f)} each`;
 let feedOpen = null; // count sheet row whose wiring editor is open
 const extraOf = () => coCur() ? (coCur().extra || (coCur().extra = { ...(job.extra || {}) })) : altCur() ? (altCur().extra || (altCur().extra = { ...(job.extra || {}) })) : job ? (job.extra || (job.extra = {})) : exampleExtra;
@@ -5489,6 +5497,7 @@ function takeoffRows() {
       add(`${w.id}:c`, `${w.size} ${w.conduit}`, wireLabel(w), lf * runs, `${w.size} ${w.conduit} conduit`);
       add(`${w.id}:p`, "Pull string", `${runs > 1 ? `${runs} runs × ` : ""}${fmtLF(lf)} · ${wireLabel(w)}`, lf * runs, "Pull string");
     } else if (w.conduit === "Romex (NM-B)") add(`${w.id}:c`, `Romex ${w.count}x ${gaugeTxt(w.gauge)}${w.ground ? " + GND" : ""}`, wireLabel(w), lf * sets, `Romex (NM-B), ${w.count}/${gaugeTxt(w.gauge)}${w.ground ? ` with ${gaugeTxt(w.ground)} ground` : ""}`);
+    else if (w.conduit === MC_HCF) add(`${w.id}:c`, `MC-HCF medical ${w.count}x ${gaugeTxt(w.gauge)}${w.ground ? " + GND" : ""}`, wireLabel(w), lf * sets, `MC-HCF cable (medical grade), ${w.count}/${gaugeTxt(w.gauge)}${w.ground ? ` with ${gaugeTxt(w.ground)} ground` : ""}`);
     else if (w.conduit === "MC cable") add(`${w.id}:c`, `MC cable ${w.count}x ${gaugeTxt(w.gauge)}${w.ground ? " + GND" : ""}`, wireLabel(w), lf * sets, `MC cable, ${w.count}/${gaugeTxt(w.gauge)}${w.ground ? ` with ${gaugeTxt(w.ground)} ground` : ""}`);
     else {
       if (w.conduit !== "No conduit") add(`${w.id}:c`, `${w.size} ${w.conduit}`, wireLabel(w), lf * sets, `${w.size} ${w.conduit} conduit`);
@@ -5529,7 +5538,7 @@ function takeoffRows() {
       counts.push({ id: `brk:${c.id}:${i}`, brk: true, asm: "", feed: null, label: "", name: `${r.a}A ${r.p}-pole breaker${st === "spare" ? " (spare)" : ""}`, what: `In ${pn}${q > 1 ? ` (${r.n} each × ${q} panels)` : ""}`, qty: n, by: [], color: c.color, group: "gr", code: `bkr|${r.p}` });
       if (!r.ft || st !== "new") return;
       const sp = brkSpec(r), w = brkWires(r), base = n * r.ft * sp.sets, sub = `${n} × ${r.ft}'${sp.sets > 1 ? ` × ${sp.sets} sets` : ""} for ${r.a}A ${r.p}-pole in ${pn}`, k = `brk:${c.id}:${i}`;
-      if (r.how === "mc") { const f = { method: "mc", gauge: sp.g, wires: w }; foot.push({ key: `${k}:m`, label: mcName(f), sub, base, pct: +ex[`${k}:m`] || 0, sup: mcName(f), color: c.color }); counts[counts.length - 1].parts = [[2, "MC connector"], [Math.ceil(r.ft / 6), "MC strap"]]; }
+      if (isMcHow(r.how)) { const f = { method: r.how, gauge: sp.g, wires: w }; foot.push({ key: `${k}:m`, label: mcName(f), sub, base, pct: +ex[`${k}:m`] || 0, sup: mcName(f), color: c.color }); counts[counts.length - 1].parts = [[2, "MC connector"], [Math.ceil(r.ft / 6), "MC strap"]]; }
       else {
         const nm = `${sp.cs} ${sp.ct}`;
         foot.push({ key: `${k}:c`, label: nm, sub, base, pct: +ex[`${k}:c`] || 0, sup: `${nm} conduit`, color: c.color, conn: 2 * n * sp.sets });
@@ -5802,7 +5811,7 @@ function laborKeyForMat(name) {
     return "mc|" + sz;
   }
   // MC cable: '12/2 MC cable' (feeds) or 'MC cable, 3/#12 with #12 ground' (runs) -> nearest MC row
-  let mc = name.match(/^#?(\d+)\/(\d+) MC cable/) || name.match(/^MC cable, (\d+)\/#?(\d+)/);
+  let mc = name.match(/^#?(\d+)\/(\d+) MC(?:-HCF)? cable/) || name.match(/^MC(?:-HCF)? cable(?: \(medical grade\))?, (\d+)\/#?(\d+)/); // v251: medical grade = same hours as MC
   if (mc) {
     let g = +(name.startsWith("MC") ? mc[2] : mc[1]), n = +(name.startsWith("MC") ? mc[1] : mc[2]);
     if (!g) g = 12; if (g > 12) g = 12;
@@ -6135,7 +6144,7 @@ function cmPrices() {
 }
 const cmHas = () => Object.keys(cmPrices()).some(k => k !== "_");
 function saveCm(o) { cmCache = o; try { localStorage.setItem(CM_KEY, JSON.stringify(o)); } catch (e) {} settingsTouch(CM_KEY); }
-const CM_KINDS = { cu: "Copper wire (THHN)", al: "Aluminum wire (XHHW)", bare: "Bare copper", romex: "Romex (NM-B)", mc: "MC cable",
+const CM_KINDS = { cu: "Copper wire (THHN)", al: "Aluminum wire (XHHW)", bare: "Bare copper", romex: "Romex (NM-B)", mc: "MC cable", mchcf: "MC-HCF (medical grade)",
   emt: "EMT conduit", rigid: "Rigid (GALV) conduit", imc: "IMC conduit", pvc40: "PVC Sch 40 conduit", pvc80: "PVC Sch 80 conduit" };
 const cmPipe = k => /^(emt|rigid|imc|pvc40|pvc80)$/.test(k);
 // what a section header or an item name is: wire, cable or conduit kind; "x" = on the sheet but not something the app draws (SER, SEU, URD, UF)
@@ -6144,6 +6153,7 @@ function cmKind(s) {
   if (/\b(SER|SEU|URD|UF)\b/.test(s)) return "x";
   if (/BARE/.test(s)) return "bare";
   if (/ROMEX|\bNM\b|NM-B/.test(s)) return "romex";
+  if (/\bHCF\b|HOSPITAL|HEALTH ?CARE|MEDICAL|\bMED\b/.test(s)) return "mchcf";
   if (/\bMC\b/.test(s)) return "mc";
   if (/XHHW|\bAL\b|ALUM/.test(s)) return "al";
   if (/THHN|THWN|\bCU\b|COPPER/.test(s)) return "cu";
@@ -6163,7 +6173,7 @@ function cmKeyFor(kind, label) {
     const sz = m[1] ? `${m[1]}-${m[2] || 1}/${m[3]}` : m[4] ? `${m[4]}-${m[5]}/${m[6]}` : m[7] || m[8];
     return CSIZES.includes(sz + '"') ? `${kind}|${sz}` : null;
   }
-  if (kind === "romex" || kind === "mc") { const m = L.match(/(\d+)\s*\/\s*(\d)\b/); return m ? `${kind}|${m[1]}/${m[2]}` : null; }
+  if (kind === "romex" || kind === "mc" || kind === "mchcf") { const m = L.match(/(\d+)\s*\/\s*(\d)\b/); return m ? `${kind}|${m[1]}/${m[2]}` : null; }
   const m = L.match(/^#?\s*(\d\/0|\d{3}|\d{1,2})(?!\d)/); if (!m || !GAUGES.includes(m[1])) return null;
   if (kind === "cu") return `cu|${m[1]}|${/\bSOL/.test(L) ? "sol" : "str"}`;
   return `${kind}|${m[1]}`;
@@ -6228,6 +6238,8 @@ async function cmReadFile(f) {
 function cmKeyForMat(n) {
   let m = n.match(/^(.+?)" (EMT|PVC Sch 40|PVC Sch 80|Rigid \(RMC\)|IMC) conduit$/);
   if (m) return `${{ "EMT": "emt", "PVC Sch 40": "pvc40", "PVC Sch 80": "pvc80", "Rigid (RMC)": "rigid", "IMC": "imc" }[m[2]]}|${m[1]}`;
+  m = n.match(/^#?(\d+)\/(\d+) MC-HCF cable/); if (m) return `mchcf|${m[1]}/${m[2]}`;
+  m = n.match(/^MC-HCF cable \(medical grade\), (\d+)\/#?(\d+)/); if (m) return `mchcf|${m[2]}/${m[1]}`;
   m = n.match(/^#?(\d+)\/(\d+) (MC cable|Romex)/); if (m) return `${m[3] === "Romex" ? "romex" : "mc"}|${m[1]}/${m[2]}`;
   m = n.match(/^(MC cable|Romex \(NM-B\)), (\d+)\/#?(\d+)/); if (m) return `${m[1] === "MC cable" ? "mc" : "romex"}|${m[3]}/${m[2]}`;
   m = n.match(/^(?:#(\S+)|(\d{3}) kcmil) (.*?)\s*(copper|aluminum)( ground)? wire$/);
@@ -6388,7 +6400,7 @@ function renderCm() {
     };
   }
 }
-const cmLabel = k => { const [kind, a, b] = k.split("|"); return cmPipe(kind) ? `${a}" ${CM_KINDS[kind].replace(/ conduit$/, "")}` : kind === "cu" ? `${gaugeTxt(a)} ${b === "sol" ? "solid" : "stranded"}` : kind === "romex" || kind === "mc" ? `${a} ${kind === "mc" ? "MC" : "Romex"}` : `${gaugeTxt(a)} ${kind === "bare" ? "bare" : "AL"}`; };
+const cmLabel = k => { const [kind, a, b] = k.split("|"); return cmPipe(kind) ? `${a}" ${CM_KINDS[kind].replace(/ conduit$/, "")}` : kind === "cu" ? `${gaugeTxt(a)} ${b === "sol" ? "solid" : "stranded"}` : kind === "romex" || kind === "mc" || kind === "mchcf" ? `${a} ${kind === "mc" ? "MC" : kind === "mchcf" ? "MC-HCF" : "Romex"}` : `${gaugeTxt(a)} ${kind === "bare" ? "bare" : "AL"}`; };
 // under the proposal's Wire and Conduit quotes on a design build job: where the number comes from, or a button to use the sheet
 let cmJ = null;
 function cmQRow(p, q, i) {
@@ -8106,7 +8118,7 @@ const impWireFt = id => impList().reduce((t, im) => !inScope(im) ? t : t + im.ro
 function impWireNew(it) {
   const t = `${it.desc} ${it.tag}`;
   const conduit = /hdpe|\bhdp\b/i.test(t) ? (/sdr\s*13|thin/i.test(t) ? HDPE_THIN : HDPE_THICK) : /pvc[^,]*80|sch(edule)?\.?\s*80/i.test(t) ? "PVC Sch 80" : /pvc/i.test(t) ? "PVC Sch 40" : /rigid|\brmc\b|\bgrc\b/i.test(t) ? "Rigid (RMC)" : /\bimc\b/i.test(t) ? "IMC"
-    : /seal ?tite|lfmc|liquid/i.test(t) ? "Sealtite (LFMC)" : /flex|\bfmc\b/i.test(t) ? "Flex (FMC)" : /\bmc\b/i.test(t) ? "MC cable" : /romex|nm-?b/i.test(t) ? "Romex (NM-B)"
+    : /seal ?tite|lfmc|liquid/i.test(t) ? "Sealtite (LFMC)" : /flex|\bfmc\b/i.test(t) ? "Flex (FMC)" : /\bmc\b/i.test(t) && /\bhcf\b|hospital|health ?care|medical|\bmed\b/i.test(t) ? MC_HCF : /\bmc\b/i.test(t) ? "MC cable" : /romex|nm-?b/i.test(t) ? "Romex (NM-B)"
     : /\bemt\b/i.test(t) ? "EMT" : /thhn|thwn|xhhw|\bwire\b/i.test(t) ? "No conduit" : "EMT";
   const m = t.match(/(\d+(?:[- ]\d\/\d)?|\d\/\d)\s*(?:"|''|in\b\.?|inch)/i) || t.match(/\b(\d+(?:[- ]\d\/\d)?|\d\/\d)\b/);
   const sz = m && `${m[1].replace(" ", "-")}"`, size = NOPIPE.includes(conduit) ? "" : CSIZES.includes(sz) ? sz : '3/4"';
@@ -8145,7 +8157,7 @@ function impRunSup(t) {
     const ty = /emt/i.test(m[2]) ? "EMT" : /pvc/i.test(m[2]) ? (m[3] === "80" ? "PVC Sch 80" : "PVC Sch 40") : /imc/i.test(m[2]) ? "IMC" : "Rigid (RMC)";
     return `${m[1].replace(" ", "-")}" ${ty} conduit`;
   }
-  if ((m = t.match(/#?(\d{1,2})\s*\/\s*(\d)\b[^,]*\bmc\b|\bmc\b[^,]*?#?(\d{1,2})\s*\/\s*(\d)\b/i))) return `${m[1] || m[3]}/${m[2] || m[4]} MC cable`;
+  if ((m = t.match(/#?(\d{1,2})\s*\/\s*(\d)\b[^,]*\bmc\b|\bmc\b[^,]*?#?(\d{1,2})\s*\/\s*(\d)\b/i))) return `${m[1] || m[3]}/${m[2] || m[4]} ${/\bhcf\b|hospital|health ?care|medical|\bmed\b/i.test(t) ? "MC-HCF cable (medical grade)" : "MC cable"}`;
   if ((m = t.match(/#?\s*(\d{1,2}|[1-4]\/0)\s*(?:awg|ga)?\s*(thhn|thwn|xhhw|bare)|(thhn|thwn|xhhw|bare)[^#\d]*#?\s*(\d{1,2}|[1-4]\/0)/i))) {
     const g = m[1] || m[4], ins = (m[2] || m[3]).toUpperCase(), al = /\b(al|alum|aluminum)\b/i.test(t);
     return ins === "BARE" ? `#${g} bare copper wire` : `#${g} ${ins === "THWN" ? "THHN" : ins} ${al ? "aluminum" : "copper"} wire`;
@@ -8547,7 +8559,7 @@ $("tsRomex").onclick = () => {
   if (!n) return toast("Nothing on MC cable to change.");
   if (job) { job.romexBack = nb; saveJob(job); } else exampleRomexBack = nb;
   renderTakeoff();
-  toast(`Changed ${n} item${n === 1 ? "" : "s"} to Romex. Conduit and low-voltage left alone. Click All Romex again to go back.`);
+  toast(`Changed ${n} item${n === 1 ? "" : "s"} to Romex. Conduit, low-voltage and medical grade (MC-HCF) left alone. Click All Romex again to go back.`);
 };
 $("tsDbo").onclick = () => { const on = !dboOn(); if (job) { job.dbo = on; saveJob(job); } else exampleDbo = on; renderTakeoff(); toast(on ? "Design build breakers added to the count, supplier and bid sheets." : "Design build breakers taken off."); };
 $("notesBtn").onclick = () => openTakeoff("notes");
@@ -9520,8 +9532,8 @@ const wireOf = id => id ? wiresList().find(w => w.id === id) : null;
 /* v198 HDPE (Jonathan 2026-11-20 "add HDPE thin and thick"): the two common electrical HDPE walls, SDR 13.5 (thinner) and SDR 11 (thicker) */
 const HDPE_THIN = "HDPE thin (SDR 13.5)", HDPE_THICK = "HDPE thick (SDR 11)";
 const isHdpe = c => /^HDPE/.test(c || "");
-const CONDUITS = ["EMT", "PVC Sch 40", "PVC Sch 80", HDPE_THIN, HDPE_THICK, "Rigid (RMC)", "IMC", "Flex (FMC)", "Sealtite (LFMC)", "MC cable", "Romex (NM-B)", "No conduit"];
-const NOPIPE = ["MC cable", "Romex (NM-B)", "No conduit"]; // cable types: no conduit size
+const CONDUITS = ["EMT", "PVC Sch 40", "PVC Sch 80", HDPE_THIN, HDPE_THICK, "Rigid (RMC)", "IMC", "Flex (FMC)", "Sealtite (LFMC)", "MC cable", MC_HCF, "Romex (NM-B)", "No conduit"];
+const NOPIPE = ["MC cable", MC_HCF, "Romex (NM-B)", "No conduit"]; // cable types: no conduit size
 const CSIZES = ['1/2"', '3/4"', '1"', '1-1/4"', '1-1/2"', '2"', '2-1/2"', '3"', '3-1/2"', '4"'];
 const GAUGES = ["14", "12", "10", "8", "6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0", "250", "300", "350", "400", "500", "600", "750"];
 const INSUL = ["STR", "SOL", "THHN STR", "THHN SOL", "XHHW", "XHHW-2 AL", "USE-2", "Bare"];
@@ -9583,7 +9595,7 @@ function wireSpec(w) {
   if (isJH(w)) return `J-hooks every ${w.interval || 5}'`;
   if (isPull(w)) return `${(w.runs || 1) > 1 ? `${w.runs} runs of ` : ""}${w.size} ${w.conduit}${innerTxt(w)} · pull string${w.trench ? ` · underground ${trenchLabel(w)}` : ""}`;
   const sets = w.sets > 1 ? `${w.sets} sets of ` : "", amps = w.amps ? `${w.amps}A ${w.mat === "AL" ? "AL" : "CU"} · ` : "";
-  const pipe = w.conduit === "No conduit" ? "" : w.conduit === "MC cable" || w.conduit === "Romex (NM-B)" ? w.conduit : `${w.size} ${w.conduit}${innerTxt(w)}`;
+  const pipe = w.conduit === "No conduit" ? "" : isMcCable(w.conduit) || w.conduit === "Romex (NM-B)" ? w.conduit : `${w.size} ${w.conduit}${innerTxt(w)}`;
   const wire = `${w.count}x ${gaugeTxt(w.gauge)} ${w.ins}` + (w.ground ? ` + ${gaugeTxt(w.ground)} GND` : "");
   return amps + sets + (pipe ? `${pipe} · ${wire}` : wire) + (w.trench ? ` · underground ${trenchLabel(w)}` : "");
 }
@@ -9714,7 +9726,7 @@ function wirePreview() {
 ["wLabel", "wConduit", "wSize", "wCount", "wGauge", "wIns", "wGround", "wSets", "wDepth", "wFill", "wWidth", "wRuns", "wFillDepth", "wSpacer", "wTrench", "wSweep", "wSweepR", "wSweepSch", "wInner", "wInnerN", "wInnerSz"].forEach(id => $(id).addEventListener("input", wirePreview));
 $("wKind").addEventListener("input", () => {
   // underground runs are usually PVC; going back to wire picks EMT again
-  if ($("wKind").value === "ug" && ["EMT", "MC cable", "Romex (NM-B)", "No conduit", "Flex (FMC)", "Sealtite (LFMC)"].includes($("wConduit").value)) $("wConduit").value = "PVC Sch 40";
+  if ($("wKind").value === "ug" && ["EMT", "MC cable", MC_HCF, "Romex (NM-B)", "No conduit", "Flex (FMC)", "Sealtite (LFMC)"].includes($("wConduit").value)) $("wConduit").value = "PVC Sch 40";
   else if ($("wKind").value === "wire" && $("wConduit").value === "PVC Sch 40" && !editingWire && !$("wTrench").checked) $("wConduit").value = "EMT";
   if ($("wKind").value === "pull" && NOPIPE.includes($("wConduit").value)) $("wConduit").value = "EMT";
   wirePreview();
@@ -16276,6 +16288,11 @@ const HELP = [
     "Tap along the path, at every turn.",
     "Tap **Finish run** (or double-tap at the end). Tap **Done** when finished.",
     "To draw more of it later, tap that run type in the **Conduit & wire** list."] },
+  { s: "Measuring & runs", t: "Use medical grade MC cable (MC-HCF)", k: "medical grade medgrade med hospital healthcare hcf mc cable green ground", ok: () => helpShown("addWireBtn"), steps: [
+    "**A run type:** {tools}. Under **Conduit & wire**, tap **+ Add run type** (or tap the pencil on one you have). For **Conduit**, pick **MC-HCF (medical grade)**, then **Save and draw**.",
+    "**Wiring for an item** (like receptacles): {top:Count sheet}, tap **Wiring** under the item, and set **How it's fed** to **MC-HCF (medical grade)**. Tap **Done**. Hospital-grade receptacles start on it.",
+    "**Panel breakers:** in the panel's breaker list (or the **Wired with** box when you read a panel schedule), pick **MC-HCF (medical)**.",
+    "It goes on the material list as **MC-HCF cable (medical grade)**, with the same connectors, straps and labor hours as MC. **All Romex** leaves it alone."] },
   { s: "Measuring & runs", t: "Price a ditch with nothing in it", k: "ditch trench dig backfill underground", ok: () => helpShown("addDitchBtn"), steps: [
     "{tools}. Under **Conduit & wire**, tap **+ Ditch only**.",
     "Fill in the depth, width and backfill, then draw it like a run."] },
