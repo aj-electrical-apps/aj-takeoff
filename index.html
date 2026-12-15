@@ -1085,7 +1085,19 @@ html.ph-lay #altPh:not([hidden]) { display: inline-flex; position: fixed; top: 8
   body.print-ts .no-print { display: none !important; }
   body.print-ts .ts-logo { display: block; height: .62in; width: auto; margin: 0 0 10px; }
   body.print-ts .ts-table td, body.print-ts .ts-table th { border-color: #999; color: #000; }
+  /* v252 (Jonathan 2026-12-15: "my parts list needs to save to pdf [without] cutting the sides off"): a Takeoff window that was dragged
+     somewhere kept its slide (transform) on paper, so the list printed shifted sideways and ran off the page. On paper it always sits
+     at the left edge, fits the page width, wraps long names, and the page itself never clips (body is overflow hidden on screen). */
+  html:has(body.print-ts), body.print-ts { height: auto !important; overflow: visible !important; }
+  body.print-ts #takeoffModal, body.print-ts #takeoffModal .modal-card { transform: none !important; left: auto !important; top: auto !important; margin: 0 !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; }
+  body.print-ts .ts-wrap { overflow: visible !important; max-width: 100%; }
+  body.print-ts .ts-table { width: 100% !important; max-width: 100%; }
+  body.print-ts .ts-table td:not(.n), body.print-ts .ts-table th:not(.n) { overflow-wrap: anywhere; word-break: break-word; }
+  body.print-ts .ts-table input, body.print-ts .ts-table select { max-width: 100%; }
+  body.print-ts .ts-table img { max-width: 100%; height: auto; }
+  body.print-ts .ts-head { flex-wrap: wrap; }
 }
+@page { margin: .4in; }
 .modal-card p { margin: 0; }
 .opt { display: grid; gap: 6px; }
 .opt > label, .opt > .lbl { font-weight: 600; }
@@ -1285,7 +1297,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v250<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v252<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -16401,7 +16413,9 @@ const HELP = [
   { s: "Bid & proposal", t: "Print the count sheet or supplier list", k: "count sheet supplier material list print email copy", ok: () => helpShown("takeoffBtn"), steps: [
     "{top:Count sheet}",
     "Tap the tab you want: **Count sheet**, **Supplier sheet** or **Underground sub**.",
-    "Tap **Print or save PDF**, **Email** or **Copy** at the bottom."] },
+    "Tap **Print or save PDF**, **Email** or **Copy** at the bottom.",
+    { p: "To keep a PDF: in the print window, pinch out on the page picture (or tap **Share** at the top), then **Save to Files**.", d: "To keep a PDF: in the print window, set **Destination** to **Save as PDF**, then tap **Save**." },
+    "The list always fits the page, even if you dragged the window to one side."] },
   { s: "Bid & proposal", t: "Leave an \"as needed\" item off the supplier list", k: "not needed supplier skip as needed checklist", ok: () => helpOffice() && can("counts"), steps: [
     "{top:Count sheet}, then tap the **Supplier sheet** tab.",
     "Tap **Not needed** on the item. It won't go to the supplier."] },
