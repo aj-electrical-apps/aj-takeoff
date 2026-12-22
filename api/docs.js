@@ -14,7 +14,7 @@ import { jobOk as mayOpen } from "../lib/team-store.js";
 const notSub = who => !(who && roleKey(who.r) === "sub"); // scope letters can carry our price: not for subcontractor logins
 const okId = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
 const okKey = k => typeof k === "string" && /^[\w-]{1,120}$/.test(k);
-export const KINDS = ["scope", "addendum", "spec", "rfi", "invite", "report", "email", "other"];
+export const KINDS = ["scope", "addendum", "spec", "rfi", "quote", "invite", "report", "email", "other"];
 async function blobs(job) {
   const out = [];
   let cursor;
@@ -42,6 +42,11 @@ const fields = (b, rec) => {
   if (b.late != null) rec.late = !!b.late; // came in later from the Bid inbox (shows as new)
   if (b.drv != null) rec.drv = str(b.drv, 80); // the Drive file it came from (Bid inbox / From Drive), so it isn't added twice
   if (b.chars != null && Number.isFinite(+b.chars)) rec.chars = Math.max(0, Math.round(+b.chars));
+  // v254 supplier quotes (Jonathan 2026-12-22): who sent it, which proposal quote line it's for, and the total read off it
+  if (b.vendor != null) rec.vendor = str(b.vendor, 120).trim();
+  if (b.qfor != null) rec.qfor = str(b.qfor, 80).trim();
+  if (b.total != null) rec.total = Number.isFinite(+b.total) && +b.total > 0 ? Math.round(+b.total * 100) / 100 : 0;
+  if (b.subtotal != null) rec.subtotal = Number.isFinite(+b.subtotal) && +b.subtotal > 0 ? Math.round(+b.subtotal * 100) / 100 : 0;
 };
 
 async function docsOf(job) {
@@ -61,7 +66,9 @@ export async function GET(request) {
     const who = await whoIs(request);
     if (!okId(id) || !notSub(who) || !await mayOpen(who, id)) return Response.json({ error: "Bad job" }, { status: 400 });
     const { docs } = await docsOf(id);
-    return Response.json({ docs }, { headers: { "Cache-Control": "no-store" } });
+    // supplier quotes carry our material prices: only logins that can see prices get them (v254)
+    const seeCost = has(who, "cost") || has(who, "admin");
+    return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote") }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }

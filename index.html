@@ -476,6 +476,14 @@ tr.cm-qrow td { padding-top: 0; }
 .doc-paste { display: grid; gap: 8px; margin: 8px 0; } .doc-paste textarea { width: 100%; font: inherit; }
 .doc-vtop { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .doc-vtop .spacer { flex: 1; }
 .doc-text { white-space: pre-wrap; word-break: break-word; max-height: min(62vh, 700px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.45; background: var(--panel, #fff); }
+/* v254 supplier quotes: see the quote's pages in the app, and the quote under its line on the Proposal tab */
+#docModal { z-index: 26; }
+.doc-pics { max-height: min(66vh, 760px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #868e96; -webkit-overflow-scrolling: touch; }
+.doc-pics canvas, .doc-pics img { display: block; width: 100%; height: auto; margin: 0 auto 8px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.doc-pics .hint { color: #fff; }
+.qd-row td { padding-top: 0 !important; } .qd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.qd-doc { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; background: color-mix(in srgb, var(--accent, #3a62c8) 10%, transparent); border-radius: 6px; padding: 3px 6px; }
+.qd-doc small, .doc-row .doc-q { color: var(--muted); }
 .doc-text .doc-pg { display: block; font-weight: 700; color: var(--muted); border-top: 1px dashed var(--line); margin: 10px 0 4px; padding-top: 6px; white-space: normal; } .doc-text .doc-pg:first-child { border-top: 0; margin-top: 0; }
 .fw-list { list-style: none; margin: 0; padding: 0; } .fw-list li.sh { font-weight: 700; margin-top: 10px; }
 .fw-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 4px; color: inherit; font: inherit; cursor: pointer; }
@@ -1317,7 +1325,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v253<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v254<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -2038,7 +2046,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   <div class="modal-card trk-card doc-card">
     <h2 id="docTitle">Job documents</h2>
     <div id="docMain">
-      <p class="hint" id="docHint">Scope letters, addenda, specs, RFI answers: everything for this job in one place. Everyone on the job sees them, and the app reads every word so you can search them.</p>
+      <p class="hint" id="docHint">Scope letters, addenda, specs, RFI answers, supplier quotes: everything for this job in one place. Everyone on the job sees them, and the app reads every word so you can search them.</p>
       <div class="row fw-row"><input type="search" id="docQ" placeholder="Search the documents (like GFCI, generator, by others)" maxlength="80" enterkeyhint="search" autocomplete="off"></div>
       <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docDrv" hidden title="Bring scope letters, addenda and specs straight in from the job's Google Drive folder">📁 From Drive</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
       <div id="docDrvBox" class="doc-paste" hidden>
@@ -2057,9 +2065,10 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <div class="trk-wrap"><div id="docList" class="doc-list"></div></div>
     </div>
     <div id="docView" hidden>
-      <div class="doc-vtop"><button class="btn sm" type="button" id="docBack">← Back to the documents</button><a class="btn sm" id="docOrig" target="_blank" rel="noopener" style="text-decoration:none">Open the original</a><span class="spacer"></span><button class="btn sm" type="button" id="docPrevHit" title="Last one found">‹</button><span id="docHitN" class="hint"></span><button class="btn sm" type="button" id="docNextHit" title="Next one found">›</button></div>
+      <div class="doc-vtop"><button class="btn sm" type="button" id="docBack">← Back to the documents</button><a class="btn sm" id="docOrig" target="_blank" rel="noopener" style="text-decoration:none">Open the original</a><button class="btn sm" type="button" id="docMode" hidden></button><span class="spacer"></span><button class="btn sm" type="button" id="docPrevHit" title="Last one found">‹</button><span id="docHitN" class="hint"></span><button class="btn sm" type="button" id="docNextHit" title="Next one found">›</button></div>
       <h3 id="docVName"></h3>
       <div class="doc-text" id="docText"></div>
+      <div class="doc-pics" id="docPics" hidden></div>
     </div>
     <div class="actions"><button class="btn" type="button" id="docClose">Close</button></div>
   </div>
@@ -6474,7 +6483,7 @@ function renderProp() {
   <tr class="sec"><td colspan="3">Supplier quotes <button class="btn sm no-print" type="button" id="prLists" style="float:right">${prShowLists ? "Close name lists" : "Edit name lists"}</button></td></tr>
   ${prShowLists ? `<tr class="no-print"><td colspan="3"><div class="pr-lists">${Object.keys(VLISTS).map(k => `<label>${VLISTS[k].title} (one per line)<textarea rows="8" data-vl="${k}">${esc(vendors(k).join("\n"))}</textarea></label>`).join("")}</div><button class="btn sm primary" type="button" id="prListsSave">Save the lists</button> <button class="btn sm" type="button" id="prListsReset">Put back the starting names</button></td></tr>` : ""}
   <tr class="pr-head"><td>Item</td><td class="n">Supplier · National account · Quote $ · Tax %</td><td class="n">VE price $ · use VE</td></tr>
-  ${p.quotes.map((q, i) => `<tr><td><input class="bid-ln" data-q="${i}" data-f="name" value="${esc(q.name)}" aria-label="Quote name"> <button class="btn sm no-print" type="button" data-qdel="${i}">Delete</button></td><td class="n">${vendorIn(`data-q="${i}"`, q.vendor, "Supplier", "sup")} ${vendorIn(`data-q="${i}"`, q.natl, "National acct", "natl", "natl", "pr-natl")} ${money(q.base, `data-q="${i}" data-f="base" aria-label="${esc(q.name)} quote"`)} <span class="pr-qtax" title="Tax % on this quote. Leave it blank to use the Tax on material % below."><input type="number" class="ts-pct" min="0" max="30" step="0.01" data-q="${i}" data-f="tax" value="${q.tax != null && q.tax !== "" ? q.tax : ""}" placeholder="${+p.tax || 0}" aria-label="Tax percent on ${esc(q.name)}">% tax</span></td><td class="n">${money(q.ve, `data-q="${i}" data-f="ve" aria-label="${esc(q.name)} VE price"`)} <input type="checkbox" data-q="${i}" data-f="useVe"${q.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(q.name)}"></td></tr>${cmQRow(p, q, i)}`).join("")}
+  ${p.quotes.map((q, i) => `<tr><td><input class="bid-ln" data-q="${i}" data-f="name" value="${esc(q.name)}" aria-label="Quote name"> <button class="btn sm no-print" type="button" data-qdel="${i}">Delete</button></td><td class="n">${vendorIn(`data-q="${i}"`, q.vendor, "Supplier", "sup")} ${vendorIn(`data-q="${i}"`, q.natl, "National acct", "natl", "natl", "pr-natl")} ${money(q.base, `data-q="${i}" data-f="base" aria-label="${esc(q.name)} quote"`)} <span class="pr-qtax" title="Tax % on this quote. Leave it blank to use the Tax on material % below."><input type="number" class="ts-pct" min="0" max="30" step="0.01" data-q="${i}" data-f="tax" value="${q.tax != null && q.tax !== "" ? q.tax : ""}" placeholder="${+p.tax || 0}" aria-label="Tax percent on ${esc(q.name)}">% tax</span></td><td class="n">${money(q.ve, `data-q="${i}" data-f="ve" aria-label="${esc(q.name)} VE price"`)} <input type="checkbox" data-q="${i}" data-f="useVe"${q.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(q.name)}"></td></tr>${cmQRow(p, q, i)}${qdRow(i)}`).join("")}
   <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddQ">+ Add a quote</button></td></tr>
   <tr class="sec"><td colspan="3">Sub-contractor quotes</td></tr>
   ${p.subs.map((s, i) => `<tr><td><input class="bid-ln" data-s="${i}" data-f="name" value="${esc(s.name)}" aria-label="Sub name"> <button class="btn sm no-print" type="button" data-sdel="${i}">Delete</button>${s.desc == null && !s.items ? `<div class="no-print" style="margin-top:4px"><button class="btn sm" type="button" data-sdesc="${i}" title="Add a description and counts that print on the proposal">📝 Description &amp; counts</button></div>` : ""}</td><td class="n">${vendorIn(`data-s="${i}"`, s.vendor, "Sub company", subList(s.name))} ${money(s.amt, `data-s="${i}" data-f="amt" aria-label="${esc(s.name)} quote"`)}</td><td class="n">${money(s.ve, `data-s="${i}" data-f="ve" aria-label="${esc(s.name)} VE price"`)} <input type="checkbox" data-s="${i}" data-f="useVe"${s.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(s.name)}"></td></tr>${subDescRow(s, i)}`).join("")}
@@ -6532,7 +6541,7 @@ function renderProp() {
     <label>Address<input data-c="address" value="${esc(c.address)}"></label>
     <label>License #<input data-c="license" value="${esc(c.license)}"></label>
   </div></td></tr>
-  <tr class="no-print"><td colspan="3"><button class="btn primary" type="button" id="prMake">Make the proposal PDF</button> <button class="btn" type="button" id="prSaved">🗂 Saved proposals</button> <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prBreak"${p.showBreak ? " checked" : ""}> Show the price breakdown in the proposal</label>${coCur() ? ` <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prSheets"${p.coSheets !== false ? " checked" : ""}> Add the sheets I marked (${coSheets(coScope).length})</label>` : ""}<input type="file" id="prFile" accept="application/pdf,image/*" hidden></td></tr>
+  <tr class="no-print"><td colspan="3"><button class="btn primary" type="button" id="prMake">Make the proposal PDF</button> <button class="btn" type="button" id="prSaved">🗂 Saved proposals</button> <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prBreak"${p.showBreak ? " checked" : ""}> Show the price breakdown in the proposal</label>${coCur() ? ` <label class="bid-opt" style="display:inline-flex"><input type="checkbox" id="prSheets"${p.coSheets !== false ? " checked" : ""}> Add the sheets I marked (${coSheets(coScope).length})</label>` : ""}<input type="file" id="prFile" accept="application/pdf,image/*" hidden><input type="file" id="qdFile" accept="application/pdf,image/*,.pdf,.heic,.xlsx,.xls,.csv,.docx" hidden></td></tr>
   </tbody>`;
   t.innerHTML = h + Object.keys(VLISTS).map(k => `<datalist id="prList-${k}">${vendors(k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
   const save = (re = true) => { if (job) saveJob(job); if (re) renderTakeoff(); };
@@ -6547,6 +6556,9 @@ function renderProp() {
   t.querySelectorAll("[data-sinew]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sinew]; (s.items || (s.items = [])).push({ q: 1, t: "" }); save(); const ins = $("tsTable").querySelectorAll(`[data-sit^="${b.dataset.sinew}:"]`); if (ins.length) ins[ins.length - 1].focus(); });
   t.querySelectorAll("[data-sdoff]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sdoff]; if ((s.desc || "").trim() || (s.items || []).length) { if (!confirm(`Take the description and counts off ${s.name}? The price stays.`)) return; } delete s.desc; delete s.items; delete s.showAmt; save(); });
   $("prPasteS").onclick = sqOpen;
+  // v254: the supplier's own quote under each quote line
+  $("qdFile").onchange = () => { const f = [...$("qdFile").files]; $("qdFile").value = ""; qdAttach(f); };
+  qdFill();
   t.querySelectorAll("[data-vsel]").forEach(sel => sel.onchange = () => {
     const [kind, i] = sel.dataset.vsel.split("="), q = (kind === "data-q" ? p.quotes : p.subs)[i], box = sel.nextElementSibling;
     if (sel.value === "__other") { box.hidden = false; box.value = ""; q.vendor = ""; box.focus(); }
@@ -10556,7 +10568,7 @@ function fwSearch(qs, label, typed) {
    so every login sees the same list. When one is added, this device reads every word out of it once: the PDF's own text, or
    the free picture reader (Tesseract, the same one Find words uses) for scanned pages and photos, or the words in a Word file.
    Those words are saved online too, so anyone can search them right away, here and in Find words. */
-const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec", "Specs"], ["rfi", "RFI answer"], ["invite", "Bid invite"], ["report", "Report"], ["email", "Email"], ["other", "Other"]];
+const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec", "Specs"], ["rfi", "RFI answer"], ["quote", "Supplier quote"], ["invite", "Bid invite"], ["report", "Report"], ["email", "Email"], ["other", "Other"]];
 const docKindName = k => (DOC_KINDS.find(x => x[0] === k) || DOC_KINDS[DOC_KINDS.length - 1])[1];
 const DOC_OCR_MAX = 80; // scanned pages read with the picture reader per document (about 10-20 seconds a page)
 let docs = null, docsFor = "", docsErr = "", docsLoading = null, docTxt = new Map(), docShowGone = false, docCur = null;
@@ -10592,11 +10604,13 @@ function docGuess(name, text) {
   if (/\brfi\b/i.test(n)) return { kind: "rfi", num: "" };
   if (/invit|\bitb\b|bid form|bid package/i.test(n)) return { kind: "invite", num: "" };
   if (/geotech|soils?\b|report|survey/i.test(n)) return { kind: "report", num: "" };
+  if (/quot(e|ation)\b/i.test(n)) return { kind: "quote", num: "" };
   if (/\.(eml|msg)$/i.test(n)) return { kind: "email", num: "" };
   if (/addendum/i.test(t)) return { kind: "addendum", num };
   if (/scope (of work|letter)|scope:/i.test(t)) return { kind: "scope", num: "" };
   if (/request for information|\brfi\b/i.test(t)) return { kind: "rfi", num: "" };
   if (/invitation to bid|bid invitation/i.test(t)) return { kind: "invite", num: "" };
+  if (/\bquot(e|ation)\s*(#|no\.?|number|date)|\bquotation\b/i.test(t)) return { kind: "quote", num: "" };
   return { kind: "other", num: "" };
 }
 // ---- reading the words out of a file (all on this device)
@@ -10711,6 +10725,7 @@ function docLoad(force, light) {
     finally { docsLoading = null; }
     if (docsFor !== jid) return;
     docDraw(); docDot();
+    try { if (!$("takeoffModal").hidden) qdFill(); } catch (e) {}
     if (fw && !$("fwModal").hidden) fwDrawList();
   })();
 }
@@ -10753,6 +10768,15 @@ function docHow(d) {
   const w = d.how === "ocr" ? "read from the scan" : d.how === "mixed" ? "words read (some from scans)" : d.how === "typed" ? "typed in" : "words read";
   return `✓ ${w}${!p && d.textUrl ? " · loading…" : ""}${d.more ? ` · <span class="doc-warn">${d.more} more scanned page${d.more === 1 ? "" : "s"} not read</span>` : ""}`;
 }
+// v254: a supplier quote's line in Documents: who sent it, its total, and which proposal quote line it goes with
+function docQuoteHtml(d, may) {
+  const lines = job && job.prop && job.prop.quotes ? job.prop.quotes.map(q => q.name).filter(Boolean) : ["Gear", "Lighting", "Switching", "Misc material", "Wire", "Conduit"];
+  if (d.qfor && !lines.some(n => n.toLowerCase() === d.qfor.toLowerCase())) lines.push(d.qfor);
+  const sup = vendors("sup"); if (d.vendor && !sup.includes(d.vendor)) sup.push(d.vendor);
+  const tot = d.total ? ` · Total ${fmt$(d.total)}${d.subtotal ? ` (${fmt$(d.subtotal)} before tax)` : ""}` : "";
+  if (!may) return `<br><span class="doc-q">From ${esc(d.vendor || "?")}${d.qfor ? ` · for ${esc(d.qfor)}` : ""}${tot}</span>`;
+  return `<br><span class="doc-q">From <select data-dqven="${esc(d.key)}" aria-label="Supplier"><option value="">Pick the supplier</option>${sup.map(v => `<option${v === d.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select> for <select data-dqfor="${esc(d.key)}" aria-label="Which quote line on the proposal"><option value="">Pick the proposal line</option>${lines.map(n => `<option${n.toLowerCase() === (d.qfor || "").toLowerCase() ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>${tot}</span>`;
+}
 function docDraw() {
   if ($("docModal").hidden || !$("docView").hidden) return;
   const L = $("docList"), q = $("docQ").value.trim(), may = docMay();
@@ -10774,12 +10798,12 @@ function docDraw() {
   const order = DOC_KINDS.map(k => k[0]), row = d => {
     const kindSel = may && !d.gone ? `<select data-dkind="${esc(d.key)}" title="What kind of document">${DOC_KINDS.map(([k, n]) => `<option value="${k}"${k === d.kind ? " selected" : ""}>${n}</option>`).join("")}</select>` : "";
     const btns = d.gone ? (docMine(d) ? `<button class="btn sm" type="button" data-dback="${esc(d.key)}">↩ Bring back</button>` : "")
-      : `${d.textUrl ? `<button class="btn sm primary" type="button" data-dread="${esc(d.key)}">Read</button>` : ""}${d.url ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open</a>` : ""}${kindSel}` +
+      : `${docPicOk(d) ? `<button class="btn sm primary" type="button" data-dview="${esc(d.key)}" title="See its pages here in the app">👁 View</button>` : ""}${d.textUrl ? `<button class="btn sm${docPicOk(d) ? "" : " primary"}" type="button" data-dread="${esc(d.key)}">Read</button>` : ""}${d.url ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open</a>` : ""}${kindSel}` +
         (may ? `<button class="btn sm" type="button" data-dren="${esc(d.key)}" title="Rename it">✎</button>` : "") +
         (may && d.url && (d.how === "none" || d.more) && /pdf|image/.test(d.type || "") ? `<button class="btn sm" type="button" data-dscan="${esc(d.key)}">🔎 Scan again</button>` : "") +
         (docMine(d) ? `<button class="btn sm" type="button" data-ddel="${esc(d.key)}" title="Admin or the person who added it">✕ Delete</button>` : "");
     const nw = docNew(d);
-    return `<div class="doc-row${d.gone ? " gone" : ""}"><div class="doc-nm">${nw ? `<span class="doc-new">🆕 New: came in from the Drive folder</span><br>` : ""}<b>${esc(docTitle(d))}</b><br><small>${d.gone ? `Deleted ${esc(docWhen(d.gone.at))} by ${esc(d.gone.by || "")}` : `Added ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""} · ${docHow(d)}`}${docReplHtml(d, nw)}</small></div><div class="doc-b">${btns}</div></div>`;
+    return `<div class="doc-row${d.gone ? " gone" : ""}"><div class="doc-nm">${nw ? `<span class="doc-new">🆕 New: came in from the Drive folder</span><br>` : ""}<b>${esc(docTitle(d))}</b><br><small>${d.gone ? `Deleted ${esc(docWhen(d.gone.at))} by ${esc(d.gone.by || "")}` : `Added ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""} · ${docHow(d)}`}${docReplHtml(d, nw)}${d.kind === "quote" && !d.gone ? docQuoteHtml(d, may) : ""}</small></div><div class="doc-b">${btns}</div></div>`;
   };
   const groups = order.map(k => [k, live.filter(d => (order.includes(d.kind) ? d.kind : "other") === k)]).filter(g => g[1].length);
   groups.forEach(g => g[1].sort((a, b) => g[0] === "addendum" ? (+a.num || 0) - (+b.num || 0) || String(a.at).localeCompare(String(b.at)) : String(b.at).localeCompare(String(a.at))));
@@ -10788,7 +10812,11 @@ function docDraw() {
     (gone.length ? `<p><button class="btn sm" type="button" id="docGoneT">${docShowGone ? "Hide" : "Show"} deleted (${gone.length})</button></p>` + (docShowGone ? gone.map(row).join("") : "") : "");
   const find = k => docs.find(x => x.key === k);
   L.querySelectorAll("[data-dread]").forEach(b => b.onclick = () => docOpenText(find(b.dataset.dread), "", 0));
-  L.querySelectorAll("[data-dkind]").forEach(s => s.onchange = () => docEdit(find(s.dataset.dkind), { kind: s.value, ...(s.value === "addendum" && !find(s.dataset.dkind).num ? { num: docGuess(find(s.dataset.dkind).name).num || "" } : {}) }, "Saved."));
+  L.querySelectorAll("[data-dview]").forEach(b => b.onclick = () => docOpenPics(find(b.dataset.dview)));
+  L.querySelectorAll("[data-dqfor]").forEach(s => s.onchange = () => docEdit(find(s.dataset.dqfor), { qfor: s.value }, s.value ? `It shows under ${s.value} on the Proposal tab now.` : "Saved."));
+  L.querySelectorAll("[data-dqven]").forEach(s => s.onchange = () => docEdit(find(s.dataset.dqven), { vendor: s.value }, "Saved."));
+  L.querySelectorAll("[data-dkind]").forEach(s => s.onchange = () => { const d = find(s.dataset.dkind), pg = docTxt.get(d.textUrl) || [], qt = s.value === "quote" ? qtTotals(pg) : null;
+    docEdit(d, { kind: s.value, ...(s.value === "addendum" && !d.num ? { num: docGuess(d.name).num || "" } : {}), ...(qt && !d.total ? { total: qt.total, subtotal: qt.sub } : {}), ...(s.value === "quote" && !d.vendor ? { vendor: qtVendor(d.name, pg) } : {}) }, s.value === "quote" ? "Saved. Pick which proposal line it's for." : "Saved."); });
   L.querySelectorAll("[data-dren]").forEach(b => b.onclick = () => {
     const d = find(b.dataset.dren), nm = prompt("Name for this document:", d.name); if (nm == null || !nm.trim()) return;
     const num = d.kind === "addendum" ? prompt("Addendum number (leave blank if none):", d.num || "") : null;
@@ -10805,10 +10833,11 @@ async function docEdit(d, ch, msg) {
     const nd = await docPost({ op: "edit", id: d.jid || docsFor, key: d.key, ...ch });
     if (nd) Object.keys(d).forEach(k => delete d[k]), Object.assign(d, nd); else Object.assign(d, ch);
     docDraw(); if (msg) toast(msg);
+    try { if (!$("takeoffModal").hidden) qdFill(); } catch (e) {}
   } catch (e) { toast(/admin|person who added/i.test(e.message) ? e.message : "Couldn't save that. Check your internet and try again."); }
 }
 // jid0: another job than the one open (the Bid inbox adding a late addendum); returns how many went in
-async function docAddFiles(files, quiet, jid0) {
+async function docAddFiles(files, quiet, jid0, extra) {
   if (!(jid0 ? can("edit") || can("sheets") || can("cost") : docMay()) || !files.length) return [];
   const jid = jid0 || segId(job.id), added = []; let ok = 0, bad = [];
   for (let i = 0; i < files.length; i++) {
@@ -10818,11 +10847,13 @@ async function docAddFiles(files, quiet, jid0) {
     try {
       let rd = { pages: [], how: "none", more: 0 };
       try { rd = await docRead(f, label); } catch (e) {}
-      const text = rd.pages.join("\n"), g = docGuess(f.name, text), stamp = docStamp(i);
+      const text = rd.pages.join("\n"), g = extra && extra.kind ? { kind: extra.kind, num: "" } : docGuess(f.name, text), stamp = docStamp(i);
+      const qt = g.kind === "quote" ? qtTotals(rd.pages) : null, ex = { ...(extra || {}) };
+      if (g.kind === "quote" && !ex.vendor) ex.vendor = qtVendor(f.name, rd.pages);
       busy(`Saving ${label} online…`, .9, f.name);
       const url = await docPut(`team/docs/${jid}/f-${stamp}.${ext.toLowerCase()}`, f, f.type);
       const textUrl = rd.pages.some(p => p.trim()) ? await docSaveText(jid, rd.pages, stamp) : "";
-      const d = await docPost({ op: "add", id: jid, url, textUrl, name: f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim() || "Document", kind: g.kind, num: g.num, pages: rd.pages.length, how: textUrl ? rd.how : "none", chars: text.length, type: f.type || ext, size: f.size, more: rd.more, drv: f.drvId || "", late: !!f.late });
+      const d = await docPost({ op: "add", id: jid, url, textUrl, name: f.name.replace(/\.\w{1,5}$/, "").replace(/[_]+/g, " ").trim() || "Document", kind: g.kind, num: g.num, pages: rd.pages.length, how: textUrl ? rd.how : "none", chars: text.length, type: f.type || ext, size: f.size, more: rd.more, drv: f.drvId || "", late: !!f.late, ...(qt ? { total: qt.total, subtotal: qt.sub } : {}), ...ex });
       if (d && docsFor === jid && docs && !docs.some(x => x.key === d.key)) docs.unshift(d);
       if (d) { d.file = f; d.jid = jid; added.push(d); }
       ok++;
@@ -10851,6 +10882,8 @@ function docOpenText(d, q, hitI) {
   if (!d) return;
   docCur = { d, q, i: Math.max(0, hitI || 0) };
   $("docMain").hidden = true; $("docView").hidden = false;
+  docPicTok++; $("docPics").hidden = true; $("docPics").innerHTML = ""; $("docText").hidden = false;
+  const mb = $("docMode"); mb.hidden = !docPicOk(d); mb.textContent = "📄 See the pages"; mb.onclick = () => docOpenPics(d);
   $("docVName").textContent = docTitle(d) + (d.how === "ocr" || d.how === "mixed" ? " (words read from a scan: check the original for anything important)" : "");
   const o = $("docOrig"); o.hidden = !d.url; if (d.url) o.href = d.url;
   const pages = docTxt.get(d.textUrl) || [], nq = docNorm(q).trim().toLowerCase();
@@ -10869,6 +10902,95 @@ function docOpenText(d, q, hitI) {
   docCur.n = n;
   $("docHitN").textContent = n ? "" : ""; $("docPrevHit").hidden = $("docNextHit").hidden = n < 2;
   docHitGo(0);
+}
+/* v254 (Jonathan 2026-12-22: "add a way put in supplier qoutes so they can be viewed in the app"): see a document's own
+   pages right here (PDF pages drawn with pdf.js, or the photo), not only its words. Used by 👁 View on any PDF or photo. */
+let docPicTok = 0;
+const docIsImg = d => /image/.test(d.type || "") || /\.(png|jpe?g|gif|webp)$/i.test(d.url || "");
+const docIsPdf = d => /pdf/.test(d.type || "") || /\.pdf$/i.test(d.url || "");
+const docPicOk = d => !!d && !!d.url && (docIsImg(d) || docIsPdf(d));
+async function docOpenPics(d) {
+  if (!d) return;
+  if (!docPicOk(d)) return docOpenText(d, "", 0);
+  docCur = { d, q: "", i: 0, pics: true };
+  $("docMain").hidden = true; $("docView").hidden = false;
+  $("docVName").textContent = docTitle(d) + (d.kind === "quote" && d.vendor && !d.name.toLowerCase().includes(d.vendor.toLowerCase()) ? ` · ${d.vendor}` : "");
+  const o = $("docOrig"); o.hidden = false; o.href = d.url;
+  const mb = $("docMode"); mb.hidden = !d.textUrl; mb.textContent = "🔎 Search the words"; mb.onclick = () => docOpenText(d, "", 0);
+  $("docPrevHit").hidden = $("docNextHit").hidden = true; $("docHitN").textContent = "";
+  $("docText").hidden = true;
+  const P = $("docPics"), tok = ++docPicTok;
+  P.hidden = false; P.scrollTop = 0; P.innerHTML = `<p class="hint">Getting the pages…</p>`;
+  try {
+    if (docIsImg(d)) { P.innerHTML = `<img src="${esc(d.url)}" alt="${esc(d.name)}">`; return; }
+    if (!window.pdfjsLib) throw new Error("pdf");
+    const data = window.AJ_DOC_GET ? await window.AJ_DOC_GET(d.url) : new Uint8Array(await (await fetch(d.url)).arrayBuffer());
+    const pdf = await pdfjsLib.getDocument({ data }).promise;
+    if (tok !== docPicTok) return;
+    P.innerHTML = "";
+    // sharp enough to read the small print, small enough for an iPad (a quote is usually 1-5 pages)
+    const n = Math.min(pdf.numPages, 15), W = Math.min(1400, Math.max(700, (P.clientWidth || 800) * Math.min(2, window.devicePixelRatio || 1)));
+    for (let i = 1; i <= n; i++) {
+      const pg = await pdf.getPage(i); if (tok !== docPicTok) return;
+      const vp = pg.getViewport({ scale: W / pg.getViewport({ scale: 1 }).width }), c = document.createElement("canvas");
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height); c.setAttribute("aria-label", `Page ${i}`);
+      P.appendChild(c);
+      await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+    if (pdf.numPages > n) P.insertAdjacentHTML("beforeend", `<p class="hint">Showing the first ${n} of ${pdf.numPages} pages. Tap <b>Open the original</b> for the rest.</p>`);
+  } catch (e) { if (tok === docPicTok) P.innerHTML = `<p class="hint">Couldn't show it here. Tap <b>Open the original</b> to see it.</p>`; }
+}
+// the totals written on a supplier's quote: the last "Total" line, and a "Subtotal" (before tax) if it has one
+function qtTotals(pages) {
+  const lines = (pages || []).join("\n").split(/\n/);
+  const amt = l => { const m = [...String(l).matchAll(/(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/g)]; return m.length ? +(m[m.length - 1][1].replace(/,/g, "") + "." + m[m.length - 1][2]) : 0; };
+  let sub = 0, total = 0;
+  lines.forEach((l, i) => {
+    if (!/total/i.test(l) || /total\s*(qty|quantity|weight|lbs|items|pieces|pcs)|tax\s*total|total\s*tax|freight/i.test(l)) return;
+    const v = amt(l) || (lines[i + 1] && !/[a-z]{3}/i.test(lines[i + 1]) ? amt(lines[i + 1]) : 0);
+    if (!v) return;
+    if (/sub\s*-?\s*total|merchandise|material\s*total|net\s*total/i.test(l)) sub = v; else total = v;
+  });
+  if (sub && total && sub > total) sub = 0;
+  return { sub, total: total || sub };
+}
+// which supplier sent it: the first name from the Suppliers list written in it
+function qtVendor(name, pages) {
+  const t = (String(name || "") + " \n " + (pages || []).slice(0, 2).join(" \n ")).toLowerCase();
+  return vendors("sup").find(v => { const w = v.toLowerCase().split(/\s+/); return t.includes(v.toLowerCase()) || (w.length > 1 && t.includes(w.slice(0, 2).join(" "))) || (w[0].length >= 6 && new RegExp("\\b" + w[0].replace(/[^a-z0-9]/g, "") + "\\b").test(t)); }) || "";
+}
+// Proposal tab: the quotes saved for each supplier quote line, with 👁 View quote and 📎 Attach
+const qdOn = () => teamOn && !!job && !job.example && !docSub() && can("cost");
+const qdFor = q => docs && job && docsFor === segId(job.id) ? docs.filter(d => !d.gone && d.kind === "quote" && (d.qfor || "").trim().toLowerCase() === String(q.name || "").trim().toLowerCase()) : [];
+const qdRow = i => qdOn() ? `<tr class="no-print qd-row"><td colspan="3"><div class="qd" data-qdl="${i}"></div></td></tr>` : "";
+let qdIdx = -1;
+function qdFill() {
+  const t = $("tsTable"); if (!t || tsView !== "prop") return;
+  const boxes = t.querySelectorAll("[data-qdl]"); if (!boxes.length) return;
+  if (!docs || docsFor !== segId(job.id)) { if (!docsLoading) docLoad(false, true); return; } // fills in when the list comes
+  const p = propOf(), may = docMay();
+  boxes.forEach(b => {
+    const i = +b.dataset.qdl, q = p.quotes[i]; if (!q) return;
+    const L = qdFor(q);
+    b.innerHTML = L.map(d => { const v = d.subtotal || d.total, use = may && v && Math.abs(v - (+q.base || 0)) >= 0.5;
+      return `<span class="qd-doc">📄 <b>${esc(d.vendor || q.vendor || d.name)}</b> <small>${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}${d.total ? ` · quote total ${fmt$(d.total)}` : ""}</small><button class="btn sm primary" type="button" data-qdview="${esc(d.key)}">👁 View quote</button>${use ? `<button class="btn sm" type="button" data-qduse="${i}" data-v="${v}" title="Put this in the Quote $ box">Use ${fmt$(v)}${d.subtotal ? " (before tax)" : ""}</button>` : ""}</span>`; }).join("") +
+      (may ? `<button class="btn sm" type="button" data-qdadd="${i}" title="A PDF or photo of the quote the supplier sent. Kept online with the job.">📎 ${L.length ? "Add another quote" : "Attach the supplier's quote"}</button>` : "");
+  });
+  t.querySelectorAll("[data-qdview]").forEach(b => b.onclick = () => { const d = docs.find(x => x.key === b.dataset.qdview); if (!d) return; docOpen(); docOpenPics(d); });
+  t.querySelectorAll("[data-qduse]").forEach(b => b.onclick = () => { const q = p.quotes[+b.dataset.qduse]; if (!q) return; q.base = +b.dataset.v; if (cmLine(q)) q.cm = false; saveJob(job); renderTakeoff(); toast(`${q.name}: ${fmt$(q.base)} from the supplier's quote.`); });
+  t.querySelectorAll("[data-qdadd]").forEach(b => b.onclick = () => { qdIdx = +b.dataset.qdadd; $("qdFile").click(); });
+}
+async function qdAttach(files) {
+  const p = propOf(), q = p.quotes[qdIdx]; qdIdx = -1;
+  if (!q || !files.length || !docMay()) return;
+  await docLoad(false, true);
+  const added = await docAddFiles(files, true, null, { kind: "quote", vendor: q.vendor || "", qfor: q.name || "" });
+  const d = added.find(x => x.subtotal || x.total), v = d ? d.subtotal || d.total : 0, ven = (added.find(x => x.vendor) || {}).vendor;
+  if (ven && !q.vendor) { q.vendor = ven; addVendor("sup", ven); saveJob(job); } // the Supplier box too, when it was empty
+  // fill the Quote $ box when it's empty (a commodity / material price line that fills itself is left alone)
+  if (v && !(+q.base) && !(cmLine(q) && cmAuto(p, q))) { q.base = v; if (cmLine(q)) q.cm = false; saveJob(job); renderTakeoff(); toast(`Quote saved with the job. ${q.name} is now ${fmt$(v)}${d.subtotal ? " (before tax)" : ""}, read off the quote. Type over it if that's not right.`); return; }
+  renderTakeoff();
+  if (added.length) toast(`Quote saved with the job. Tap 👁 View quote to see it.${v ? "" : " (No total found on it: type the price in the Quote $ box.)"}`);
 }
 function docHitGo(step) {
   if (!docCur) return;
@@ -10914,7 +11036,7 @@ $("docBtn").onclick = () => { docOpen(); try { if (job) localStorage.setItem("aj
 setInterval(() => { if (teamOn && job && !job.example && !docSub() && !document.hidden && $("docModal").hidden) docLoad(true, true); }, 10 * 60e3);
 $("docClose").onclick = () => { $("docModal").hidden = true; };
 $("docModal").addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("docView").hidden) $("docBack").click(); else $("docModal").hidden = true; } });
-$("docBack").onclick = () => { $("docView").hidden = true; $("docMain").hidden = false; docCur = null; docDraw(); };
+$("docBack").onclick = () => { docPicTok++; $("docPics").innerHTML = ""; $("docView").hidden = true; $("docMain").hidden = false; docCur = null; docDraw(); };
 $("docPrevHit").onclick = () => docHitGo(-1); $("docNextHit").onclick = () => docHitGo(1);
 let docQT = 0;
 $("docQ").oninput = () => { clearTimeout(docQT); docQT = setTimeout(docDraw, 200); };
@@ -16618,6 +16740,13 @@ const HELP = [
     "Check the **Bid sheet** tab (labor and price).",
     "Tap the **Proposal** tab. Add your supplier quotes and subs, and tick **Show the price breakdown in the proposal** if you want it.",
     "Tap **Make the proposal PDF**."] },
+  { s: "Bid & proposal", t: "Attach a supplier's quote and look at it later", k: "supplier quote attach upload pdf photo picture view see look open border states city electric elliott lone star regency winsupply lighting gear switching price total", ok: () => helpShown("bidBtn") && can("cost"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Proposal** tab. Under **Supplier quotes**, find the line (like **Lighting**) and tap **📎 Attach the supplier's quote** under it.",
+    { p: "Pick the quote PDF (or take a photo of a paper quote).", d: "Pick the quote PDF the supplier sent (or a photo of it)." },
+    "The app saves it with the job for everyone, and fills in the **Quote $** box from the quote's total if the box was empty. Check it.",
+    "To see it later, tap **👁 View quote** under that line. Pinch or scroll to read it.",
+    "Every quote is also in **Documents** (top bar) under **Supplier quotes**."] },
   { s: "Bid & proposal", t: "Paste a sub's quote (low voltage, fire alarm) into the proposal", k: "paste sub subcontractor quote low voltage fire alarm security camera data tv music email copy price system counts devices exclusions", ok: () => helpShown("bidBtn"), steps: [
     "In the sub's email, press and hold on the text, tap **Select All**, then **Copy**.",
     "{top:Bid & proposal}",
