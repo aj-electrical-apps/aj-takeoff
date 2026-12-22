@@ -957,6 +957,7 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .ais-tbl tr.off td:not(:first-child) { opacity: .5; } .ais-tbl td small { display: block; color: var(--muted, #888); font-size: 11px; }
 .ais-tbl select { min-width: 190px; max-width: 46vw; } .ais-tbl td.ais-what { min-width: 220px; max-width: 360px; }
 .ais-tbl select.ais-nomatch { background: #ffe3e3; color: #7d1717; border-color: #e03131; }
+.ais-tbl td.ais-un { display: flex; flex-wrap: wrap; gap: 4px; } .ais-tbl td.ais-un select { min-width: 0; } .ais-tbl td.ais-un input { width: 150px; }
 .sched-why { display: block; font-size: 10px; color: var(--muted, #888); margin-top: 2px; }
 .sched-src { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-height: 180px; object-fit: contain; }
 .mk-hl.send, .mk-note { fill: rgb(234 88 12 / .1); stroke: #ea580c; stroke-width: 2; stroke-dasharray: 8 5; }
@@ -1325,7 +1326,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v255<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v257<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -4160,7 +4161,7 @@ const countsList = () => job ? (job.counts || (job.counts = [])) : exampleCounts
 function devInfo(t) {
   const c = countsList().find(c => c.id === t);
   if (c) { const b = DEVICES[c.base] || Object.values(DEVICES)[0]; return { ...b, id: c.id, base: c.base, color: c.color || b.color, tag: c.tag || "", desc: c.desc || "", custom: true,
-    sMaker: c.maker || "", sModel: c.model || "", sWatts: c.watts || "", sVolts: c.volts || "", sMount: c.mount || "", cct: c.cct || "", db: !!c.db, amps: c.amps || "", label: c.label || "", fanKind: c.fanKind || "", drop: c.drop || null, kindName: c.kindName || "", serves: c.serves || "", box: c.box || "", wiring: c.wiring || "", em: !!c.em, miscQty: c.miscQty, miscUnit: c.miscUnit || "", sup: !!c.sup, sched: !!c.sched }; }
+    sMaker: c.maker || "", sModel: c.model || "", sWatts: c.watts || "", sVolts: c.volts || "", sMount: c.mount || "", cct: c.cct || "", db: !!c.db, amps: c.amps || "", label: c.label || "", fanKind: c.fanKind || "", drop: c.drop || null, kindName: c.kindName || "", serves: c.serves || "", wire: c.wire || "", box: c.box || "", wiring: c.wiring || "", em: !!c.em, miscQty: c.miscQty, miscUnit: c.miscUnit || "", sup: !!c.sup, sched: !!c.sched }; }
   return DEVICES[t];
 }
 const ampsLine = d => [d.amps && `${d.amps}A`, d.sVolts].filter(Boolean).join(" ");
@@ -4169,7 +4170,7 @@ const typeTitled = d => !!(d.custom && !d.tag && d.kindName && d.label && catOf(
 const kindSub = d => [d.kindName, d.em && "Emergency battery", d.amps && ampsLine(d), d.drop && `${d.drop.len}' ${d.drop.size} ${d.drop.conduit}`, d.sMount && `Mount ${d.sMount}`].filter(Boolean).join(" · ");
 const nameOf = d => !d.custom ? `${d.id} ${d.kind}` : d.tag ? `Type ${d.tag}`
   : typeTitled(d) ? `Type ${d.label}`
-  : d.kindName ? `${d.kindName}${d.box ? " " + d.box : ""}${d.wiring ? " (" + d.wiring + ")" : ""}${d.serves ? " for " + d.serves : ""}${d.em ? " E" : ""}${d.db ? " DB" : ""}${d.cct && /^\d+K$/i.test(d.cct) ? " " + d.cct : ""}${d.label ? " " + d.label : ""}${d.amps ? " " + ampsLine(d) : ""}${d.drop ? ` · ${d.drop.len}' ${d.drop.size} ${d.drop.conduit}` : ""}`
+  : d.kindName ? `${d.kindName}${d.box ? " " + d.box : ""}${d.wiring ? " (" + d.wiring + ")" : ""}${d.serves ? " for " + d.serves : ""}${d.em ? " E" : ""}${d.db ? " DB" : ""}${d.cct && /^\d+K$/i.test(d.cct) ? " " + d.cct : ""}${d.label ? " " + d.label : ""}${d.amps ? " " + ampsLine(d) : ""}${d.wire ? " · " + d.wire : ""}${d.drop ? ` · ${d.drop.len}' ${d.drop.size} ${d.drop.conduit}` : ""}`
   : d.amps ? `${d.kind}${d.label ? " " + d.label : ""} ${ampsLine(d)}`
   : d.fanKind ? `${d.fanKind}${d.label ? " " + d.label : ""}`
   : d.drop ? `Conduit drop${d.label ? " " + d.label : ""} · ${d.drop.len}' ${d.drop.size} ${d.drop.conduit}`
@@ -11665,16 +11666,21 @@ const AIS_SCHED = /(luminaire|light(ing)?\s*fixture|fixture)\s*schedule/i, AIS_L
 const aisKinds = () => CATS.filter(c => c.key !== "misc").flatMap(c => c.types.map(t => `${c.key}|${t}`));
 const aisLow = v => String(v || "").trim().toLowerCase();
 // which sheets most likely have the fixture schedule and the legend, from their own words (free) and any AI Reader reading
-function aisCands() {
+function aisCands(skipPnl) {
   const rows = pages.filter(p => !p.example).map(p => {
     const nm = sheetName(p, pages.indexOf(p)), rd = aiOf(p);
     const words = [(p.words || []).map(w => w[0]).join(" "), rd ? (rd.notes || []).map(n => n.t).join(" ") + " " + (rd.title || "") : "", nm].join(" ");
     const sc = AIS_SCHED.test(words), lg = AIS_LEG.test(words), e0 = /^E[-.\s]?0/i.test(nm);
-    return { p, nm, sc, lg, e0, score: (sc ? 3 : 0) + (lg ? 3 : 0) + (e0 ? 1 : 0) + (/^E/i.test(nm) ? 0.5 : 0),
-      why: [sc && "fixture schedule", lg && "legend"].filter(Boolean).join(" + ") || (e0 ? "E0 sheets usually have the legend" : "") };
+    const pn = AIP_PNL.test(words) && (/panel/i.test(words) || /^E/i.test(nm)) || AIS_EQ.test(words); // v256: panel / equipment schedules (unit disconnects)
+    return { p, nm, sc, lg, e0, pn, score: (sc ? 3 : 0) + (lg ? 3 : 0) + (e0 ? 1 : 0) + (/^E/i.test(nm) ? 0.5 : 0),
+      why: [sc && "fixture schedule", lg && "legend", pn && "panel schedule"].filter(Boolean).join(" + ") || (e0 ? "E0 sheets usually have the legend" : "") };
   });
   const top = rows.filter(r => r.sc || r.lg).sort((a, b) => b.score - a.score).slice(0, 3);
   (top.length ? top : rows.filter(r => r.e0).slice(0, 2)).forEach(r => { r.on = true; });
+  // v256: also the panel schedule sheets, so the unit disconnects get their amps, phase and wire. Not when the panels were already read
+  // (AI Check > Panels, or Run all the AI reads them first): those readings are used for free.
+  if (!(job && job.aiPanels && (job.aiPanels.panels || []).length) && !skipPnl)
+    rows.filter(r => r.pn && !r.on).sort((a, b) => (/^E/i.test(b.nm) ? 1 : 0) - (/^E/i.test(a.nm) ? 1 : 0)).slice(0, 2).forEach(r => { r.on = true; });
   return rows;
 }
 function aisOpen() {
@@ -11697,14 +11703,14 @@ function aisPickShow() {
   aisPickCount();
   $("aisSum").innerHTML = pad
     ? (job.aiSetup ? "Start AI Setup from the office computer. You can check the last one here:" : "Start AI Setup from the office computer, so the iPad stays fast. You can check the list here after.")
-    : `The AI finds the <b>light fixture schedule</b> and the <b>symbol legend</b> and matches every fixture type and every legend device (standard receptacle, dedicated, GFCI…) to one of our own tools, so the parts and labor are right. You check each one before it's added.`;
+    : `The AI finds the <b>light fixture schedule</b> and the <b>symbol legend</b> and matches every fixture type and every legend device (standard receptacle, dedicated, GFCI…) to one of our own tools, so the parts and labor are right. From the <b>panel schedule</b> it gives each unit (RTU, condenser, exhaust fan…) its own disconnect with the right amps, 1 or 3 phase, and wire size. You check each one before it's added.`;
   // on the iPad: no sending, but the last AI Setup can still be checked
   $("aisGo").hidden = pad;
   if (pad && job.aiSetup) { $("aisPick").hidden = false; box.replaceChildren(); }
 }
 function aisPickCount() {
   const n = ais.sel.size, b = $("aisGo"); b.disabled = !n || ais.busy;
-  b.textContent = n ? `Look at ${n} sheet${n === 1 ? "" : "s"} (about ${aiMoney(aicEach() * n)})` : "Check the sheet(s) with the schedule and legend";
+  b.textContent = n ? `Look at ${n} sheet${n === 1 ? "" : "s"} (about ${aiMoney(aicEach() * n)})` : "Check the sheet(s) with the schedule, legend and panel schedule";
 }
 async function aisRun(list, quiet) {
   if (!job || !list.length || ais.busy) return;
@@ -11726,12 +11732,62 @@ async function aisRun(list, quiet) {
   } catch (e) { ais.err = e.message || "AI Setup stopped."; }
   ais.busy = false;
   if (!job || job.id !== jid) return;
-  ais.found = outs.map(({ p, o }) => ({ nm: sheetName(p, pages.indexOf(p)), sc: o.schedule, lg: o.legend }));
+  ais.found = outs.map(({ p, o }) => ({ nm: sheetName(p, pages.indexOf(p)), sc: o.schedule, lg: o.legend, un: (o.units || []).length }));
   ais.rows = aisRows(outs.map(x => x.o));
   job.aiSetup = { at: Date.now(), by: teamWho || "", cost: ais.cost, found: ais.found, rows: ais.rows }; saveJob(job);
   if (!quiet) { $("aicModal").hidden = true; $("aisModal").hidden = false; } aisRender(); // v245 quiet: Run all the AI shows it at the end
   if (!ais.rows.length && aisAfter) { const f = aisAfter; aisAfter = null; f(); }
 }
+/* v256 unit disconnects (Jonathan 2026-12-22: "it needs to look at the panel schedule when ai does the set up so it can put the right amprage
+   on the disconnects for the units also 3 phase or single phase" ... "it needs wire size too"). AI Setup also reads the panel schedules and
+   equipment schedules for every unit that needs a disconnect (RTU, condenser, heat pump, exhaust fan, water heater...). Each unit becomes its own
+   Disconnect count type: label = the unit's tag, amps = the disconnect size (breaker / MOCP rounded up to a standard switch), voltage with
+   1 or 3 phase, and the wire (as the drawing writes it, or sized by the app from MCA or the breaker: 75°C copper, ground per 250.122).
+   Panels already read by AI Check (job.aiPanels) are used free. Every row is checked by a person before it's added. */
+const AIS_EQ = /equipment\s*(connection\s*)?schedule|mechanical\s*(equipment\s*)?schedule|\bMCA\b|\bMOCP\b/i;
+const AIS_UNIT = /\b(RTU|AHU|ACCU|ACU|CU|HP|EF|MAU|ERV|HRV|DOAS|FCU|UH|EUH|CUH|EWH|WH|P|B|CH|HV|GUH|IH|KEF|SF|RF|DH|EDH)[-\s]?\d|rooftop|roof top|condens|heat pump|air handl|furnace|fan coil|unit heater|make.?up air|exhaust fan|water heater|\bpump\b|boiler|chiller|compressor|walk.?in|cooler|freezer|elevator|\bhvac\b|\bhood\b|dishwasher|\bmotor\b/i;
+const DISC_SIZES = [30, 60, 100, 200, 400, 600, 800, 1200];
+const discSize = a => !(a > 0) ? 0 : DISC_SIZES.find(s => s >= a) || 0;
+// 75°C copper ampacity (NEC 310.16); 14/12/10 held to 15/20/30 (240.4(D))
+const AIS_AMPACITY = [["14", 15], ["12", 20], ["10", 30], ["8", 50], ["6", 65], ["4", 85], ["3", 100], ["2", 115], ["1", 130], ["1/0", 150], ["2/0", 175], ["3/0", 200], ["4/0", 230], ["250", 255], ["300", 285], ["350", 310], ["400", 335], ["500", 380], ["600", 420]];
+const AIS_GND = [[15, "14"], [20, "12"], [60, "10"], [100, "8"], [200, "6"], [300, "4"], [400, "3"], [500, "2"], [600, "1"], [800, "1/0"], [1000, "2/0"], [1200, "3/0"], [1600, "4/0"], [2000, "250"]];
+const wg = g => /^\d{3}$/.test(g) ? g + " kcmil" : "#" + g;
+function unitWire(need, brk, n) { // "3 #8 + #10 G"; parallel sets past 600 kcmil
+  if (!(need > 0)) return "";
+  let sets = 1; while (need / sets > 420 && sets < 8) sets++;
+  const g = (AIS_AMPACITY.find(([, a]) => a >= need / sets) || AIS_AMPACITY[AIS_AMPACITY.length - 1])[0];
+  const gnd = (AIS_GND.find(([a]) => a >= (brk || need)) || AIS_GND[AIS_GND.length - 1])[1];
+  return `${sets > 1 ? sets + " sets of " : ""}${n} ${wg(g)} + ${wg(gnd)} G`;
+}
+// the unit's voltage and phase -> one of the Voltage choices on a Disconnect (ASK_VOLTS)
+function unitVolts(volts, poles, phase) {
+  const v = String(volts || ""), nums = (v.match(/\d{3}/g) || []).map(Number);
+  const ph = phase === 3 || phase === 1 ? phase : poles === 3 ? 3 : poles ? 1 : /\/\s*3\s*(\/|$)|3\s*(ph|Ø|φ|phase)|three/i.test(v) ? 3 : /\/\s*1\s*(\/|$)|1\s*(ph|Ø|φ|phase)|single/i.test(v) ? 1 : 0;
+  const hi = nums.find(n => n >= 440 && n <= 480) ? 480 : nums.find(n => n >= 200 && n <= 208) ? 208 : nums.find(n => n >= 220 && n <= 240) ? 240 : 0;
+  const lo = nums.find(n => n >= 265 && n <= 277) ? 277 : nums.find(n => n >= 110 && n <= 120) ? 120 : 0;
+  if (poles === 1 || (!hi && lo)) return lo ? lo + "V" : "";
+  if (!hi) return "";
+  return ph === 3 ? `${hi}V 3-phase` : ph === 1 ? `${hi}V` : "";
+}
+const AIS_SERVES = [[/\bRTU|rooftop|roof top/i, "RTU"], [/\b(ACCU|ACU|CU)[-\s]?\d|condens/i, "Condenser"], [/\b(AHU|FCU)[-\s]?\d|air handl|furnace|fan coil/i, "Air handler / furnace"],
+  [/\b(E?WH)[-\s]?\d|water heater/i, "Water heater"], [/\b(EF|KEF)[-\s]?\d|exhaust fan/i, "Exhaust fan"], [/\bP[-\s]?\d|pump/i, "Pump"], [/walk.?in|cooler|freezer/i, "Walk-in cooler / freezer"],
+  [/elevator/i, "Elevator"], [/hood|dishwasher|kitchen/i, "Kitchen equipment"], [/\bEV\b|charger/i, "EV charger"], [/\bsign\b/i, "Sign"],
+  [/\b(HP|MAU|ERV|HRV|DOAS|UH|EUH|CUH|GUH|HV|B|CH|DH|EDH)[-\s]?\d|heat pump|unit heater|make.?up air|boiler|chiller|hvac/i, "HVAC unit"]];
+const unitServes = t => (AIS_SERVES.find(([re]) => re.test(t)) || [null, "Machine / equipment"])[1];
+const unitTag = t => (String(t || "").match(/\b[A-Z]{1,4}-?\d{1,3}[A-Z]?\b/) || [""])[0];
+function aisUnitRow(u, have) {
+  const tag = (u.tag || unitTag(u.what) || u.what || "").slice(0, 20), txt = `${u.tag} ${u.what}`;
+  const ocp = u.disc || u.fuse || u.brk, amps = discSize(u.disc || Math.max(u.brk || 0, u.fuse || 0, u.mca || 0));
+  const volts = unitVolts(u.volts, u.poles, u.phase), ph = /3-phase/.test(volts) ? 3 : volts ? 1 : 0;
+  const n = ph === 3 ? 3 : 2, wire = u.wire || unitWire(u.mca || u.brk || u.fuse, u.fuse || u.brk, n);
+  const ex = have.find(c => c.base === "C-gr" && c.kindName === "Disconnect" && aisLow(c.label) === aisLow(tag));
+  return { sec: "un", use: !!(amps && volts) && !ex, tag, what: u.what || "", panel: u.panel || "", ckt: u.ckt || "", vt: u.volts || "", brk: u.brk || 0, poles: u.poles || 0,
+    mca: u.mca || 0, fused: !!u.fused, fuse: u.fuse || 0, amps: amps || "", volts, wire, wireDrawn: !!u.wire, sure: !!(amps && volts), serves: unitServes(txt), src: u.src || "", have: ex ? ex.id : "", ocp };
+}
+// units from panels AI Check already read (free): each circuit whose description names a unit
+const aisPanelUnits = () => ((job && job.aiPanels && job.aiPanels.panels) || []).flatMap(x => (x.circuits || [])
+  .filter(c => c.st !== "spare" && c.st !== "space" && c.a && AIS_UNIT.test(c.desc || ""))
+  .map(c => ({ tag: unitTag(c.desc), what: c.desc, panel: x.name, ckt: c.ckt, volts: x.volts, brk: c.a, poles: c.p, phase: 0, mca: 0, disc: 0, fused: false, fuse: 0, wire: "", src: "panel reading" })));
 // one list from every sheet looked at: one row per fixture type, one per legend device; matched to what the job already has
 function aisRows(outs) {
   const lk = schedKinds(), all = aisKinds(), have = countsList(), fx = [], dev = [], schedFound = outs.some(o => o.schedule || (o.fixtures || []).length);
@@ -11752,7 +11808,17 @@ function aisRows(outs) {
     const [cat, kn] = kind.split("|"), ex = kind && have.find(c => c.base === "C-" + cat && c.kindName === kn && (aisLow(c.legend) === aisLow(d.name) || (!c.legend && aisLow(c.label) === aisLow(d.tag))));
     dev.push({ sec: "dev", use: !!kind && !ex && !lightish, name: d.name, looks: symRel(d.looks || ""), tag: d.tag || "", kind, note: lightish ? "Light fixtures come from the fixture schedule above." : d.note || "", have: ex ? ex.id : "" });
   }));
-  return [...fx, ...dev];
+  // v256 unit disconnects: the AI's own reading first, then any panel already read; one row per unit tag
+  const un = [];
+  [...outs.flatMap(o => o.units || []), ...aisPanelUnits()].forEach(u => {
+    const r = aisUnitRow(u, have), old = un.find(x => aisLow(x.tag) === aisLow(r.tag));
+    if (!old) return un.push(r);
+    ["what", "panel", "ckt", "vt"].forEach(k => { if (!old[k] && r[k]) old[k] = r[k]; });
+    if (!old.sure && r.sure) Object.assign(old, { amps: r.amps, volts: r.volts, wire: r.wire, wireDrawn: r.wireDrawn, brk: r.brk, poles: r.poles, mca: r.mca, sure: true, use: r.use });
+    else if (!old.wireDrawn && r.wireDrawn) Object.assign(old, { wire: r.wire, wireDrawn: true });
+  });
+  if (un.length) dev.forEach(r => { if (r.kind === "gr|Disconnect" && !r.have) { r.use = false; r.note = "Each unit's disconnect gets its own count type below, with its amps, phase and wire."; } });
+  return [...fx, ...dev, ...un];
 }
 function aisSel(r, i) {
   const ks = r.sec === "fx" ? schedKinds() : aisKinds();
@@ -11761,14 +11827,23 @@ function aisSel(r, i) {
 }
 function aisRender() {
   if ($("aisModal").hidden) return;
-  const rows = ais.rows, fx = rows.filter(r => r.sec === "fx"), dev = rows.filter(r => r.sec === "dev"), none = dev.filter(r => !r.kind).length;
-  if (ais.busy) { $("aisSum").textContent = "The AI is looking for the fixture schedule and the legend. This takes a minute or two; keep working, this opens again when it's done.";
+  const rows = ais.rows, fx = rows.filter(r => r.sec === "fx"), dev = rows.filter(r => r.sec === "dev"), un = rows.filter(r => r.sec === "un"), none = dev.filter(r => !r.kind).length;
+  if (ais.busy) { $("aisSum").textContent = "The AI is looking for the fixture schedule, the legend and the panel schedule. This takes a minute or two; keep working, this opens again when it's done.";
     $("aisPick").hidden = true; $("aisRev").hidden = true; $("aisSave").hidden = true; $("aisAgain").hidden = true; return; }
-  if (!rows.length) { aisPickShow(); if (ais.err || ais.found.length) $("aisSum").textContent = ais.err || "The AI didn't find a fixture schedule or a symbol legend on those sheets. Check other sheets."; return; }
-  const sh = (ais.found || []).map(f => `${f.nm}: ${[f.sc && "schedule ✓", f.lg && "legend ✓"].filter(Boolean).join(", ") || "nothing"}`).join(" · ");
+  if (!rows.length) { aisPickShow(); if (ais.err || ais.found.length) $("aisSum").textContent = ais.err || "The AI didn't find a fixture schedule, a symbol legend or any units on a panel schedule on those sheets. Check other sheets."; return; }
+  const sh = (ais.found || []).map(f => `${f.nm}: ${[f.sc && "schedule ✓", f.lg && "legend ✓", f.un && `${f.un} unit${f.un === 1 ? "" : "s"} ✓`].filter(Boolean).join(", ") || "nothing"}`).join(" · ");
   $("aisSum").innerHTML = `${esc(sh)}${ais.cost ? ` (${aiMoney(ais.cost)})` : ""}. <b>Check the "Our tool" on every row</b>: it sets the parts list and labor hours.${none ? ` <b class="ais-red">${none} legend item${none === 1 ? " has" : "s have"} no matching tool</b> (red): pick the closest one, or leave it unchecked.` : ""} Yellow = a guess. Then tap Add.${ais.err ? " " + esc(ais.err) : ""}`;
   $("aisPick").hidden = true; $("aisRev").hidden = false; $("aisSave").hidden = false; $("aisAgain").hidden = aicPad();
-  const tr = (r, i) => r.sec === "fx"
+  const unSel = (r, i) => `<td class="ais-un"><select data-i="${i}" data-f="amps" aria-label="Disconnect amps" class="${r.amps ? "" : "sched-unsure"}"><option value="">Amps?</option>${DISC_SIZES.map(a => `<option value="${a}"${String(a) === String(r.amps) ? " selected" : ""}>${a} A</option>`).join("")}</select>`
+    + `<select data-i="${i}" data-f="volts" aria-label="Voltage and phase" class="${r.volts ? "" : "sched-unsure"}"><option value="">Volts / phase?</option>${ASK_VOLTS.map(v => `<option${v === r.volts ? " selected" : ""}>${v}</option>`).join("")}</select>`
+    + `<input type="text" data-i="${i}" data-f="wire" value="${esc(r.wire)}" placeholder="Wire, like 3 #8 + #10 G" aria-label="Wire" class="${r.wire && !r.wireDrawn ? "sched-unsure" : ""}"></td>`;
+  const unWhat = r => [r.panel && `Panel ${r.panel}${r.ckt ? " ckt " + r.ckt : ""}`, r.brk && `${r.brk}A ${r.poles ? r.poles + "-pole " : ""}breaker`, r.mca && `MCA ${r.mca}`,
+    r.fused && `fused${r.fuse ? " " + r.fuse + "A" : ""}`, r.vt, r.wire && (r.wireDrawn ? "wire from the drawing" : "wire sized by the app (yellow), check it"), r.src && "from the " + r.src, r.have && "already in this job, will be updated"].filter(Boolean).join(" · ");
+  const tr = (r, i) => r.sec === "un"
+    ? `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-i="${i}" data-f="use"${r.use ? " checked" : ""} aria-label="Add this one"></td>
+      <td class="k"><input type="text" data-i="${i}" data-f="tag" value="${esc(r.tag)}" placeholder="tag" aria-label="Unit tag"></td>
+      <td class="ais-what">${esc(r.what || r.tag)}${r.serves ? ` <small>Disconnect for ${esc(r.serves)}</small>` : ""}<small>${esc(unWhat(r))}</small></td>${unSel(r, i)}<td></td></tr>`
+    : r.sec === "fx"
     ? `<tr class="${r.use ? "" : "off"}"><td><input type="checkbox" data-i="${i}" data-f="use"${r.use ? " checked" : ""} aria-label="Add this one"></td>
       <td class="k"><input type="text" data-i="${i}" data-f="label" value="${esc(r.label)}" aria-label="Type"></td>
       <td class="ais-what">${esc(r.desc || "")}<small>${esc([[r.maker, r.model].filter(Boolean).join(" "), r.watts && r.watts + "W", r.volts && r.volts + "V", r.mount].filter(Boolean).join(" · "))}${r.have ? " · already in this job, will be updated" : ""}</small></td>
@@ -11779,21 +11854,35 @@ function aisRender() {
       <td>${aisSel(r, i)}</td><td></td></tr>`;
   $("aisTbl").innerHTML = `<thead><tr><th>Add</th><th>Type / tag</th><th>What the drawing says</th><th>Our tool (parts + labor)</th><th>EM</th></tr></thead><tbody>`
     + `<tr class="ais-sec"><td colspan="5">Light fixture schedule: ${fx.length ? fx.length + " type" + (fx.length === 1 ? "" : "s") : "not found"}</td></tr>` + rows.map((r, i) => r.sec === "fx" ? tr(r, i) : "").join("")
-    + `<tr class="ais-sec"><td colspan="5">Symbol legend: ${dev.length ? dev.length + " device" + (dev.length === 1 ? "" : "s") : "not found"}</td></tr>` + rows.map((r, i) => r.sec === "dev" ? tr(r, i) : "").join("") + `</tbody>`;
+    + `<tr class="ais-sec"><td colspan="5">Symbol legend: ${dev.length ? dev.length + " device" + (dev.length === 1 ? "" : "s") : "not found"}</td></tr>` + rows.map((r, i) => r.sec === "dev" ? tr(r, i) : "").join("")
+    + `<tr class="ais-sec"><td colspan="5">Unit disconnects from the panel schedule: ${un.length ? un.length + " unit" + (un.length === 1 ? "" : "s") + " (amps, volts / phase, wire)" : "none found"}</td></tr>` + rows.map((r, i) => r.sec === "un" ? tr(r, i) : "").join("") + `</tbody>`;
   $("aisTbl").querySelectorAll("[data-f]").forEach(el => el.onchange = () => {
     const r = rows[el.dataset.i], f = el.dataset.f; r[f] = el.type === "checkbox" ? el.checked : el.value.trim();
     if (f === "kind") { r.sure = true; if (r.kind && r.sec === "dev" && !r.have) r.use = true; if (!r.kind) r.use = false; aisRender(); return; }
+    if (r.sec === "un") { if (f === "wire") r.wireDrawn = true; if (f === "amps" || f === "volts") { el.classList.toggle("sched-unsure", !r[f]); }
+      if (f === "use" && r.use && !(r.amps && r.volts)) { r.use = false; el.checked = false; return toast("Pick the disconnect's amps and volts / phase first."); }
+      el.closest("tr").classList.toggle("off", !r.use); return aisCountBtn(); }
     if (f === "use" && r.use && !r.kind) { r.use = false; el.checked = false; return toast("Pick one of our tools for it first."); }
     el.closest("tr").classList.toggle("off", !r.use); aisCountBtn();
   });
   aisCountBtn();
 }
-function aisCountBtn() { const n = ais.rows.filter(r => r.use && r.kind && (r.sec === "dev" || r.label)).length; $("aisSave").textContent = n ? `Add ${n} count type${n === 1 ? "" : "s"} to my toolbox` : "Check what to add"; $("aisSave").disabled = !n; }
+const aisOk = r => r.use && (r.sec === "un" ? !!(r.amps && r.volts && r.tag) : r.kind && (r.sec === "dev" || r.label));
+function aisCountBtn() { const n = ais.rows.filter(aisOk).length; $("aisSave").textContent = n ? `Add ${n} count type${n === 1 ? "" : "s"} to my toolbox` : "Check what to add"; $("aisSave").disabled = !n; }
 function aisSave() {
   if (!job) return;
-  const list = countsList(), use = ais.rows.filter(r => r.use && r.kind && (r.sec === "dev" || r.label)); if (!use.length) return;
+  const list = countsList(), use = ais.rows.filter(aisOk); if (!use.length) return;
   remember([]); let made = 0, upd = 0;
+  const dleg = ais.rows.find(r => r.sec === "dev" && r.kind === "gr|Disconnect"); // the legend's disconnect symbol, so the Counter knows it
   use.forEach(r => {
+    if (r.sec === "un") {
+      const f = { kindName: "Disconnect", label: r.tag.slice(0, 20), amps: String(r.amps), volts: r.volts, serves: r.serves, wire: r.wire || "",
+        unit: { what: r.what, panel: r.panel, ckt: r.ckt, brk: r.brk, poles: r.poles, mca: r.mca, fused: r.fused, fuse: r.fuse } };
+      if (dleg) Object.assign(f, { legend: dleg.name, sym: dleg.looks });
+      const c = list.find(x => x.id === r.have) || list.find(x => x.base === "C-gr" && x.kindName === "Disconnect" && aisLow(x.label) === aisLow(f.label));
+      if (c) { Object.assign(c, f); upd++; } else { list.push({ id: uid(), base: "C-gr", tag: "", color: PALETTE[list.length % PALETTE.length], ...f }); made++; }
+      return;
+    }
     const [cat, kindName] = r.kind.split("|"), base = "C-" + cat;
     if (r.sec === "fx") {
       const f = { kindName, label: r.label, em: !!r.em && catEm(catOf(cat), kindName), maker: r.maker, model: r.model, desc: r.desc, watts: r.watts, cct: r.cct || "", volts: r.volts, mount: r.mount };
@@ -12379,10 +12468,10 @@ let rall = { job: null, busy: false, rows: [], out: {} };
 const RALL = { setup: "AI Setup", pnl: "AI Check: panels", count: "AI Counter", read: "AI Reader" };
 function rallPlan() {
   const real = pages.filter(p => !p.example), each = aicEach();
-  const setup = aisCands().filter(x => x.on).map(x => x.p);
   const pnl = real.filter(p => { const nm = sheetName(p, pages.indexOf(p)), rd = aiOf(p);
     const w = [(p.words || []).map(x => x[0]).join(" "), rd ? (rd.notes || []).map(n => n.t).join(" ") : "", nm].join(" ");
     return AIP_PNL.test(w) && (/panel/i.test(w) || /^E/i.test(nm)); }).slice(0, 4);
+  const setup = aisCands(!!pnl.length).filter(x => x.on).map(x => x.p); // v256: panels are read first, AI Setup uses that reading for the unit disconnects
   const es = real.filter(p => DRV_E.test(sheetName(p, pages.indexOf(p))) && !aicOf(p));
   const unread = real.filter(p => !aiOf(p) || aiStale(p));
   return [
@@ -12444,12 +12533,12 @@ async function rallGo(auto) {
     try { Object.assign(rall.out[k], { st: "done" }, await fn(on.find(r => r.k === k).list)); } catch (e) { Object.assign(rall.out[k], { st: "err", msg: e.message || "Stopped." }); } rallRender(); };
   const count = list => { aicVis(); aicQueue(list); };
   let setupRows = 0;
+  await step("pnl", async list => { await aipRun(list, true); if (aip.err && !aip.panels.length) throw new Error(aip.err);
+    return { msg: aip.panels.length ? `Read ${aip.panels.length} panel${aip.panels.length === 1 ? "" : "s"} to check.` : "No panel schedules found.", check: aip.panels.length ? () => aipOpen("pnl") : null }; });
   await step("setup", async list => { await aisRun(list, true); setupRows = ais.rows.length;
     if (ais.err && !setupRows) throw new Error(ais.err);
     return { msg: setupRows ? `Found ${setupRows} count type${setupRows === 1 ? "" : "s"} to check${on.some(r => r.k === "count") ? ". The AI Counter starts when you add them" : ""}.` : "Didn't find a fixture schedule or legend on those sheets.",
       check: setupRows ? () => aisOpen() : null }; });
-  await step("pnl", async list => { await aipRun(list, true); if (aip.err && !aip.panels.length) throw new Error(aip.err);
-    return { msg: aip.panels.length ? `Read ${aip.panels.length} panel${aip.panels.length === 1 ? "" : "s"} to check.` : "No panel schedules found.", check: aip.panels.length ? () => aipOpen("pnl") : null }; });
   await step("count", async list => {
     if (setupRows) { aisAfter = () => { if (job && job.id === jid) { count(list); toast(`The AI Counter is putting teal dots on ${list.length} E sheet${list.length === 1 ? "" : "s"}. Keep working.`); } };
       return { msg: "Starts when you add the count types from AI Setup (tap Check it on AI Setup).", check: null }; }
@@ -16829,6 +16918,11 @@ const HELP = [
     "The sheets with the fixture schedule and the legend are checked for you. Fix the checks if needed, then tap **Look at … sheets**.",
     "Check **Our tool** on every row (it sets the parts and labor). Red rows have no matching tool: pick the closest or leave them off.",
     "Tap **Add … count types to my toolbox**. Then run the **AI Counter**: its dots come back already matched to them."] },
+  { s: "Let the app read it", t: "Get each unit's disconnect amps, phase and wire from the panel schedule", k: "disconnect unit rtu condenser heat pump exhaust fan water heater amps 3 phase single phase wire size panel schedule mca mocp", ok: () => helpShown("aisBtn"), steps: [
+    "{tools:AI Setup}",
+    "The panel schedule sheets are checked for you along with the schedule and legend. Tap **Look at … sheets**.",
+    "Scroll to **Unit disconnects from the panel schedule**. Each unit (RTU-1, CU-2…) has its own row: check the **amps**, **volts / phase** and **wire**. Yellow = the app's guess.",
+    "Tap **Add … count types to my toolbox**. Each unit is now its own Disconnect in the toolbox, like \"Disconnect for RTU RTU-1 60A 208V 3-phase · 3 #6 + #10 G\". Tap it and click the unit on the plan."] },
   { s: "Let the app read it", t: "Run all the AI at once", k: "run all ai at once everything setup counter reader panels one button", ok: () => helpShown("rallBtn"), steps: [
     "On the office computer: {tools:🤖 Run all the AI}",
     "Leave the checks as they are (or uncheck any part). The price shows on **Start**. Tap **Start**.",

@@ -59,7 +59,8 @@ const SCHEMA = {
    off the legend to make everything up based on our tools"). The AI reads the light fixture schedule and the symbol legend on a sheet and
    matches each fixture type and each legend device to one of the app's own toolbox kinds. Nothing is made until a person checks the list.
    POST { op: "setup", job, sheet, name, w, h, tiles, kinds: ["cat|Type", ...] }
-     -> { schedule, legend, fixtures: [{ type, desc, maker, model, watts, volts, mount, em, kind }], devices: [{ name, looks, tag, kind, note }], cost, model } */
+     -> { schedule, legend, fixtures: [{ type, desc, maker, model, watts, volts, mount, em, kind }], devices: [{ name, looks, tag, kind, note }],
+          units: [{ tag, what, panel, ckt, volts, brk, poles, phase, mca, disc, fused, fuse, wire }] (v256), cost, model } */
 const SETUP_SYSTEM = `You help an electrical estimator set up a takeoff before counting. You get one drawing sheet cut into numbered tiles that overlap a little.
 Find two things on it, if they are there:
 1. The light fixture schedule (also called luminaire schedule or lighting fixture schedule). Give one entry per fixture type row: the type tag
@@ -77,7 +78,16 @@ For every fixture and device, pick the ONE toolbox kind from the list given that
 Be strict: a dedicated receptacle is "Dedicated receptacle", not "Duplex"; a GFCI is "GFCI"; a weatherproof GFCI is "WR GFCI"; a dedicated GFCI is
 "Dedicated GFCI". If nothing in the list is really the same thing, leave kind empty and say in "note" what it is, so the estimator can decide.
 Never make up a kind that isn't in the list. If a word is too small to read, leave it out rather than guess.
-Say whether you found a light fixture schedule and whether you found a symbol legend on this sheet.`;
+Say whether you found a light fixture schedule and whether you found a symbol legend on this sheet.
+3. v256: the units that need a disconnect, read off any panel schedule, mechanical equipment (connection) schedule or equipment schedule on
+   the sheet: rooftop units, condensers, heat pumps, air handlers, furnaces, fan coils, unit heaters, make-up air, ERV/DOAS, exhaust fans,
+   pumps, water heaters, boilers, chillers, compressors, walk-in coolers and freezers, kitchen equipment, elevators and the like. One entry per
+   unit (not per panel row): its tag exactly as written (like RTU-1, CU-2, EF-3, WH-1; "" if none), what it is, the panel and circuit number(s),
+   the voltage as written (the panel's voltage line, or the unit's own like "208/3/60" or "460V 3PH"), the breaker trip amps (or MOCP / max fuse),
+   the poles (1, 2 or 3), the phase (1 or 3; a 3-pole breaker is 3 phase, 1 or 2 poles on a panel is single phase; 0 if you can't tell),
+   MCA (minimum circuit amps) if written, the disconnect size if the drawings give one (like "60A/3P NF" = 60), whether it is fused and the fuse
+   amps, and the wire as written if the schedule gives it (like "3#8, #10G, 3/4\"C"), else "". Use 0 for any number you can't read; don't guess.
+   Skip lights, receptacles, spares and spaces.`;
 const SETUP_SCHEMA = {
   type: "object",
   properties: {
@@ -89,8 +99,13 @@ const SETUP_SCHEMA = {
     devices: { type: "array", items: { type: "object", properties: {
       name: { type: "string" }, looks: { type: "string" }, tag: { type: "string" }, kind: { type: "string" }, note: { type: "string" },
     }, required: ["name", "looks", "tag", "kind", "note"], additionalProperties: false } },
+    units: { type: "array", items: { type: "object", properties: {
+      tag: { type: "string" }, what: { type: "string" }, panel: { type: "string" }, ckt: { type: "string" }, volts: { type: "string" },
+      brk: { type: "integer" }, poles: { type: "integer" }, phase: { type: "integer" }, mca: { type: "number" }, disc: { type: "integer" },
+      fused: { type: "boolean" }, fuse: { type: "integer" }, wire: { type: "string" },
+    }, required: ["tag", "what", "panel", "ckt", "volts", "brk", "poles", "phase", "mca", "disc", "fused", "fuse", "wire"], additionalProperties: false } },
   },
-  required: ["schedule", "legend", "fixtures", "devices"], additionalProperties: false,
+  required: ["schedule", "legend", "fixtures", "devices", "units"], additionalProperties: false,
 };
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 const key = (job, sheet) => `team/aicount/${jobKey(job)}/${jobKey(sheet)}.json`;
@@ -173,7 +188,7 @@ async function setup(b, who) {
   if (!kinds.length) return bad("Send the toolbox kinds.");
   const content = [];
   tiles.forEach((t, i) => { content.push({ type: "text", text: `Tile ${i + 1} of ${tiles.length} (${t.iw} x ${t.ih} pixels):` }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: t.data } }); });
-  content.push({ type: "text", text: `Sheet name in the app: ${txt(b.name, 120) || "(not named)"} (${W} x ${Hh}).\nThe toolbox kinds (category|kind):\n${kinds.join("\n")}\nFind the light fixture schedule and the symbol legend on all ${tiles.length} tiles.` });
+  content.push({ type: "text", text: `Sheet name in the app: ${txt(b.name, 120) || "(not named)"} (${W} x ${Hh}).\nThe toolbox kinds (category|kind):\n${kinds.join("\n")}\nFind the light fixture schedule, the symbol legend and the units that need disconnects (panel and equipment schedules) on all ${tiles.length} tiles.` });
   const r = await askJson(st.model, { system: SETUP_SYSTEM, content, schema: SETUP_SCHEMA, maxTokens: 16000 });
   const ok = k => kinds.includes(txt(k, 80)) ? txt(k, 80) : "";
   const o = r.out || {};
@@ -183,6 +198,9 @@ async function setup(b, who) {
     fixtures: (o.fixtures || []).slice(0, 150).map(f => ({ type: txt(f.type, 20), desc: txt(f.desc, 300), maker: txt(f.maker, 80), model: txt(f.model, 160), watts: txt(f.watts, 20),
       volts: txt(f.volts, 30), mount: txt(f.mount, 60), em: !!f.em, kind: ok(f.kind) })).filter(f => f.type || f.desc),
     devices: (o.devices || []).slice(0, 150).map(d => ({ name: txt(d.name, 120), looks: symRel(txt(d.looks, 160)), tag: txt(d.tag, 20), kind: ok(d.kind), note: txt(d.note, 200) })).filter(d => d.name),
+    units: (o.units || []).slice(0, 200).map(u => ({ tag: txt(u.tag, 20), what: txt(u.what, 80), panel: txt(u.panel, 30), ckt: txt(u.ckt, 20), volts: txt(u.volts, 60),
+      brk: num(u.brk, 0, 6000), poles: num(u.poles, 0, 3), phase: [1, 3].includes(+u.phase) ? +u.phase : 0, mca: Math.max(0, Math.min(6000, +u.mca || 0)),
+      disc: num(u.disc, 0, 6000), fused: !!u.fused, fuse: num(u.fuse, 0, 6000), wire: txt(u.wire, 60) })).filter(u => u.tag || u.what),
   }, { headers: H });
 }
 
