@@ -1,6 +1,6 @@
 import { secret, readSession, basicWho, norm, same, has } from "./lib/session.js";
 
-// Who can open AJ Takeoff.
+// Who can open AJ Terminal.
 // With SESSION_SECRET set (Vercel environment variable, any long random text): everyone signs in on /login.html
 // with their own name and password, set up on the app's Admin page. Field people can look but not change the estimate.
 // APP_PASSWORD (any name, admin) and FIELD_PASSWORD (any name, field) still work as shared ways in, and the Drive
@@ -61,8 +61,8 @@ function oldGate(request, path) {
       return;
     }
   }
-  return new Response("Password needed for AJ Takeoff. Reload the page to try again. The user name can be anything.", {
+  return new Response("Password needed for AJ Terminal. Reload the page to try again. The user name can be anything.", {
     status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="AJ Takeoff", charset="UTF-8"', "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
+    headers: { "WWW-Authenticate": 'Basic realm="AJ Terminal", charset="UTF-8"', "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
   });
 }

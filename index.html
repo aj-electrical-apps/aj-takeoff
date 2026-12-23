@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<title>AJ Takeoff</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#1c2233"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AJ Takeoff">
+<title>AJ Terminal</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#1c2233"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AJ Terminal">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
@@ -1331,7 +1331,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Takeoff <small>Commercial · v258<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v259<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
@@ -1678,7 +1678,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="modal" id="startModal" hidden role="dialog" aria-modal="true" aria-labelledby="startTitle">
   <div class="modal-card">
-    <h2 id="startTitle">AJ Takeoff</h2>
+    <h2 id="startTitle">AJ Terminal</h2>
     <p class="hint">What would you like to do?</p>
     <div class="file-acts">
       <button class="btn primary" type="button" id="startNew">New job<small>Name it, then upload the plans</small></button>
@@ -11102,7 +11102,7 @@ function docHitGo(step) {
 function docOpen(d, q, hitI) {
   if (!job || job.example) return toast("Open a job first. Each job has its own documents.");
   if (docSub()) return toast("Job documents aren't shared with subcontractor logins.");
-  if (!teamOn) return toast("Documents are kept online with the job. Sign in with your AJ Takeoff login to use them.");
+  if (!teamOn) return toast("Documents are kept online with the job. Sign in with your AJ Terminal login to use them.");
   if (tool) setTool(null);
   $("docModal").hidden = false; $("docMain").hidden = false; $("docView").hidden = true; $("docPasteBox").hidden = $("docDrvBox").hidden = true;
   $("docTitle").textContent = `Job documents · ${job.name}`;
@@ -11572,7 +11572,7 @@ $("airPrint").onclick = () => {
   const ref = rf => { const pg = pages.find(p => p.id === rf.sheet); const i = pages.indexOf(pg); return pg ? `Page ${i + 1}, ${sheetName(pg, i)}` : rf.name; };
   const html = `<!doctype html><meta charset="utf-8"><title>${esc(job.name)} AI Reader</title><style>body{font:13px/1.4 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #999}
     .l{margin:0 0 8px}.p{color:#555;font-size:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;vertical-align:top;text-align:left}th{background:#eee}.q{color:#444;font-style:italic}</style>
-    <h1>${esc(job.name)}: AI Reader</h1><div class="p">Written by the AI on ${esc(new Date(air.at || Date.now()).toLocaleDateString())}. Check every line against the drawings; the page numbers are the sheets in AJ Takeoff.</div>
+    <h1>${esc(job.name)}: AI Reader</h1><div class="p">Written by the AI on ${esc(new Date(air.at || Date.now()).toLocaleDateString())}. Check every line against the drawings; the page numbers are the sheets in AJ Terminal.</div>
     ${air.national ? `<h2>National account: ${air.national.is === "yes" ? "Yes" : air.national.is === "maybe" ? "Maybe" : "No"}${air.national.brand ? ` (${esc(air.national.brand)})` : ""}</h2><div class="l">${esc(air.national.why || "")} <span class="p">${(air.national.refs || []).map(ref).map(esc).join("; ")}</span></div>` : ""}
     ${(air.contacts || []).length ? `<h2>Contacts on the drawings</h2>${air.contacts.map(c => `<div class="l"><b>${esc(c.name || c.company || "Contact")}</b>${c.name && c.company ? ` · ${esc(c.company)}` : ""}${c.role ? ` (${esc(c.role)})` : ""} ${esc(c.email || "")} ${esc(c.phone || "")} <span class="p">${(c.refs || []).slice(0, 1).map(ref).map(esc).join("")}</span></div>`).join("")}` : ""}
     ${lines.length ? `<h2>Scope summary</h2>${lines.map(l => `<div class="l"><b>${esc(l.head)}:</b> ${esc(l.text)} <span class="p">${(l.refs || []).map(ref).map(esc).join("; ")}</span></div>`).join("")}` : ""}
@@ -12653,7 +12653,7 @@ $("rallModal").addEventListener("keydown", e => { if (e.key === "Escape") $("ral
 
 /* ---------- v245 Bid inbox (Jonathan 2026-12-14: "Why can't I have you upload the drawings? I need a system that is doing everything
    possible without my direct hands on"). An Admin picks one Google Drive folder (Admin > Company & settings > Bid inbox). Each folder
-   inside it is one bid (a loose PDF is one bid too). An office computer with AJ Takeoff open looks every 5 minutes; a bid counts as new
+   inside it is one bid (a loose PDF is one bid too). An office computer with AJ Terminal open looks every 5 minutes; a bid counts as new
    once nothing in it has changed for 10 minutes. Then it makes the job (same as 📁 From a Drive folder), names the sheets, sets the
    scales, adds it to the Bid tracker and, if that switch is on, runs all the AI. With "Start by themselves" off, a bar asks first.
    It only starts by itself when the computer hasn't been touched for 10 minutes, so it never pulls a job out from under you.
@@ -12817,7 +12817,7 @@ async function ibxAdmin(box, st) {
     const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "inbox", folder, on: true, auto: $("admIbxAuto").checked, ai: $("admIbxAi").checked, ...extra }) }), o = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(o.error || "Couldn't save that."); return o; };
   box.insertAdjacentHTML("beforeend", `<h3 id="admIbxH" style="margin-top:16px">📥 Bid inbox</h3>
-    <p class="hint">Make one Google Drive folder for new bids, like <b>New bids</b>. Put each bid's drawings in its own folder inside it (or drop a PDF straight in). An office computer with AJ Takeoff open makes a job for each new one: sheets named, scales set, on the Bid tracker. iPads never do this.</p>
+    <p class="hint">Make one Google Drive folder for new bids, like <b>New bids</b>. Put each bid's drawings in its own folder inside it (or drop a PDF straight in). An office computer with AJ Terminal open makes a job for each new one: sheets named, scales set, on the Bid tracker. iPads never do this.</p>
     ${ib ? `<p class="hint">Watching <b>${esc(ib.name)}</b>${ib.by ? `, set by ${esc(ib.by)}` : ""}.</p>` : ""}
     <div class="drv-row"><input id="admIbxUrl" placeholder="Paste the Drive folder link (Share > Copy link)" autocomplete="off" aria-label="Bid inbox folder link"><button class="btn primary" type="button" id="admIbxSave">${ib ? "Change folder" : "Save"}</button></div>
     <label class="check"><input type="checkbox" id="admIbxAuto"${ib && ib.auto ? " checked" : ""}> Start new bids by themselves (when that computer hasn't been touched for 10 minutes). Off: a bar asks first.</label>
@@ -13266,7 +13266,7 @@ async function pullJob(f) {
     busy("Opening from Google Drive…", 0, f.name);
     const raw = await drv("download_file_content", { fileId: f.fileId });
     const data = JSON.parse(new TextDecoder().decode(b64ToBytes(raw.content || "")));
-    if (data.app !== "aj-takeoff") throw { code: "tool_error", message: "That file isn't an AJ Takeoff job" };
+    if (data.app !== "aj-takeoff") throw { code: "tool_error", message: "That file isn't an AJ Terminal job" };
     const have = new Map((await pagesOf(data.job.id)).map(r => [r.id, r]));
     const j = { ...newJobRecord({}), ...(jobs.find(x => x.id === data.job.id) || {}), ...data.job, driveJsonId: f.fileId };
     const rows = [];
@@ -13322,7 +13322,7 @@ async function readProject(file) {
 }
 async function importProject(file, folderAt) {
   let pr;
-  try { pr = await readProject(file); } catch (e) { return toast("That isn't an AJ Takeoff job file. Job files end in .ajtakeoff."); }
+  try { pr = await readProject(file); } catch (e) { return toast("That isn't an AJ Terminal job file. Job files end in .ajtakeoff."); }
   const { head } = pr, n = head.pages.length;
   $("fileModal").hidden = true; $("jobsModal").hidden = true;
   try {
@@ -13438,7 +13438,7 @@ async function saveProject(again) {
   if (window.showSaveFilePicker) {
     try {
       let h = again ? fileHandles[job.id] : null;
-      if (!h) h = await window.showSaveFilePicker({ id: "ajtakeoff", suggestedName: file.name, types: [{ description: "AJ Takeoff job", accept: { "application/octet-stream": [".ajtakeoff"] } }] });
+      if (!h) h = await window.showSaveFilePicker({ id: "ajtakeoff", suggestedName: file.name, types: [{ description: "AJ Terminal job", accept: { "application/octet-stream": [".ajtakeoff"] } }] });
       const w = await h.createWritable(); await w.write(file); await w.close();
       fileHandles[job.id] = h;
       savedTo(`Saved ${h.name} at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`);
@@ -13783,7 +13783,7 @@ async function verCheck() {
   try {
     const t = await (await fetch("/", { cache: "no-store", credentials: "same-origin" })).text();
     const m = t.match(/Commercial · v(\d+)/); const v = m ? +m[1] : 0;
-    if (v > APP_VER && v !== verNewest) { verNewest = v; $("verBar").hidden = false; $("verText").textContent = `A newer version of AJ Takeoff (v${v}) is ready.`; }
+    if (v > APP_VER && v !== verNewest) { verNewest = v; $("verBar").hidden = false; $("verText").textContent = `A newer version of AJ Terminal (v${v}) is ready.`; }
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && onOwnSite() && Date.now() - (verCheck.at || 0) > 60000) { verCheck.at = Date.now(); verCheck(); } });
@@ -13803,7 +13803,7 @@ async function uploadJobFile(file, progress) {
   return r.url;
 }
 async function emailProject() {
-  if (!onOwnSite()) return toast("Emailing a job link works on your AJ Takeoff website. Open the job there and try again.");
+  if (!onOwnSite()) return toast("Emailing a job link works on your AJ Terminal website. Open the job there and try again.");
   const file = await packJob();
   if (!file) return;
   $("fileModal").hidden = true;
@@ -13822,7 +13822,7 @@ async function emailProject() {
 const jobLink = url => `${location.origin}${location.pathname}?job=${encodeURIComponent(url)}`;
 function showSend(url) {
   const link = jobLink(url), enc = encodeURIComponent, subject = `Takeoff: ${job.name}`;
-  const body = `Here is the takeoff for ${job.name}. Click this link to open it in the AJ Takeoff app:\n\n${link}\n`;
+  const body = `Here is the takeoff for ${job.name}. Click this link to open it in the AJ Terminal app:\n\n${link}\n`;
   $("sendLink").value = link;
   $("sendGmail").href = `https://mail.google.com/mail/?view=cm&fs=1&su=${enc(subject)}&body=${enc(body)}`;
   $("sendOutlook").href = `https://outlook.office.com/mail/deeplink/compose?subject=${enc(subject)}&body=${enc(body)}`;
@@ -13838,7 +13838,7 @@ $("sendModal").addEventListener("keydown", e => { if (e.key === "Escape") $("sen
 async function openSharedJob(raw) {
   let url;
   try { url = new URL(raw); } catch (e) { return toast("That job link is broken."); }
-  if (url.protocol !== "https:" || !SHARE_HOST.test(url.hostname)) return toast("That link isn't an AJ Takeoff job link.");
+  if (url.protocol !== "https:" || !SHARE_HOST.test(url.hostname)) return toast("That link isn't an AJ Terminal job link.");
   const title = "Opening the job you were sent…";
   busy(title, 0);
   try {
@@ -14234,7 +14234,7 @@ function enterField() {
     .observe($("tsTable"), { childList: true, subtree: true });
 }
 /* ---------- team jobs (Jonathan 2026-10-29: "when someone puts in a new job it saves it so everyone can see it") ----------
-   On the AJ Takeoff website every job also saves online, in Vercel Blob, a few seconds after each change:
+   On the AJ Terminal website every job also saves online, in Vercel Blob, a few seconds after each change:
      team/sheet/<job>/<sheet>-img|thumb|prev.jpg   each sheet image, uploaded once (again only if the sheet is replaced)
      team/sheet/<job>/<sheet>-words.json            the sheet's text, for Read panel and Auto-name
      team/data/<job>/m<details>-<random>.json       the job itself: counts, runs, bid, proposal and every sheet's details
@@ -15280,7 +15280,7 @@ const checked = box => [...box.querySelectorAll("input:checked")].map(c => c.val
 function showPw(name, pw) {
   const b = $("subPw"); b.hidden = false;
   b.innerHTML = `Give <b>${escH(name)}</b> the app link and this password: <code>${escH(pw)}</code> <button class="btn sm" type="button">Copy</button><br><small>They sign in at aj-commercial-takeoff.vercel.app with the name <b>${escH(name)}</b> and that password. It isn't shown again; use New password if it's lost.</small>`;
-  b.querySelector("button").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(`AJ Takeoff: https://aj-commercial-takeoff.vercel.app\nName: ${name}\nPassword: ${pw}`).then(() => toast("Copied. Paste it in a text to them.")); };
+  b.querySelector("button").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(`AJ Terminal: https://aj-commercial-takeoff.vercel.app\nName: ${name}\nPassword: ${pw}`).then(() => toast("Copied. Paste it in a text to them.")); };
 }
 async function openSubs() {
   $("adminModal").hidden = true; $("subsModal").hidden = false; $("subPw").hidden = true; subSay("");
@@ -16082,7 +16082,7 @@ $("markupsBtn").onclick = async () => {
 };
 // ?markups=<job>: open that job straight to its field marks, with a note on who sent them
 async function openMarkups(id) {
-  if (!(await teamReady)) return toast("The mark-ups link works on the AJ Takeoff website.");
+  if (!(await teamReady)) return toast("The mark-ups link works on the AJ Terminal website.");
   const f = teamIndex[id];
   if (!f || f.deleted) return toast("That job isn't in the online job list any more.");
   const mine = jobs.find(x => segId(x.id) === id);
@@ -16098,14 +16098,14 @@ async function openMarkups(id) {
   $("reviewClose").onclick = () => { bar.hidden = true; };
 }
 
-// ?open=<job id>: the leadership app's "Open in AJ Takeoff" button opens that same job here (v178)
+// ?open=<job id>: the leadership app's "Open in AJ Terminal" button opens that same job here (v178)
 async function openById(id) {
   id = segId(id);
   const mine = jobs.find(x => segId(x.id) === id);
   const online = await teamReady, f = online ? teamIndex[id] : null;
   if (mine && (!f || f.deleted || mine.teamUrl === f.url)) return openJob(mine);
   if (f && !f.deleted) return pullTeam(f);
-  toast(online ? "That job isn't in the online job list any more." : "That job isn't on this device. Open AJ Takeoff on its website to get it from the online job list.");
+  toast(online ? "That job isn't in the online job list any more." : "That job isn't on this device. Open AJ Terminal on its website to get it from the online job list.");
 }
 
 /* Delete the open job, with an in-page confirm (the viewer blocks confirm()) */
@@ -16590,7 +16590,7 @@ const HELP = [
     { p: "Tap **☰ Menu** (bottom left corner), then tap **🖥 Full layout** to see every panel at once.", d: "Tap **📱 Phone layout** in the top bar. The drawing fills the screen, with **☰ Menu** and **Tools** on the bottom bar." },
     { p: "To come back, tap **📱 Phone layout** in the top bar.", d: "To see every panel again, tap **☰ Menu**, then **🖥 Full layout**." }] },
   { s: "Start here", t: "Get the newest version of the app", k: "update new version refresh reload", ok: () => true, steps: [
-    "When a bar says **A newer version of AJ Takeoff is ready**, tap **Update now**.",
+    "When a bar says **A newer version of AJ Terminal is ready**, tap **Update now**.",
     "Your work is saved first, then the app reloads."] },
   { s: "Start here", t: "Switch to the Leadership app", k: "leadership la switch other app", ok: () => helpShown("appSwitch"), steps: [
     "{top:⇄ Leadership}",
@@ -16652,9 +16652,9 @@ const HELP = [
     "Tap **Save and test**. When it says **Drive helper works**, everyone with an Admin or Estimator login can start jobs from Drive folders."] },
   { s: "Admin", t: "Set up the Bid inbox: new bids start themselves (once)", k: "bid inbox drive folder automatic new bids start themselves hands off auto", ok: () => isAdmin, steps: [
     "In Google Drive, make a folder called **New bids**. Open it, tap **Share** > **Copy link**.",
-    "In AJ Takeoff on the office computer: tap **Admin** > **Company & settings**, scroll to **📥 Bid inbox**, paste the link, tap **Save**.",
+    "In AJ Terminal on the office computer: tap **Admin** > **Company & settings**, scroll to **📥 Bid inbox**, paste the link, tap **Save**.",
     "Check **Start new bids by themselves** and, if you want, **Then run all the AI on them**.",
-    "Leave AJ Takeoff open on that computer. To turn it off: same place, tap **Turn the inbox off**."] },
+    "Leave AJ Terminal open on that computer. To turn it off: same place, tap **Turn the inbox off**."] },
   { s: "Jobs", t: "Open a different job", k: "open job switch jobs list find", ok: () => true, steps: [
     "{top:Job} (the button with the job's name on it).",
     "Tap the job in the list. It opens with its sheets."] },
