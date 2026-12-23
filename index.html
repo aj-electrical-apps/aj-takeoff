@@ -332,6 +332,9 @@ button.app-switch { background: transparent; cursor: pointer; font-family: inher
 html.side-field #jobBtn { box-shadow: inset 0 0 0 2px #2f9e44; }
 html.side-field .side-btn, .side-btn { border-color: #2f9e44; }
 html.no-est :is(#newJobBtn, #trkAll, #clearGroup) { display: none !important; }
+/* v264 (Jonathan 2026-12-23: "lets make it more simple"): the field side has no bid, proposal, tracker, Leadership,
+   guided Estimating, New job or Delete job. People with "Estimating side" use 📐 Estimate to see the bid. */
+html.side-field :is(#appSwitch, #estBtn, #bidBtn, #altBtn, #trkBtn, #newJobBtn, #clearGroup, #tsBidTab, #tsPropTab, #tsSavedTab) { display: none !important; }
 .fq-tbl { width: 100%; border-collapse: collapse; } .fq-tbl th, .fq-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .trk-side { margin-top: 4px; display: block; white-space: nowrap; }
 .ver-bar.fld-chk { top: auto; bottom: 14px; z-index: 24; max-width: min(860px, 94vw); flex-wrap: wrap; border-color: #2f9e44; }
@@ -1341,7 +1344,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v263<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v264<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -5613,7 +5616,7 @@ function takeoffRows() {
     const ci = d.custom && countsList().find(c => c.id === d.id);
     if (ci && ci.impRun) { if (qty) impRuns.push({ id: d.id, sup: ci.impRun, label: ci.label || ci.impRun, qty, color: d.color }); return; }
     // a panel read from its schedule shows on the sheets even before it's placed on the plan
-    if (!qty) { const c0 = countsList().find(c => c.id === d.id); if (c0 && c0.brk && c0.brk.length) { by.push(["Not placed on the plan yet", 1]); qty = 1; } }
+    if (!qty && !(job && isFldId(job.id))) { const c0 = countsList().find(c => c.id === d.id); if (c0 && c0.brk && c0.brk.length) { by.push(["Not placed on the plan yet", 1]); qty = 1; } }
     if (!qty) return;
     const what = d.custom ? [d.kind !== nameOf(d) && !d.fanKind && !d.kindName && !nameOf(d).startsWith(d.kind) ? d.kind : "", [d.sMaker, d.sModel].filter(Boolean).join(" "), d.sched && d.desc, (d.sched || d.cct) && d.sWatts && d.sWatts + (/w$/i.test(d.sWatts) ? "" : "W"), d.cct, d.cct && !d.sMaker && "LED, any brand", d.sMount && `Mount ${d.sMount}`].filter(Boolean).join(" · ") : `${d.maker} ${d.model}`;
     counts.push({ id: d.id, label: d.label || "", asm: d.kindName ? `${d.group}|${d.kindName}` : "", ...(d.drop ? { dropFit: { size: d.drop.size, conduit: d.drop.conduit } } : {}), ...(d.box ? { parts: lvBoxParts(d.box) } : d.group === "ext" && d.kindName ? { parts: extWireParts(d.kindName, d.wiring, feedable(d) ? feedFor(d) : null) } : {}), em: !!(d.kindName && d.em), feed: feedable(d) ? feedFor(d) : null, name: nameOf(d), what: typeTitled(d) ? [kindSub(d), [d.sMaker, d.sModel].filter(Boolean).join(" "), d.sched && d.desc, d.sWatts && d.sWatts + (/w$/i.test(d.sWatts) ? "" : "W"), d.cct, d.cct && !d.sMaker && "LED, any brand"].filter(Boolean).join(" · ") : d.kindName && d.em ? ["With emergency battery", what].filter(Boolean).join(" · ") : what, qty, by, color: d.color, group: d.group, ...(d.group === "misc" ? { misc: true, unit: d.miscUnit || "ea", sup: !!d.sup } : {}) });
@@ -5884,7 +5887,7 @@ function renderNotes() {
   const t = $("tsTable"), all = allNotes(), rfis = all.filter(n => n.h.c === "q"), notes = all.filter(n => n.h.c !== "q");
   $("tsEmpty").hidden = true;
   const item = n => `<div class="note-item${n.h.c === "q" && rfiPicked.has(n.h) ? " picked" : ""}" data-k="${n.no}"><img alt="Highlighted area on ${esc(sheetName(n.pg, n.i))}"><div>
-    <div>${n.h.c === "q" ? `<label class="rfi-pick no-print"><input type="checkbox" data-pick="${n.no}"${rfiPicked.has(n.h) ? " checked" : ""} aria-label="Pick RFI ${n.h.n || ""}">Pick</label>` : ""}<span class="tagc ${n.h.c}">${n.h.c === "q" ? "RFI " + (n.h.n || "") : n.h.c === "r" ? "Red · supplier" : "Yellow"}</span><b>${n.h.c === "q" ? esc(n.h.subj || "No subject") : "Note " + n.no}</b> · Page ${n.i + 1}, ${esc(sheetName(n.pg, n.i))}${n.h.pc ? ` <span class="tagc pcn">Added by Precon${n.h.by && n.h.by !== "Precon" ? " · " + esc(n.h.by) : ""}</span>` : ""}${n.h.c === "q" && n.h.sentOn ? ` <span class="tagc sent">✓ Sent${n.h.sentTo ? " to " + esc(n.h.sentTo) : ""} ${esc(rfiMD(n.h.sentOn))}</span>` : ""}</div>
+    <div>${n.h.c === "q" ? `<label class="rfi-pick no-print"><input type="checkbox" data-pick="${n.no}"${rfiPicked.has(n.h) ? " checked" : ""} aria-label="Pick RFI ${n.h.n || ""}">Pick</label>` : ""}<span class="tagc ${n.h.c}">${n.h.c === "q" ? "RFI " + (n.h.n || "") : n.h.c === "r" ? "Red · supplier" : "Yellow"}</span><b>${n.h.c === "q" ? esc(n.h.subj || "No subject") : "Note " + n.no}</b> · Page ${n.i + 1}, ${esc(sheetName(n.pg, n.i))}${n.h.est ? ` <span class="tagc pcn">From the bid</span>` : ""}${n.h.pc ? ` <span class="tagc pcn">Added by Precon${n.h.by && n.h.by !== "Precon" ? " · " + esc(n.h.by) : ""}</span>` : ""}${n.h.c === "q" && n.h.sentOn ? ` <span class="tagc sent">✓ Sent${n.h.sentTo ? " to " + esc(n.h.sentTo) : ""} ${esc(rfiMD(n.h.sentOn))}</span>` : ""}</div>
     ${n.h.c === "q" ? `<div class="hint">${[n.h.to && "To " + esc(n.h.to), n.h.date && "Made " + esc(n.h.date), n.h.due && "Answer by " + esc(n.h.due)].filter(Boolean).join(" · ")}</div>` : ""}
     <p>${n.h.note ? esc(n.h.note) : `<span class="hint">${n.h.c === "q" ? "No question typed yet" : "No typed note"}</span>`}</p>
     <div class="note-acts no-print"><button class="btn sm" type="button" data-go="${n.no}">Show on drawing</button><button class="btn sm" type="button" data-ed="${n.no}">Edit</button>${n.h.c === "q" ? `<button class="btn sm" type="button" data-pdf="${n.no}">📄 Print / save PDF</button><button class="btn sm primary" type="button" data-send="${n.no}">✉ Send RFI</button>` : ""}</div></div></div>`;
@@ -14128,6 +14131,7 @@ async function openJob(j) {
   if (tabs.length && !tabs.includes(pages[current]?.id)) current = Math.max(0, pages.findIndex(p => p.id === tabs[tabs.length - 1]));
   renderAll();
   sideShow();
+  fieldFix();
   folderCheck(true);
   if (teamOn) { fieldUrl = null; fieldDirty = false; clearTimeout(fieldTimer); fieldLoad(); }
   if (teamOn && shList(j).length) setTimeout(shPush, 1000); // sheets a super added without internet
@@ -14299,6 +14303,7 @@ async function roleCheck() {
   if (role === "field" && !fieldMode) { enterField(); applyPerms(); }
   else if (viewAs || full || sideRole === "field") applyPerms();
   sideShow();
+  fieldFix();
 }
 /* ---------- Field side (v260, Jonathan 2026-12-23: "a separate section for the field that will start a new set of drawings
    after we mark it won and it lets us change out drawings but the field doesn't need access to the estimating one and lets
@@ -14370,22 +14375,74 @@ function fldChkBar() {
 function fieldCopyOf(data, layer, cos, eid, fid) {
   const now = new Date().toISOString(), g = (layer && layer.pages) || {}, sc = (layer && layer.scales) || {};
   const coOnly = l => (l || []).filter(x => x && x.co), mine = l => (l || []).map(({ pc, ...x }) => x);
+  // v264 (Jonathan 2026-12-23: "count sheet are still carrying over"): marks precon added while we bid (pc) are part of the
+  // estimate, so they stay out of the field's count and go in the "Estimate as bid" PDF with ours
+  const fieldOnly = l => (l || []).filter(x => x && !x.pc);
   const pages = (data.pages || []).map(pg => {
     const gh = g[pg.id] || {}, s = sc[pg.id];
-    return { ...pg, id: ("f" + pg.id).slice(0, 120), devices: [...coOnly(pg.devices), ...mine(gh.devices)], runs: [...coOnly(pg.runs), ...mine(gh.runs)],
-      pins: [...(pg.pins || []), ...(gh.pins || [])], hl: [], sk: coOnly(pg.sk), rooms: [], carry: null,
+    return { ...pg, id: ("f" + pg.id).slice(0, 120), devices: [...coOnly(pg.devices), ...mine(fieldOnly(gh.devices))], runs: [...coOnly(pg.runs), ...mine(fieldOnly(gh.runs))],
+      pins: [...(pg.pins || []), ...(gh.pins || [])], hl: fldHlOf(pg.hl, gh.hl), sk: coOnly(pg.sk), rooms: [], carry: null,
       ...(!pg.ftPerPx && s ? { ftPerPx: s[0], scaleLabel: s[1] || "" } : {}) };
   });
-  const { teamUrl, teamForce, driveJsonId, driveSheetsId, folderAt, field, fieldChk, ...j0 } = data.job || {};
+  const { teamUrl, teamForce, driveJsonId, driveSheetsId, folderAt, field, fieldChk, imports, alts, altMain, dbo, ...j0 } = data.job || {};
   const types = (list, extra) => { const m = new Map(mine(list).map(c => [c.id, c])); mine(extra).forEach(t => { if (!m.has(t.id)) m.set(t.id, t); }); const gone = new Set((layer && layer.gone) || []); return [...m.values()].filter(c => !gone.has(c.id)); };
   const coM = new Map(((j0.cos) || []).map(c => [c.id, c])); (cos || []).forEach(c => coM.set(c.id, c));
   // v260 (Jonathan 2026-12-23: "they might actually need all of our counts and highlights and rfis but they just need it in the
   // document section"): the estimate's mark-ups as bid, kept with the field side for the "Estimate as bid" PDF in Documents
   const snap = {};
-  (data.pages || []).forEach((pg, i) => { const m = { devices: pg.devices || [], runs: pg.runs || [], hl: pg.hl || [], sk: pg.sk || [] }; if (m.devices.length + m.runs.length + m.hl.length + m.sk.length) snap[pages[i].id] = m; });
+  (data.pages || []).forEach((pg, i) => { const m = fldSnapOf(pg, g[pg.id]); if (m.devices.length + m.runs.length + m.hl.length + m.sk.length) snap[pages[i].id] = m; });
+  // the field's own count starts at zero: no imported counts, other proposals or design build breakers from the bid
   const job = { ...j0, id: fid, field: { of: eid, at: now, by: teamWho || "" }, fieldChk: null, created: now, updated: now, estSnap: { at: now, pages: snap },
+    imports: [], alts: [], altMain: null, dbo: false, fldFix: FLD_FIX,
     counts: types(j0.counts, layer && layer.types), wireTypes: types(j0.wireTypes, layer && layer.wires), cos: [...coM.values()].map(({ pend, want, renum, ...c }) => c).sort((a, b) => (a.n || 0) - (b.n || 0)) };
   return { app: "aj-takeoff", v: 1, kind: "team-job", savedAt: now, by: teamWho, job, pages };
+}
+// v264: the bid's highlights and RFIs come over as real ones on the field's sheets (tagged est, "From the bid" in Notes & RFIs)
+const FLD_FIX = 264;
+const fldHlOf = (...lists) => lists.flatMap(l => l || []).filter(h => h && h.id).map(({ pc, ...h }) => ({ ...h, est: 1 }));
+// the estimate's mark-ups on one sheet as bid: ours plus what precon added
+const fldSnapOf = (pg, gh) => { const pc = l => ((gh && gh[l]) || []).filter(x => x && x.pc); return { devices: [...(pg.devices || []), ...pc("devices")], runs: [...(pg.runs || []), ...pc("runs")], hl: [...(pg.hl || []), ...pc("hl")], sk: pg.sk || [] }; };
+/* v264: field sides started before v264 got precon's marks as their own, imported counts, other proposals and no highlights
+   or RFIs. The first time one is opened (with internet, by someone who can change it) this takes the bid's out and brings
+   the highlights and RFIs in. Anything the field added stays. */
+let fieldFixing = null;
+async function fieldFix() {
+  const j = job;
+  if (!j || !isFldId(j.id) || (j.fldFix || 0) >= FLD_FIX || !sideKnown || fieldMode || j.example || !teamOn || teamOffline || fieldFixing === j) return;
+  fieldFixing = j;
+  try { await fieldFixRun(j); } finally { fieldFixing = null; }
+}
+async function fieldFixRun(j) {
+  const eid = estIdOf(j.id), at = (j.field && j.field.at) || "";
+  // precon's marks are found in the estimate's field layer. A login that can't open the estimate (a super) does the rest now,
+  // and the next person with "Estimating side" who opens it finishes it (every step can run again safely)
+  let layer = null, full = true;
+  try { const r = await fetch(`/api/field?id=${eid}`, { cache: "no-store" }); if (r.status === 400 || r.status === 403) full = false; else if (!r.ok) return; else { const c = (await r.json()).current; if (c) layer = await (await fetch(c.url)).json(); } } catch (e) { return; }
+  if (job !== j) return;
+  const g = (layer && layer.pages) || {}, snap = (j.estSnap && j.estSnap.pages) || {}, gone = new Set(), changed = [];
+  Object.values(g).forEach(gh => ["devices", "runs", "sk"].forEach(k => (gh[k] || []).forEach(x => { if (x && x.pc && x.id) gone.add(x.id); })));
+  const dedupe = l => { const seen = new Set(); return l.filter(x => !x.id || (!seen.has(x.id) && seen.add(x.id))); };
+  pages.forEach(pg => {
+    const gh = (pg.id.startsWith("f") && g[pg.id.slice(1)]) || {};
+    if (j.estSnap && ["devices", "runs", "hl"].some(k => (gh[k] || []).some(x => x && x.pc))) {
+      const m = fldSnapOf(snap[pg.id] || {}, gh);
+      j.estSnap.pages[pg.id] = { devices: dedupe(m.devices), runs: dedupe(m.runs), hl: dedupe(m.hl), sk: m.sk };
+    }
+    const nd = (pg.devices || []).filter(x => !gone.has(x.id)), nr = (pg.runs || []).filter(x => !gone.has(x.id));
+    const have = new Set((pg.hl || []).map(h => h.id)), add = fldHlOf((snap[pg.id] || {}).hl, gh.hl).filter(h => !have.has(h.id));
+    if (nd.length === (pg.devices || []).length && nr.length === (pg.runs || []).length && !add.length) return;
+    pg.devices = nd; pg.runs = nr; pg.hl = [...(pg.hl || []), ...add]; changed.push(pg);
+  });
+  const was = JSON.stringify([j.imports || [], j.alts || [], !!j.dbo]);
+  // imports made before the field side started came from the bid; one the field made itself stays
+  j.imports = (j.imports || []).filter(im => im.at && at && im.at > at);
+  j.alts = []; j.altMain = null;
+  j.dbo = false; if (full) j.fldFix = FLD_FIX;
+  if (!full && !changed.length && was === JSON.stringify([j.imports, j.alts, false])) return;
+  changed.forEach(pg => saveMeta(pg, true));
+  touchJob(); syncWanted = true; scheduleSync();
+  renderAll(); if (!$("takeoffModal").hidden) renderTakeoff();
+  if (changed.length) toast("Field side tidied: the bid's counts are only in Documents now, and its highlights and RFIs are on the sheets.", 7000);
 }
 async function fieldLayerPut(fid, out) {
   const details = b64url({ by: teamWho.slice(0, 30), u: out.savedAt }), path = `team/field/${fid}/m${details}.json`, blob = new Blob([JSON.stringify(out)], { type: "application/json" });
@@ -16936,7 +16993,8 @@ const HELP = [
   { s: "Jobs", t: "Start the field side of a won job", k: "field side won job crew super new drawings estimate swap switch", ok: () => helpShown("trkBtn"), steps: [
     "{top:Bid tracker}",
     "On the job's row, set **Result** to **Won**. The field side starts by itself (for jobs won before, tap **▶ Start field side**).",
-    "Tap **🦺 Field side** on that row to open it. Same sheets, no estimate mark-ups. The estimate stays as bid.",
+    "Tap **🦺 Field side** on that row to open it. Same sheets, and the Count sheet starts at zero. Our highlights and RFIs come over on the sheets and in **Notes & RFIs** (marked **From the bid**). The estimate stays as bid.",
+    "Our counts as bid are in **Documents** > **📐 Estimate as bid** (a PDF).",
     "To flip back, tap **📐 Estimate** at the top. Only positions with the **Estimating side** box (Admin > Positions) see that button."] },
   { s: "Jobs", t: "Check the drawings on the field side", k: "field side check drawings revision addendum current", ok: () => !fieldMode, steps: [
     "Open the job's field side (the job name starts with 🦺 Field).",
