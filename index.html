@@ -1341,7 +1341,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v261<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v263<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -1918,6 +1918,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
         <div class="adm-ai" id="admAi"></div>
         <div class="adm-ai" id="admDrv"></div>
         <div class="adm-ai" id="admAuto"></div>
+        <div class="adm-ai" id="admField"></div>
         <div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="admSetPush">Send this computer's settings to everyone</button></div>
       </section>
       <section class="adm-sec" data-sec="approve" hidden>
@@ -14330,6 +14331,7 @@ function sideSwap(j) {
 const fldHas = id => { const f = teamIndex[fldIdOf(id)]; return !!f && !f.deleted; };
 function sideShow() {
   const fld = !!job && isFldId(job.id), b = $("sideBtn");
+  try { ffApply(); } catch (e) {}
   document.documentElement.classList.toggle("side-field", fld);
   document.documentElement.classList.toggle("no-est", sideKnown && !canEstSide());
   if (sideKnown) { aiOk = aiBase && !fld; try { airVis(); aicVis(); } catch (e) {} }
@@ -14948,6 +14950,42 @@ async function admCall(body) {
   return o;
 }
 // v245 Admin > Company & settings > Automatic: the switch for scales read off the title blocks (shared setting aj-auto)
+/* ---------- New features on the field side (v263, Jonathan 2026-12-23: "treat the estimating side as the demo before we
+   activate it on the field side"). A new feature shows on the estimating side first; on a won job's field side it stays
+   hidden until an Admin turns it on: Admin > Company & settings > "New features on the field side". The switches are a shared
+   setting (aj-field-feats = { <key>: true }), so they reach every computer and iPad.
+   HOW TO ADD A NEW FEATURE (later versions): add a line to FIELD_FEATS below:
+     { key: "short-key", v: <version>, name: "What it is, in plain words", sel: "#itsButton, .its-panel" }
+   sel = everything on screen that belongs to it (hidden on the field side while the switch is off, via html.ff-off-<key>).
+   In code that could run without a button (a shortcut key, a menu item, an automatic step), check ffOn("short-key") first.
+   On the estimating side ffOn is always true. Older features (before v263) are on everywhere and aren't listed. ---------- */
+const FIELD_FEATS = [
+  // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
+];
+const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
+const ffSet = () => { try { return JSON.parse(lsGet("aj-field-feats") || "{}") || {}; } catch (e) { return {}; } };
+const ffOn = key => !(job && isFldId(job.id)) || !!ffSet()[key];
+function ffApply() {
+  const de = document.documentElement, on = ffSet(), fld = !!(job && isFldId(job.id));
+  let css = $("ffCss");
+  if (!css) { css = document.createElement("style"); css.id = "ffCss"; document.head.appendChild(css); }
+  css.textContent = FIELD_FEATS.filter(f => f.sel).map(f => `html.ff-off-${f.key} :is(${f.sel}) { display: none !important; }`).join("\n");
+  FIELD_FEATS.forEach(f => de.classList.toggle("ff-off-" + f.key, fld && !on[f.key]));
+}
+function ffAdminBox() {
+  const box = $("admField"); if (!box) return;
+  const on = ffSet();
+  box.innerHTML = `<h3>New features on the field side</h3><p class="hint">New features show on the estimating side first. Check one to turn it on for the field side of every won job too.</p>`
+    + (FIELD_FEATS.length ? FIELD_FEATS.map(f => `<label class="check"><input type="checkbox" data-ff="${esc(f.key)}"${on[f.key] ? " checked" : ""}> ${esc(f.name)} <small>(v${f.v})</small></label>`).join("")
+      : `<p class="hint"><i>No new features waiting. Every feature so far is already on the field side.</i></p>`)
+    + FIELD_LOCKED.map(([n, t]) => `<label class="check" style="opacity:.6"><input type="checkbox" disabled> ${esc(n)} <small>· ${esc(t)}</small></label>`).join("");
+  box.querySelectorAll("[data-ff]").forEach(cb => cb.onchange = () => {
+    const o = ffSet(), f = FIELD_FEATS.find(x => x.key === cb.dataset.ff);
+    if (cb.checked) o[cb.dataset.ff] = true; else delete o[cb.dataset.ff];
+    lsSet("aj-field-feats", JSON.stringify(o)); settingsTouch("aj-field-feats"); ffApply();
+    toast(cb.checked ? `${f ? f.name : "That feature"} is on for the field side now.` : `${f ? f.name : "That feature"} is off on the field side again.`);
+  });
+}
 function admAutoBox() {
   const box = $("admAuto"); if (!box) return;
   box.innerHTML = `<h3>Automatic</h3><label class="check"><input type="checkbox" id="admAutoSc"${scAutoOn() ? " checked" : ""}> Set each new sheet's scale from the scale written on it (shows "auto" on the Scale button; check one with a known dimension)</label>`;
@@ -14964,7 +15002,7 @@ async function showAdmin() {
   viewAsPicker();
   if (viewAs && realAdmin && !admInfo) { try { admInfo = await admCall(); viewAsPicker(); } catch (e) {} }
   if (!isAdmin) return;
-  drawCompanyBox(); drawSetNote(); drawEditLinks(); admAutoBox(); if (teamOn) { aiAdminBox(); drvAdminBox(); }
+  drawCompanyBox(); drawSetNote(); drawEditLinks(); admAutoBox(); ffAdminBox(); if (teamOn) { aiAdminBox(); drvAdminBox(); }
   if (teamOffline) return admSay("No internet right now. People and passwords can be changed once WiFi is back.", true);
   try { admInfo = await admCall(); drawAdmin(); viewAsPicker(); } catch (e) { admSay(e.message, true); }
   settingsPull().then(drawSetNote);
@@ -15567,8 +15605,8 @@ function drawCompanyBox() {
 /* Shared settings: the same localStorage values as always, copied to and from api/settings.
    Admins' changes go to everyone straight away. Office people's changes are sent as suggestions and stay on their own
    computer until an admin approves them on the Admin page (Jonathan 2026-10-30: "I want to approve before it saves"). */
-const SET_KEYS = ["aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity", "aj-mat-prices", "aj-auto"];
-const SET_NAMES = { "aj-auto": "Automatic (scale from title blocks)", "aj-commodity": "Commodity prices", "aj-mat-prices": "Material prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors" };
+const SET_KEYS = ["aj-field-feats", "aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity", "aj-mat-prices", "aj-auto"];
+const SET_NAMES = { "aj-field-feats": "New features on the field side", "aj-auto": "Automatic (scale from title blocks)", "aj-commodity": "Commodity prices", "aj-mat-prices": "Material prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors" };
 const SET_ARRAYS = k => k === "aj-excl-std" || k.startsWith("aj-list-");
 var setInfo = null, setTimer = null, setDirty = new Set((lsGet("aj-set-dirty") || "").split(",").filter(Boolean));
 const setSnap = () => { const o = {}; SET_KEYS.forEach(k => { const v = lsGet(k); if (v != null) o[k] = v; }); return o; };
@@ -15613,6 +15651,7 @@ async function settingsPull() {
     } else if (o.url !== stamp || hold.size !== setDirty.size) {
       setApply(o.data, hold); lsSet("aj-set-base", JSON.stringify(o.data)); lsSet("aj-set-stamp", o.url);
     }
+    ffApply();
   } catch (e) {}
 }
 // what changed in one setting since the shared copy: added, changed and removed items
