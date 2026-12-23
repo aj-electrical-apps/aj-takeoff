@@ -8,7 +8,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
-<script>try { if (localStorage.getItem("aj-look") !== "classic") document.documentElement.classList.add("look-new"); } catch (e) { document.documentElement.classList.add("look-new"); }</script>
+<script>document.documentElement.classList.add("look-new"); try { localStorage.removeItem("aj-look"); } catch (e) {}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <style>
@@ -250,7 +250,7 @@ html, html * { -webkit-tap-highlight-color: transparent; }
 .tool-sub { grid-column: 1 / -1; margin: 4px 0 -2px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .tool-sub:first-child { margin-top: 0; }
 /* New look (Jonathan 2026-10-29: "dress it up like Amazon", with a way back). Everything is scoped to html.look-new;
-   the Classic look button takes the class off and the app looks exactly like v108. Saved per computer (aj-look). */
+   v261: the Classic look button is gone (Jonathan 2026-12-23); everyone gets the new look, old "classic" choices are cleared. */
 @media (prefers-color-scheme: light) { html.look-new {
   --bg: #eaeded; --panel: #ffffff; --sheet-bg: #dfe3e6; --fg: #0f1111; --muted: #565959; --line: #d5d9d9;
   --accent: #007185; --accent-fg: #ffffff; --accent-soft: #e3f4f6; --warn: #b12704; --warn-soft: #fdecea; --ok: #067d62; } }
@@ -1233,7 +1233,7 @@ kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--li
   .toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-block: 6px; scrollbar-width: none; }
   .toolbar > * { flex: none; }
   .toolbar .brand { font-size: 0 !important; gap: 0; margin-right: 0; }
-  .brand small, #lookBtn, #pageCount, #cmpBtn, #driveText, .tabs { display: none !important; }
+  .brand small, #pageCount, #cmpBtn, #driveText, .tabs { display: none !important; }
   .center { grid-template-rows: minmax(0, 1fr); }
   .rail { padding: 4px 8px; }
   .thumb { width: 84px; }
@@ -1315,7 +1315,7 @@ html.ph-lay .viewer { padding: 8px; }
 html.ph-lay .toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-block: 6px; scrollbar-width: none; }
 html.ph-lay .toolbar > * { flex: none; }
 html.ph-lay .toolbar .brand { font-size: 0 !important; gap: 0; margin-right: 0; }
-html.ph-lay .brand small, html.ph-lay #lookBtn, html.ph-lay #pageCount, html.ph-lay #cmpBtn, html.ph-lay #driveText, html.ph-lay .tabs { display: none !important; }
+html.ph-lay .brand small, html.ph-lay #pageCount, html.ph-lay #cmpBtn, html.ph-lay #driveText, html.ph-lay .tabs { display: none !important; }
 html.ph-lay .center { grid-template-rows: minmax(0, 1fr); }
 html.ph-lay .rail { padding: 4px 8px; }
 html.ph-lay .thumb { width: 84px; }
@@ -1341,13 +1341,12 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v260<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v261<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
-    <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
     <button class="btn sm look-btn" id="layBtn" type="button" hidden title="Tablets: switch between the phone layout (drawing fills the screen) and the full layout with every panel showing">🖥 Full layout</button>
     <button class="btn sm look-btn" id="meBtn" type="button" hidden title="Who is signed in, sign out, and the Admin page">Admin</button>
     <button class="btn sm look-btn" id="msgBtn" type="button" hidden title="Parts of the drawings people sent you, and your answers">Messages</button>
@@ -8933,15 +8932,6 @@ function openTakeoff(view) {
   renderTakeoff();
   $("takeoffModal").hidden = false; tsTop(); $("tsCloseTop").focus({ preventScroll: true });
 }
-/* New look / Classic look switch (Jonathan 2026-10-29): nothing but the colors and fonts change */
-function setLook(classic) {
-  document.documentElement.classList.toggle("look-new", !classic);
-  try { localStorage.setItem("aj-look", classic ? "classic" : "new"); } catch (e) {}
-  $("lookBtn").textContent = classic ? "New look" : "Classic look";
-  $("lookBtn").title = classic ? "Try the new look. You can switch back any time." : "Go back to the classic look. You can switch any time.";
-}
-setLook(!document.documentElement.classList.contains("look-new"));
-$("lookBtn").onclick = () => { setLook(document.documentElement.classList.contains("look-new")); toast(document.documentElement.classList.contains("look-new") ? "New look on. Click Classic look to go back." : "Classic look on. Click New look to try it again."); };
 $("takeoffBtn").onclick = () => openTakeoff("count");
 $("bidBtn").onclick = () => openTakeoff("bid");
 $("tsCountTab").onclick = () => { tsView = "count"; renderTakeoff(); };
