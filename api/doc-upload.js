@@ -14,7 +14,7 @@ export async function POST(request) {
       getSignedToken: async pathname => {
         const m = /^team\/docs\/([\w-]{1,80})\/(f-[\w-]{1,80}\.(pdf|png|jpe?g|gif|webp|heic|tiff?|docx?|xlsx?|csv|txt|rtf|eml|msg|zip)|t-[\w-]{1,80}\.json)$/i.exec(pathname);
         if (!m) throw new Error("Only AJ Takeoff job documents");
-        if (!await jobOk(who, m[1])) throw new Error("Not your job");
+        if (!await jobOk(who, m[1], { shared: true })) throw new Error("Not your job");
         const r = { maximumSizeInBytes: 300 * 1024 * 1024 };
         const token = await issueSignedToken({ pathname, operations: ["put"], validUntil: Date.now() + 60 * 60 * 1000, ...r });
         return { token, urlOptions: { ...r, addRandomSuffix: true } };

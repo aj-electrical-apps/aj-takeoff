@@ -1,6 +1,6 @@
 import { list, put } from "@vercel/blob";
 import { whoIs, has, roleKey } from "../lib/session.js";
-import { jobOk as mayOpen } from "../lib/team-store.js";
+import { jobOk as mayOpen, fldExists } from "../lib/team-store.js";
 
 // Job documents (v246, Jonathan 2026-12-14: "a document section in the app that the scope letter live in and addendoms
 // and it can scan them so there easly searched"). Each job keeps its scope letters, addenda, specs, RFI answers...:
@@ -62,12 +62,13 @@ async function docsOf(job) {
 
 export async function GET(request) {
   try {
-    const id = new URL(request.url).searchParams.get("id");
+    const q = new URL(request.url).searchParams, id = q.get("id");
     const who = await whoIs(request);
-    if (!okId(id) || !notSub(who) || !await mayOpen(who, id)) return Response.json({ error: "Bad job" }, { status: 400 });
+    if (!okId(id) || !notSub(who) || !await mayOpen(who, id, { shared: true })) return Response.json({ error: "Bad job" }, { status: 400 });
     const { docs } = await docsOf(id);
-    // supplier quotes carry our material prices: only logins that can see prices get them (v254)
-    const seeCost = has(who, "cost") || has(who, "admin");
+    // supplier quotes carry our material prices: only logins that can see prices get them (v254), and (v260) everyone working
+    // a won job's field side (Jonathan 2026-12-23: "the suppliers and their pricing should carry over")
+    const seeCost = has(who, "cost") || has(who, "admin") || (q.get("fld") === "1" && await fldExists(id));
     return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote") }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
@@ -79,7 +80,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json(), job = body.id, who = await whoIs(request);
-    if (!okId(job) || !notSub(who) || !await mayOpen(who, job)) return Response.json({ error: "Bad request" }, { status: 400 });
+    if (!okId(job) || !notSub(who) || !await mayOpen(who, job, { shared: true })) return Response.json({ error: "Bad request" }, { status: 400 });
     const now = new Date().toISOString(), by = who ? str(who.n, 60) : "";
     if (body.op === "edit") {
       if (!okKey(body.key)) return Response.json({ error: "Bad request" }, { status: 400 });

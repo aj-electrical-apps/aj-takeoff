@@ -1,5 +1,7 @@
 import { handleUploadPresigned } from "@vercel/blob/client";
 import { issueSignedToken } from "@vercel/blob";
+import { whoIs, has } from "../lib/session.js";
+import { isFld, fieldEdit, jobOk } from "../lib/team-store.js";
 
 // Hands the app a short-lived upload address for one plan sheet image, sheet PDF or one job data file for the team's jobs.
 // The store signs in with Vercel's OIDC (BLOB_STORE_ID), so this uses presigned uploads, not client tokens.
@@ -19,6 +21,9 @@ export async function POST(request) {
       request,
       getSignedToken: async pathname => {
         const r = rule(pathname);
+        // v260: without "Change the estimate", only a won job's field side, or (with "Add and replace sheets") the sheets of a job they can open
+        const who = await whoIs(request), id = (/^team\/(?:data|sheet)\/([\w-]{1,80})\//.exec(pathname) || [])[1];
+        if (who && !has(who, "edit") && !(id && (isFld(id) ? fieldEdit(who) : has(who, "sheets")) && await jobOk(who, id))) throw new Error("Your position can't save that job.");
         const token = await issueSignedToken({ pathname, operations: ["put"], validUntil: Date.now() + 60 * 60 * 1000, ...r });
         return { token, urlOptions: { ...r, addRandomSuffix: true } };
       }
