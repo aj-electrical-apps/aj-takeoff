@@ -1,6 +1,6 @@
 import { put } from "@vercel/blob";
 import { whoIs, has } from "../lib/session.js";
-import { jobOk, jobKey } from "../lib/team-store.js";
+import { jobOk, jobKey, isFld } from "../lib/team-store.js";
 import { H, bad, status, askJson, canAi, AI_WHO } from "../lib/ai.js";
 
 // Read one sheet with Claude and save the words with the job (team/ai/<job>/<sheet>.json), once per sheet.
@@ -46,6 +46,7 @@ export async function POST(request) {
     const b = await request.json().catch(() => null);
     if (!b || !b.job || !b.sheet || !Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 9) return bad("Send the sheet's tiles.");
     if (!(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
+    if (isFld(b.job)) return bad("AI is off on the field side.", 403); // v260
     const st = await status();
     if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
     if (!st.on) return bad("The AI is turned off on the Admin page.", 400);

@@ -1,6 +1,6 @@
 import { secret, readSession, basicWho, norm, same, has } from "./lib/session.js";
 
-// Who can open AJ Takeoff.
+// Who can open AJ Terminal.
 // With SESSION_SECRET set (Vercel environment variable, any long random text): everyone signs in on /login.html
 // with their own name and password, set up on the app's Admin page. Field people can look but not change the estimate.
 // APP_PASSWORD (any name, admin) and FIELD_PASSWORD (any name, field) still work as shared ways in, and the Drive
@@ -17,8 +17,10 @@ function needs(path, method) {
   if (/^\/api\/bids/.test(path)) return ["tracker", "admin"];
   if (path === "/api/ai" && write) return ["edit", "admin"];
   if (/^\/api\/drive/.test(path)) return ["edit", "admin"]; // v243 new job from a Drive folder (api/drive.js also checks Admin/Estimator)
-  if (/^\/api\/team-upload/.test(path)) return ["edit", "sheets"]; // v226: supers can add and replace sheets (the app only changes the sheets)
-  if (/^\/api\/share-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit"];
+  // v226: supers can add and replace sheets (the app only changes the sheets). v260: the field side of a won job is the field's to
+  // work with every tool; api/team-upload.js and api/jobs.js check which job it is
+  if (/^\/api\/team-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit", "sheets", "marks", "order", "counts", "scale"];
+  if (/^\/api\/share-upload/.test(path)) return ["edit"];
   if (path === "/api/settings" && write) return ["lists", "admin"];
   if (/^\/api\/field/.test(path) && write) return ["marks", "order", "scale", "edit"];
   if (path === "/api/doc-upload" || (path === "/api/docs" && write)) return ["edit", "sheets", "cost"]; // v246 job documents (reading them: anyone on the job)
@@ -61,8 +63,8 @@ function oldGate(request, path) {
       return;
     }
   }
-  return new Response("Password needed for AJ Takeoff. Reload the page to try again. The user name can be anything.", {
+  return new Response("Password needed for AJ Terminal. Reload the page to try again. The user name can be anything.", {
     status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="AJ Takeoff", charset="UTF-8"', "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
+    headers: { "WWW-Authenticate": 'Basic realm="AJ Terminal", charset="UTF-8"', "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
   });
 }
