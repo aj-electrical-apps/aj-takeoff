@@ -327,6 +327,16 @@ html.ph-lay #viewAsBar { bottom: 76px; } html.ph-lay #viewAsBar small { display:
 .app-switch { color: inherit; text-decoration: none; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 999px; padding: 5px 10px; font-weight: 700; font-size: .85rem; white-space: nowrap; flex: none; align-self: center; }
 .app-switch:hover { background: #f59f00; color: #1c2233; border-color: #f59f00; }
 @media print { .app-switch { display: none !important; } }
+/* v260 field side */
+button.app-switch { background: transparent; cursor: pointer; font-family: inherit; }
+html.side-field #jobBtn { box-shadow: inset 0 0 0 2px #2f9e44; }
+html.side-field .side-btn, .side-btn { border-color: #2f9e44; }
+html.no-est :is(#newJobBtn, #trkAll, #clearGroup) { display: none !important; }
+.fq-tbl { width: 100%; border-collapse: collapse; } .fq-tbl th, .fq-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.trk-side { margin-top: 4px; display: block; white-space: nowrap; }
+.ver-bar.fld-chk { top: auto; bottom: 14px; z-index: 24; max-width: min(860px, 94vw); flex-wrap: wrap; border-color: #2f9e44; }
+html.ph-lay .ver-bar.fld-chk { bottom: 76px; }
+@media (max-width: 760px) { .ver-bar.fld-chk { bottom: 76px; } }
 .brand-logo { height: 28px; width: auto; flex: none; background: #fff; border-radius: 6px; padding: 3px 5px; box-sizing: content-box; }
 /* v229 Commodity prices */
 #tsTable .mp-in { width: 92px; }
@@ -1331,8 +1341,10 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v259<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v260<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
+    <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
+    <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
     <button class="btn sm look-btn" id="lookBtn" type="button" title="Switch between the new look and the classic look. Nothing else changes.">Classic look</button>
@@ -1806,6 +1818,14 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
   </div>
 </div>
 
+<div class="modal" id="fqModal" hidden role="dialog" aria-modal="true" aria-labelledby="fqTitle">
+  <div class="modal-card" style="max-width:720px">
+    <h2 id="fqTitle">Supplier quotes</h2>
+    <p class="hint">Who quoted the material on this job and how much, from the bid. Tap 👁 View quote to see what the supplier sent.</p>
+    <div style="overflow-x:auto"><table class="fq-tbl" id="fqTbl"></table></div>
+    <div class="actions"><button class="btn primary" type="button" id="fqClose">Close</button></div>
+  </div>
+</div>
 <div class="modal" id="teamModal" hidden role="dialog" aria-modal="true" aria-labelledby="teamTitle">
   <div class="modal-card" style="max-width:480px">
     <h2 id="teamTitle">This job changed online</h2>
@@ -2054,7 +2074,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div id="docMain">
       <p class="hint" id="docHint">Scope letters, addenda, specs, RFI answers, supplier quotes: everything for this job in one place. Everyone on the job sees them, and the app reads every word so you can search them.</p>
       <div class="row fw-row"><input type="search" id="docQ" placeholder="Search the documents (like GFCI, generator, by others)" maxlength="80" enterkeyhint="search" autocomplete="off"></div>
-      <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docDrv" hidden title="Bring scope letters, addenda and specs straight in from the job's Google Drive folder">📁 From Drive</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
+      <div class="fw-ai-btns" id="docBtns"><button class="btn primary" type="button" id="docAdd">＋ Add documents</button><button class="btn" type="button" id="docEst" hidden title="Every sheet with our counts, runs, highlights and RFIs as we bid it, plus the count totals. Nothing here counts on the field side.">📐 Estimate as bid (counts, highlights, RFIs)</button><button class="btn" type="button" id="docDrv" hidden title="Bring scope letters, addenda and specs straight in from the job's Google Drive folder">📁 From Drive</button><button class="btn" type="button" id="docPasteBtn" title="For a scope letter that came in the body of an email: copy the words and paste them here">✎ Paste text</button><input type="file" id="docInput" multiple hidden accept="application/pdf,image/*,.pdf,.docx,.doc,.txt,.csv,.rtf,.xlsx,.xls,.eml,.msg,.heic"></div>
       <div id="docDrvBox" class="doc-paste" hidden>
         <div class="drv-row"><input id="docDrvUrl" placeholder="Drive folder link: https://drive.google.com/drive/folders/…" autocomplete="off" aria-label="Drive folder link"><button class="btn" type="button" id="docDrvLook">Look in the folder</button></div>
         <p class="hint" id="docDrvMsg" aria-live="polite"></p>
@@ -2664,7 +2684,14 @@ async function getAll(name) {
 // Subcontractor logins (Jonathan 2026-11-05): only the jobs shared with them, even if this device has other jobs saved from an
 // office login. aj-sub = the job ids they may open (set at sign-in and from the online job list); no aj-sub = every job.
 const subJobs = () => { const v = lsGet("aj-sub"); if (v == null) return null; try { return new Set(JSON.parse(v)); } catch (e) { return new Set(); } };
-const subMay = j => { const s = subJobs(); return !s || s.has(segId(j.id)); };
+const subMay = j => { const s = subJobs(), h = sideHidden(); return (!s || s.has(segId(j.id)) || (isFldId(j.id) && s.has(estIdOf(j.id)))) && !(h && h.has(segId(j.id))); };
+/* v260 field side: aj-hide = the estimates this login can't open (no "Estimating side" box and the job's field side is started),
+   so a copy saved on this device earlier doesn't show either */
+const sideHidden = () => { const v = lsGet("aj-hide"); if (!v) return null; try { return new Set(JSON.parse(v)); } catch (e) { return null; } };
+const FLD_PRE = "fld-";
+const isFldId = id => String(id || "").startsWith(FLD_PRE);
+const estIdOf = id => isFldId(id) ? String(id).slice(FLD_PRE.length) : String(id || "").replace(/[^\w-]/g, "_").slice(0, 80);
+const fldIdOf = id => (FLD_PRE + estIdOf(id)).slice(0, 80);
 // one job's sheets only
 async function pagesOf(jobId) {
   const d = await db(), os = d.transaction("pages").objectStore("pages");
@@ -7210,6 +7237,7 @@ const trkOff = r => +r.ours && +r.win ? (r.ours - r.win) / r.win * 100 : null;
    list twice (Jonathan 2026-11-03) because a second copy of the job had its own id. */
 const trkNorm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function trkRowOf(j, rows = trkRows) {
+  if (isFldId(j.id)) { const e = estIdOf(j.id); return rows.find(r => r.jobId && segId(r.jobId) === e) || null; } // v260: a field side updates its estimate's row (change orders only)
   const id = segId(j.id), no = jobNoOf(j), nm = trkNorm(j.name);
   return rows.find(r => r.jobId && (r.jobId === j.id || segId(r.jobId) === id)) || (no && rows.find(r => r.jobNo === no)) || (nm && rows.find(r => trkNorm(r.job) === nm)) || null;
 }
@@ -7258,12 +7286,14 @@ async function trkAddJob(quiet, ifChanged) {
     }).filter(c => c.total !== 0);
   } catch (e) {}
   coScope = was; altScope = wasA;
-  const had = trkRowOf(job);
-  const row = { ...(had || { id: uid(), jobId: job.id, place: "", result: "", win: "", notes: "", date: job.bidDate || trkToday() }), job: job.name, gc: job.customer || (had && had.gc) || "", at: new Date().toISOString() };
-  if (job.bidDate) row.date = job.bidDate;
+  const had = trkRowOf(job), fld = isFldId(job.id);
+  if (fld && !had) return quiet || toast("This is the field side. Its estimate isn't in the Bid tracker.");
+  // v260: the field side only sends its change orders; the bid price and estimate stay what was bid
+  const row = fld ? { ...had, at: new Date().toISOString() } : { ...(had || { id: uid(), jobId: job.id, place: "", result: "", win: "", notes: "", date: job.bidDate || trkToday() }), job: job.name, gc: job.customer || (had && had.gc) || "", at: new Date().toISOString() };
+  if (job.bidDate && !fld) row.date = job.bidDate;
   if (jobNoOf(job)) row.jobNo = jobNoOf(job);
-  if (ours) row.ours = ours;
-  if (est) row.est = est;
+  if (ours && !fld) row.ours = ours;
+  if (est && !fld) row.est = est;
   if (cos) row.cos = cos;
   if (ifChanged && trkSig(row) === trkSig(had)) return;
   await trkSend([row]);
@@ -7298,9 +7328,22 @@ function renderTrk() {
       <td><input type="number" min="0" step="1" data-f="win" value="${+r.win || ""}" placeholder="0" aria-label="Winning price"></td>
       <td class="trk-off">${trkOffTxt(trkOff(r))}</td>
       <td><select class="trk-place" data-f="place" aria-label="Where we placed">${opt(r.place || "", places)}</select></td>
-      <td><select class="trk-res" data-f="result" aria-label="Result">${opt(r.result || "", [["", "Waiting"], ["won", "Won"], ["lost", "Lost"], ["nobid", "Not awarded"]])}</select></td>
+      <td><select class="trk-res" data-f="result" aria-label="Result">${opt(r.result || "", [["", "Waiting"], ["won", "Won"], ["lost", "Lost"], ["nobid", "Not awarded"]])}</select>${trkSideBtn(r)}</td>
       <td><input data-f="notes" value="${esc(r.notes || "")}" placeholder="Notes" aria-label="Notes"></td>
       <td><button class="btn icon sm" type="button" data-del title="Remove this bid" aria-label="Remove this bid">✕</button></td></tr>`).join("") + "</tbody>" : "";
+}
+// v260: a won job's field side, from its row: open it, or start it (jobs won before v260 are never started by themselves)
+function trkSideBtn(r) {
+  if (trkResult(r) !== "won" || !teamOn) return "";
+  if (r.jobId && fldHas(r.jobId)) return `<button class="btn sm trk-side" type="button" data-fopen title="Open this job's field side">🦺 Field side</button>`;
+  return `<button class="btn sm trk-side" type="button" data-fstart title="Make this job's field side: its own set of drawings for the crew. The estimate stays as bid.">▶ Start field side</button>`;
+}
+async function trkFieldStart(r) {
+  if (!r.jobId) return toast("The Bid tracker doesn't know which job this is. Open the job, open the Bid tracker and tap Add this job, then try again.");
+  const fid = await fieldStart(r.jobId);
+  if (!fid) return;
+  if (!$("trkModal").hidden) renderTrk();
+  toast(`Field side started for ${r.job || "this job"}. The field crew can open it now. Tap 🦺 Field side to open it.`);
 }
 // a typed change updates just its row and the totals, so the box being tabbed into keeps focus
 $("trkTbl").addEventListener("change", e => {
@@ -7311,9 +7354,19 @@ $("trkTbl").addEventListener("change", e => {
   // picking a place fills in won or lost when nothing was picked yet
   if (f === "place" && !r.result && v) { up.result = +v === 1 ? "won" : "lost"; tr.querySelector('[data-f="result"]').value = up.result; }
   tr.className = trkResult(up); tr.querySelector(".trk-off").textContent = trkOffTxt(trkOff(up));
+  const nowWon = trkResult(up) === "won" && trkResult(r) !== "won";
   trkSend([up]).then(trkStatsDraw); trkStatsDraw();
+  // v260 (Jonathan 2026-12-23: "i think i just mark it bid tracker as won right?"): marking it Won starts the field side
+  { const c = tr.querySelector(".trk-res"); if (c) { c.parentNode.querySelectorAll(".trk-side").forEach(x => x.remove()); c.insertAdjacentHTML("afterend", trkSideBtn(up)); } }
+  if (nowWon && teamOn && up.jobId && !fldHas(up.jobId)) trkFieldStart(up);
 });
 $("trkTbl").addEventListener("click", e => {
+  const fs = e.target.closest("[data-fstart], [data-fopen]");
+  if (fs) {
+    const r = trkRows.find(x => x.id === fs.closest("tr").dataset.id); if (!r) return;
+    if (fs.hasAttribute("data-fstart")) return trkFieldStart(r);
+    $("trkModal").hidden = true; return sideOpen(fldIdOf(r.jobId));
+  }
   const b = e.target.closest("[data-del]"); if (!b) return;
   const r = trkRows.find(x => x.id === b.closest("tr").dataset.id); if (!r) return;
   if (!confirm(`Remove ${r.job || "this bid"} from the Bid tracker? Everyone will stop seeing it.`)) return;
@@ -7326,6 +7379,66 @@ async function openTrk() {
   if (job && trkRowOf(job)) { await trkAddJob(true, true); renderTrk(); }
 }
 $("trkBtn").onclick = openTrk;
+/* v260 (Jonathan 2026-12-23: "the suppliers and their pricing should carry over so they know who quoted it and how much"):
+   on the field side everyone sees each supplier quote line from the bid (supplier, national account, quoted price) and can
+   open the quote the supplier sent. Our markups, labor, tax, sub quotes and the bid total stay with the "Prices" box. */
+async function fqOpen() {
+  if (!job) return;
+  const wasC = coScope, wasA = altScope; let L = [];
+  coScope = null; altScope = job.altMain || null; if (!altCur()) altScope = null;
+  try { L = (propOf().quotes || []).filter(q => qAmt(q) || q.vendor); } catch (e) {}
+  coScope = wasC; altScope = wasA;
+  const draw = () => {
+    $("fqTbl").innerHTML = L.length ? `<thead><tr><th>Material</th><th>Supplier</th><th>National account</th><th>Quoted</th><th></th></tr></thead><tbody>` + L.map((q, i) => {
+      const D = qdFor(q);
+      return `<tr><td><b>${esc(q.name || "")}</b></td><td>${esc(q.vendor || "–")}</td><td>${esc(q.natl || "")}</td><td>${qAmt(q) ? fmt$(qAmt(q)) : "–"}</td>
+        <td>${D.map(d => `<button class="btn sm" type="button" data-fqv="${esc(d.key)}">👁 View quote${D.length > 1 ? ` (${esc(docWhen(d.at))})` : ""}</button>`).join(" ")}</td></tr>`; }).join("") + "</tbody>"
+      : `<tbody><tr><td>No supplier quotes were typed in on this job's bid.</td></tr></tbody>`;
+    $("fqTbl").querySelectorAll("[data-fqv]").forEach(b => b.onclick = () => { const d = docs.find(x => x.key === b.dataset.fqv); if (!d) return; $("fqModal").hidden = true; docOpen(); docOpenPics(d); });
+  };
+  draw(); $("fqModal").hidden = false;
+  try { await docLoad(false, true); draw(); } catch (e) {}
+}
+$("fqBtn").onclick = fqOpen;
+// the "Estimate as bid" PDF on the field side: count totals, RFIs and highlights, then each sheet with the estimate's marks
+async function estPdf() {
+  const S = job && job.estSnap && job.estSnap.pages; if (!S) return;
+  const list = pages.filter(p => S[p.id]);
+  if (!list.length) return toast("The estimate had no mark-ups on its sheets.");
+  try {
+    busy("Making the Estimate as bid PDF…", 0, "");
+    const JsPDF = await loadJsPdf(), doc = new JsPDF({ orientation: "p", unit: "pt", format: "letter", compress: true }), M = 44;
+    let y = 56;
+    const line = (t, o = {}) => { if (y > 740) { doc.addPage("letter", "p"); y = 56; } doc.setFont("helvetica", o.b ? "bold" : "normal"); doc.setFontSize(o.f || 10); doc.text(String(t), M + (o.x || 0), y); if (o.r != null) doc.text(String(o.r), 568, y, { align: "right" }); y += (o.f || 10) + 6; };
+    line(`${job.name} · Estimate as bid`, { b: 1, f: 16 }); y += 2;
+    line(`Our counts, runs, highlights and RFIs from the estimate, as they were when the job was won (${stampDate(job.estSnap.at)}). For looking at only: none of it counts on the field side.`, { f: 8 }); y += 6;
+    const cnt = new Map(), ft = new Map(), notes = [];
+    list.forEach(p => {
+      const m = S[p.id], i = pages.indexOf(p);
+      m.devices.forEach(v => cnt.set(v.t, (cnt.get(v.t) || 0) + 1));
+      m.runs.forEach(r => { if (r.pts && r.pts.length > 1 && p.ftPerPx) ft.set(r.typeId, (ft.get(r.typeId) || 0) + polyLen(r.pts) * p.ftPerPx); });
+      m.hl.forEach(h => notes.push([sheetName(p, i), h]));
+    });
+    line("Counts", { b: 1, f: 12 });
+    [...cnt].map(([t, n]) => { const d = devInfo(t); return [d ? nameOf(d) + (d.desc ? " · " + d.desc : "") : t, n]; }).sort((a, b) => a[0].localeCompare(b[0])).forEach(([nm, n]) => line(nm, { x: 8, r: n }));
+    if (ft.size) { y += 4; line("Runs (feet)", { b: 1, f: 12 }); [...ft].forEach(([id, f]) => { const w = wireOf(id); line(w ? w.name : "Run", { x: 8, r: Math.round(f).toLocaleString() + "'" }); }); }
+    if (notes.length) { y += 4; line("Highlights and RFIs", { b: 1, f: 12 }); notes.forEach(([sh, h]) => line(`${sh}: ${h.n ? "RFI " + h.n + " · " : ""}${(h.subj || h.note || h.q || "").slice(0, 90) || "(no words)"}`, { x: 8, f: 9 })); }
+    for (let k = 0; k < list.length; k++) {
+      const p = list[k], m = S[p.id];
+      busy("Making the Estimate as bid PDF…", (k + 1) / (list.length + 1), sheetName(p, pages.indexOf(p)));
+      const c = await sheetCanvas({ ...p, ...m, pins: [], ghost: null }, null, { px: coarse ? 8e6 : 14e6 });
+      const w = 792, h = Math.round(792 * c.height / c.width), o = w > h ? "l" : "p";
+      doc.addPage([w, h], o); doc.addImage(c.toDataURL("image/jpeg", .8), "JPEG", 0, 0, w, h); c.width = c.height = 0;
+      doc.setFontSize(9); doc.setTextColor(60); doc.text(`${job.name} · ${sheetName(p, pages.indexOf(p))} · estimate as bid`, w - 12, h - 10, { align: "right" }); doc.setTextColor(0);
+    }
+    busy(null, null);
+    pdfOut(new File([doc.output("blob")], safeName(`${job.name} - Estimate as bid`) + ".pdf", { type: "application/pdf" }), "Saved the Estimate as bid PDF.");
+  } catch (e) { busy(null, null); toast("Couldn't make the PDF. Try again."); }
+}
+$("docEst").onclick = estPdf;
+$("fqClose").onclick = () => { $("fqModal").hidden = true; };
+$("fqModal").addEventListener("keydown", e => { if (e.key === "Escape") $("fqModal").hidden = true; });
+$("sideBtn").onclick = () => { if (!job) return; sideOpen(isFldId(job.id) ? estIdOf(job.id) : fldIdOf(job.id)); };
 $("trkClose").onclick = () => { $("trkModal").hidden = true; };
 $("trkModal").addEventListener("keydown", e => { if (e.key === "Escape") $("trkModal").hidden = true; });
 $("trkAddJob").onclick = () => trkAddJob(false);
@@ -7336,8 +7449,8 @@ $("trkAll").onclick = async () => {
   // one row per job: skip jobs already listed (by job, number or name) and second copies of the same job on this computer
   const fresh = j => { const k = trkNorm(j.name) || j.id; if (trkRowOf(j) || seen.has(k)) return false; seen.add(k); return true; };
   if (job) seen.add(trkNorm(job.name) || job.id);
-  const withOpen = job && !trkRowOf(job);
-  const add = jobs.filter(j => !(job && j.id === job.id) && fresh(j)).map(j => ({ id: uid(), jobId: j.id, date: j.bidDate || (j.created || now).slice(0, 10), job: j.name, gc: j.customer || "", ours: "", win: "", place: "", result: "", notes: "", at: now }));
+  const withOpen = job && !isFldId(job.id) && !trkRowOf(job);
+  const add = jobs.filter(j => !(job && j.id === job.id) && !isFldId(j.id) && fresh(j)).map(j => ({ id: uid(), jobId: j.id, date: j.bidDate || (j.created || now).slice(0, 10), job: j.name, gc: j.customer || "", ours: "", win: "", place: "", result: "", notes: "", at: now }));
   if (!add.length && !withOpen) return toast("Every job on this computer is already in the Bid tracker.");
   if (add.length) await trkSend(add);
   if (withOpen) await trkAddJob(true);
@@ -10674,7 +10787,7 @@ const docNew = d => !!d.late && !d.gone && Date.now() - new Date(d.at || 0).getT
 function docDot() {
   const b = $("docBtn"); if (!b) return;
   let seen = 0; try { seen = +localStorage.getItem("aj-docseen-" + docsFor) || 0; } catch (e) {}
-  const n = job && docs && docsFor === segId(job.id) ? docs.filter(d => docNew(d) && new Date(d.at).getTime() > seen).length : 0;
+  const n = job && docs && docsFor === estIdOf(job.id) ? docs.filter(d => docNew(d) && new Date(d.at).getTime() > seen).length : 0;
   b.classList.toggle("doc-dot", !!n);
   // the bar that says what came in and what it changed, until someone taps OK or See what changed
   const nw = n ? docs.filter(d => docNew(d) && new Date(d.at).getTime() > seen) : [];
@@ -10805,13 +10918,13 @@ async function docSaveText(jid, pages, stamp) {
 let docWant = false;
 function docLoad(force, light) {
   if (!job || job.example) return Promise.resolve();
-  const jid = segId(job.id);
+  const jid = estIdOf(job.id); // v260: the field side shares its estimate's documents
   if (!light) docWant = true;
   if (!force && docsFor === jid && (docs || docsLoading)) return (docsLoading || Promise.resolve()).then(() => light ? null : docTexts(jid));
   docsFor = jid; docs = null; docsErr = "";
   return docsLoading = (async () => {
     try {
-      const r = await fetch(`/api/docs?id=${encodeURIComponent(jid)}`, { cache: "no-store" });
+      const r = await fetch(`/api/docs?id=${encodeURIComponent(jid)}${isFldId(job.id) ? "&fld=1" : ""}`, { cache: "no-store" }); // v260: the field side gets the supplier quotes
       if (!r.ok) throw new Error("docs " + r.status);
       const d = await r.json();
       if (docsFor !== jid) return;
@@ -10936,7 +11049,7 @@ async function docEdit(d, ch, msg) {
 // jid0: another job than the one open (the Bid inbox adding a late addendum); returns how many went in
 async function docAddFiles(files, quiet, jid0, extra) {
   if (!(jid0 ? can("edit") || can("sheets") || can("cost") : docMay()) || !files.length) return [];
-  const jid = jid0 || segId(job.id), added = []; let ok = 0, bad = [];
+  const jid = jid0 || estIdOf(job.id), added = []; let ok = 0, bad = [];
   for (let i = 0; i < files.length; i++) {
     const f = files[i], ext = ((f.name || "").match(/\.(\w{1,5})$/) || [])[1] || (/pdf/.test(f.type) ? "pdf" : /jpe?g/.test(f.type) ? "jpg" : /png/.test(f.type) ? "png" : "");
     if (!/^(pdf|png|jpe?g|gif|webp|heic|tiff?|docx?|xlsx?|csv|txt|rtf|eml|msg|zip)$/i.test(ext)) { bad.push(`${f.name} (that kind of file can't be added)`); continue; }
@@ -11058,13 +11171,13 @@ function qtVendor(name, pages) {
 }
 // Proposal tab: the quotes saved for each supplier quote line, with 👁 View quote and 📎 Attach
 const qdOn = () => teamOn && !!job && !job.example && !docSub() && can("cost");
-const qdFor = q => docs && job && docsFor === segId(job.id) ? docs.filter(d => !d.gone && d.kind === "quote" && (d.qfor || "").trim().toLowerCase() === String(q.name || "").trim().toLowerCase()) : [];
+const qdFor = q => docs && job && docsFor === estIdOf(job.id) ? docs.filter(d => !d.gone && d.kind === "quote" && (d.qfor || "").trim().toLowerCase() === String(q.name || "").trim().toLowerCase()) : [];
 const qdRow = i => qdOn() ? `<tr class="no-print qd-row"><td colspan="3"><div class="qd" data-qdl="${i}"></div></td></tr>` : "";
 let qdIdx = -1;
 function qdFill() {
   const t = $("tsTable"); if (!t || tsView !== "prop") return;
   const boxes = t.querySelectorAll("[data-qdl]"); if (!boxes.length) return;
-  if (!docs || docsFor !== segId(job.id)) { if (!docsLoading) docLoad(false, true); return; } // fills in when the list comes
+  if (!docs || docsFor !== estIdOf(job.id)) { if (!docsLoading) docLoad(false, true); return; } // fills in when the list comes
   const p = propOf(), may = docMay();
   boxes.forEach(b => {
     const i = +b.dataset.qdl, q = p.quotes[i]; if (!q) return;
@@ -13986,17 +14099,17 @@ function pcMerge(layer) {
 }
 // job number (Jonathan 2026-11-03): handed out online the first time a job is saved there, and shared with LA
 const jobNoOf = j => { if (!j) return ""; try { return (teamIndex[segId(j.id)] || {}).no || j.no || ""; } catch (e) { return j.no || ""; } };
-function showJobName() { const n = jobNoOf(job); $("jobName").textContent = job ? (n ? `#${n} · ` : "") + job.name : "Example job"; appSwitchLink(); }
+function showJobName() { const n = jobNoOf(job); $("jobName").textContent = job ? (isFldId(job.id) ? "🦺 Field · " : "") + (n ? `#${n} · ` : "") + job.name : "Example job"; appSwitchLink(); }
 /* The top-bar "⇄ Leadership" button opens the same job in the AJ Leadership app when one is open (v178, Jonathan 2026-11-06).
    The leadership app matches it by this job's id, or by name for a job added there by hand. */
 function appSwitchLink() {
   const a = $("appSwitch"); if (!a) return;
-  try { a.href = job ? `${LEADERSHIP_APP}/#/open?${new URLSearchParams({ takeoff: segId(job.id), name: job.name || "" })}` : `${LEADERSHIP_APP}/`;
+  try { a.href = job ? `${LEADERSHIP_APP}/#/open?${new URLSearchParams({ takeoff: estIdOf(job.id), name: job.name || "" })}` : `${LEADERSHIP_APP}/`;
   a.title = job ? "Open this job in the AJ Leadership app" : "Switch to the AJ Leadership app"; } catch (e) {} // before the app's links are set up
   /* v183 (Jonathan 2026-11-10: the field needs the submittals one tap away). The PDFs live in the Leadership app (one copy, with
      the revised-page swaps); this opens that job's Submittals page there, and it has a "Return to drawings" button back here. */
   const s = $("subsBtn"); if (!s) return;
-  try { s.hidden = !job; if (job) s.href = `${LEADERSHIP_APP}/#/open?${new URLSearchParams({ takeoff: segId(job.id), name: job.name || "", tab: "submittals" })}`; } catch (e) {}
+  try { s.hidden = !job; if (job) s.href = `${LEADERSHIP_APP}/#/open?${new URLSearchParams({ takeoff: estIdOf(job.id), name: job.name || "", tab: "submittals" })}`; } catch (e) {}
 }
 // after a save, pick up the new job's number (and keep it on the job, so it shows offline too)
 async function jobNoRefresh() {
@@ -14012,6 +14125,7 @@ async function openJob(j) {
   if (teamOn && fieldDirty && job && job !== j) { clearTimeout(fieldTimer); await fieldPush(); }
   pages.forEach(p => { URL.revokeObjectURL(p.url); p.thumbUrl && URL.revokeObjectURL(p.thumbUrl); });
   clearTimeout(syncTimer); syncWanted = false;
+  if (j && sideSwap(j)) return;
   job = j; lsSet("aj-current-job", j ? j.id : null); showJobName(); coScope = null; try { coPulled = null; } catch (e) {} showOld = 0; altScope = (j && !fieldMode && lsGet("aj-alt-" + j.id)) || null; if (!altCur()) altScope = null; coChip(); pcStamp();
   dropCmp(); sel.clear(); undoStack = []; redoStack = []; updHist(); tabs = [];
   if (teamOn) setDrive(j && j.teamUrl ? "ok" : "idle", j && j.teamUrl ? "Saved online" : "Saved on this computer");
@@ -14022,6 +14136,7 @@ async function openJob(j) {
   loadTabs();
   if (tabs.length && !tabs.includes(pages[current]?.id)) current = Math.max(0, pages.findIndex(p => p.id === tabs[tabs.length - 1]));
   renderAll();
+  sideShow();
   folderCheck(true);
   if (teamOn) { fieldUrl = null; fieldDirty = false; clearTimeout(fieldTimer); fieldLoad(); }
   if (teamOn && shList(j).length) setTimeout(shPush, 1000); // sheets a super added without internet
@@ -14053,7 +14168,7 @@ function jobRowsInto(list, arr, modalId) {
     const b = document.createElement("button"); b.type = "button"; b.className = "job-row";
     b.setAttribute("aria-current", job && job.id === j.id ? "true" : "false");
     b.innerHTML = `<span><span class="jt"></span><br><span class="jm"></span></span><span class="js"></span>`;
-    b.querySelector(".jt").textContent = (jobNoOf(j) ? `#${jobNoOf(j)} · ` : "") + j.name;
+    b.querySelector(".jt").textContent = (isFldId(j.id) ? "🦺 Field · " : "") + (jobNoOf(j) ? `#${jobNoOf(j)} · ` : "") + j.name;
     b.querySelector(".jm").textContent = [j.customer, j.created && "Started " + stampDate(j.created), j.bidDate && "Bid " + j.bidDate, j.updated && "Last worked " + stampDate(j.updated)].filter(Boolean).join(" · ") || "No details yet";
     b.querySelector(".js").textContent = `${jobCounts[j.id] || 0} sheets`;
     if (teamOn) { const off = document.createElement("span"); off.className = "off-tag"; off.textContent = "✓ On this device, works offline"; b.querySelector(".js").append(document.createElement("br"), off); }
@@ -14158,6 +14273,7 @@ async function roleCheck() {
     if (r.ok) {
       const o = await r.json();
       role = window.AJ_ROLE || o.role; isAdmin = !!o.admin && role !== "field"; signedIn = !!o.signin; realAdmin = !!o.admin;
+      sidePos = o.position || "";
       if (Array.isArray(o.perms) && !window.AJ_ROLE) { myPerms = new Set(o.perms); posName = o.positionName || ""; lsSet("aj-perms", o.perms.join(",")); lsSet("aj-pos", posName || null); }
       if (signedIn && o.name) { teamWho = o.name.slice(0, 30); lsSet("aj-who", teamWho); }
       const wasSub = subJobs();
@@ -14176,15 +14292,142 @@ async function roleCheck() {
   viewAs = realAdmin ? viewAsGet() : null;
   if (viewAs) {
     role = viewAs.perms.includes("edit") ? "office" : "field"; isAdmin = false;
-    myPerms = new Set(viewAs.perms); posName = viewAs.name;
+    myPerms = new Set(viewAs.perms); posName = viewAs.name; sidePos = viewAs.key;
     aiOk = role !== "field" && ["estimator", "office"].includes(viewAs.key);
   }
   viewAsBar();
   if (window.AJ_ROLE === "field" || (role === "field" && !myPerms)) myPerms = new Set(["hours", "counts", "order", "marks", "scale", "sheets"]);
+  // v260 field side: on a won job's field side the field works with every tool (like the office), never the AI
+  sideRole = role; sidePerms = myPerms ? new Set(myPerms) : null; aiBase = aiOk; sideKnown = true;
+  const cur = job ? job.id : lsGet("aj-current-job"), full = fldFull(cur);
+  if (full) { myPerms = new Set([...(myPerms || []), "edit"]); role = "office"; }
+  aiOk = aiBase && !isFldId(cur);
+  sideHideSet();
   try { airVis(); aicVis(); } catch (e) {} // v216: the job can open before we know who's signed in, so show the AI Reader button once we do
   applyLang(); meBtnShow();
   if (role === "field" && !fieldMode) { enterField(); applyPerms(); }
-  else if (viewAs) applyPerms();
+  else if (viewAs || full || sideRole === "field") applyPerms();
+  sideShow();
+}
+/* ---------- Field side (v260, Jonathan 2026-12-23: "a separate section for the field that will start a new set of drawings
+   after we mark it won and it lets us change out drawings but the field doesn't need access to the estimating one and lets
+   keep the ai off the field side for now ... but i do still need all the capabilities on the field").
+   Marking a job Won in the Bid tracker starts its field side: a second job, id "fld-<estimate id>", with the same sheets
+   (same pictures online, nothing uploaded again) but none of the estimate's mark-ups. The count types come over so the
+   tools are ready. What the field already did on the estimate comes over as real marks (their own marks, pins, Order page),
+   and so do change orders with their marks, so nothing the field or a CO needs is lost. The estimate stays as it was bid.
+   The field works the field side with every tool; people without "Estimating side" on their position stop seeing the
+   estimate. The AI is off on the field side (here and on the website). The first time it's opened it asks someone to check
+   the drawings and swap any that changed since the bid. ---------- */
+var sideRole = null, sidePerms = null, sidePos = "", sideKnown = false, aiBase = false;
+const sideCan = p => !sidePerms || sidePerms.has(p);
+const canEstSide = () => !sideKnown || isAdmin || realAdmin && !viewAs || !sidePerms || ["est", "edit", "admin"].some(p => sidePerms.has(p));
+// a field login (no "Change the estimate") that works the field side with every tool: not subs, they keep their own faded mark-ups
+const fldFull = id => sideRole === "field" && isFldId(id) && sidePos !== "sub" && ["marks", "sheets", "order", "counts", "scale"].some(sideCan);
+function sideHideSet() {
+  const was = lsGet("aj-hide"), list = canEstSide() ? null : teamJobs.filter(f => isFldId(f.id) && !f.deleted).map(f => estIdOf(f.id));
+  if (!list && was == null) return;
+  lsSet("aj-hide", list ? JSON.stringify(list) : null);
+  if ((list ? JSON.stringify(list) : null) !== was) subRecheck();
+}
+// opening a job on the other side for a field login: the page reloads into the right way of working (all tools, or faded marks)
+function sideSwap(j) {
+  if (!sideKnown || sideRole !== "field" || !j) return false;
+  const wantField = !fldFull(j.id);
+  if (wantField === fieldMode) return false;
+  lsSet("aj-current-job", j.id); location.reload(); return true;
+}
+const fldHas = id => { const f = teamIndex[fldIdOf(id)]; return !!f && !f.deleted; };
+function sideShow() {
+  const fld = !!job && isFldId(job.id), b = $("sideBtn");
+  document.documentElement.classList.toggle("side-field", fld);
+  document.documentElement.classList.toggle("no-est", sideKnown && !canEstSide());
+  if (sideKnown) { aiOk = aiBase && !fld; try { airVis(); aicVis(); } catch (e) {} }
+  if (b) {
+    const other = !job || job.example ? false : fld ? canEstSide() : teamOn && fldHas(job.id);
+    b.hidden = !other;
+    b.textContent = fld ? "📐 Estimate" : "🦺 Field side";
+    b.title = fld ? "Open this job's estimate (the drawings and counts as bid)" : "Open this job's field side (its own set of drawings for the crew)";
+  }
+  if ($("fqBtn")) $("fqBtn").hidden = !fld || !teamOn;
+  if ($("docEst")) $("docEst").hidden = !fld || !job.estSnap;
+  fldChkBar();
+}
+async function sideOpen(id) {
+  const local = jobs.find(x => segId(x.id) === id);
+  let f = teamIndex[id];
+  if (teamOn && !teamOffline) { try { const cur = await teamCurrentId(id); if (cur && !cur.deleted) f = cur; } catch (e) {} }
+  if (f && f.url && (!local || f.url !== local.teamUrl)) return pullTeam(f);
+  if (local) return openJob(local);
+  toast("That side of the job isn't online yet. Check the internet and try again.");
+}
+async function teamCurrentId(id) { const r = await fetch(`/api/jobs?id=${encodeURIComponent(id)}`, { cache: "no-store" }); if (!r.ok) throw new Error("job"); return (await r.json()).current; }
+// "Check the drawings" the first time the field side is opened, until someone says they're current
+function fldChkBar() {
+  let bar = $("fldChk");
+  const show = !!job && isFldId(job.id) && !job.fieldChk && !fieldMode && !job.example;
+  if (!show) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "fldChk"; bar.className = "ver-bar fld-chk"; bar.setAttribute("role", "status"); document.body.appendChild(bar); }
+  bar.innerHTML = `<span>🦺 <b>Field side.</b> These are the drawings we bid. Check them, and swap in any sheet that changed since (new revision or addendum).</span>
+    <button class="btn sm" type="button" id="fldChkRepl">Replace sheets</button><button class="btn primary sm" type="button" id="fldChkOk">✓ Drawings are current</button><button class="btn sm" type="button" id="fldChkLater">Later</button>`;
+  $("fldChkRepl").onclick = () => { const b = $("replManyBtn"); if (b) b.click(); };
+  $("fldChkOk").onclick = () => { if (!job) return; job.fieldChk = { by: teamWho || "", at: new Date().toISOString() }; touchJob(); bar.remove(); toast("Thanks. Everyone on this job's field side sees the drawings were checked."); };
+  $("fldChkLater").onclick = () => bar.remove();
+}
+// the field side's copy of the job, made from the estimate's online copy (data), what the field did on it (layer) and its change orders
+function fieldCopyOf(data, layer, cos, eid, fid) {
+  const now = new Date().toISOString(), g = (layer && layer.pages) || {}, sc = (layer && layer.scales) || {};
+  const coOnly = l => (l || []).filter(x => x && x.co), mine = l => (l || []).map(({ pc, ...x }) => x);
+  const pages = (data.pages || []).map(pg => {
+    const gh = g[pg.id] || {}, s = sc[pg.id];
+    return { ...pg, id: ("f" + pg.id).slice(0, 120), devices: [...coOnly(pg.devices), ...mine(gh.devices)], runs: [...coOnly(pg.runs), ...mine(gh.runs)],
+      pins: [...(pg.pins || []), ...(gh.pins || [])], hl: [], sk: coOnly(pg.sk), rooms: [], carry: null,
+      ...(!pg.ftPerPx && s ? { ftPerPx: s[0], scaleLabel: s[1] || "" } : {}) };
+  });
+  const { teamUrl, teamForce, driveJsonId, driveSheetsId, folderAt, field, fieldChk, ...j0 } = data.job || {};
+  const types = (list, extra) => { const m = new Map(mine(list).map(c => [c.id, c])); mine(extra).forEach(t => { if (!m.has(t.id)) m.set(t.id, t); }); const gone = new Set((layer && layer.gone) || []); return [...m.values()].filter(c => !gone.has(c.id)); };
+  const coM = new Map(((j0.cos) || []).map(c => [c.id, c])); (cos || []).forEach(c => coM.set(c.id, c));
+  // v260 (Jonathan 2026-12-23: "they might actually need all of our counts and highlights and rfis but they just need it in the
+  // document section"): the estimate's mark-ups as bid, kept with the field side for the "Estimate as bid" PDF in Documents
+  const snap = {};
+  (data.pages || []).forEach((pg, i) => { const m = { devices: pg.devices || [], runs: pg.runs || [], hl: pg.hl || [], sk: pg.sk || [] }; if (m.devices.length + m.runs.length + m.hl.length + m.sk.length) snap[pages[i].id] = m; });
+  const job = { ...j0, id: fid, field: { of: eid, at: now, by: teamWho || "" }, fieldChk: null, created: now, updated: now, estSnap: { at: now, pages: snap },
+    counts: types(j0.counts, layer && layer.types), wireTypes: types(j0.wireTypes, layer && layer.wires), cos: [...coM.values()].map(({ pend, want, renum, ...c }) => c).sort((a, b) => (a.n || 0) - (b.n || 0)) };
+  return { app: "aj-takeoff", v: 1, kind: "team-job", savedAt: now, by: teamWho, job, pages };
+}
+async function fieldLayerPut(fid, out) {
+  const details = b64url({ by: teamWho.slice(0, 30), u: out.savedAt }), path = `team/field/${fid}/m${details}.json`, blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+  if (window.AJ_TEAM_PUT) return window.AJ_TEAM_PUT(path, blob, "application/json");
+  blobClient = blobClient || await import("./blob-client.js");
+  return (await blobClient.uploadPresigned(path, blob, { access: "public", handleUploadUrl: "/api/field-upload", contentType: "application/json" })).url;
+}
+// start a won job's field side. Returns its id, or null. Nothing on the estimate changes.
+async function fieldStart(estId) {
+  const eid = estIdOf(estId), fid = fldIdOf(eid);
+  if (!teamOn || teamOffline) { toast("Starting the field side needs internet."); return null; }
+  try {
+    busy("Starting the field side…", 0, "");
+    const had = await teamCurrentId(fid);
+    if (had && !had.deleted) { busy(null, null); return fid; }
+    const cur = await teamCurrentId(eid);
+    if (!cur || cur.deleted) { busy(null, null); toast("That job isn't saved online yet. Open it once on the computer that has it, then try again."); return null; }
+    const data = await (await fetch(cur.url)).json();
+    let layer = null, cos = [];
+    try { const r = await fetch(`/api/field?id=${eid}`, { cache: "no-store" }); const c = r.ok && (await r.json()).current; if (c) layer = await (await fetch(c.url)).json(); } catch (e) {}
+    try { const r = await fetch(`/api/cos?id=${eid}`, { cache: "no-store" }); if (r.ok) cos = (await r.json()).cos || []; } catch (e) {}
+    busy("Starting the field side…", .5, "");
+    const out = fieldCopyOf(data, layer, cos, eid, fid);
+    const url = await teamPut(`team/data/${fid}/m${jobDetails(out.job, out.pages.length)}.json`, new Blob([JSON.stringify(out)], { type: "application/json" }), "application/json");
+    if (layer && (layer.order || layer.pinDone)) {
+      try { await fieldLayerPut(fid, { app: "aj-takeoff", kind: "field-layer", v: 1, savedAt: out.savedAt, by: teamWho, gone: [], pages: {}, markups: null, order: layer.order || {}, scales: {}, pinDone: layer.pinDone || {}, types: [], wires: [] }); } catch (e) {}
+    }
+    teamIndex[fid] = { id: fid, name: out.job.name, customer: out.job.customer, bidDate: out.job.bidDate, updated: out.job.updated, sheets: out.pages.length, by: teamWho, url, saved: out.savedAt, field: eid, no: (teamIndex[eid] || {}).no };
+    if (!teamJobs.some(f => f.id === fid)) teamJobs.push(teamIndex[fid]);
+    busy(null, null); sideShow();
+    return fid;
+  } catch (e) {
+    busy(null, null); toast("Couldn't start the field side. Check the internet and try again."); return null;
+  }
 }
 /* ---------- View as (v225, Jonathan 2026-12-01: "option to view how each position sees it") ----------
    Admin picks a position on the Admin page (or on the orange strip). The pick is kept for this browser tab only
@@ -14442,7 +14685,7 @@ function drawTeamRemote(q) {
     const li = document.createElement("li");
     const b = document.createElement("button"); b.type = "button"; b.className = "job-row";
     b.innerHTML = `<span><span class="jt"></span><br><span class="jm"></span></span><span class="js"></span>`;
-    b.querySelector(".jt").textContent = (f.no ? `#${f.no} · ` : "") + f.name;
+    b.querySelector(".jt").textContent = (isFldId(f.id) ? "🦺 Field · " : "") + (f.no ? `#${f.no} · ` : "") + f.name;
     b.querySelector(".jm").textContent = [f.customer, f.bidDate && "Bid " + f.bidDate, `Saved ${whenSaved(f.saved)}${f.by ? " by " + f.by : ""}`].filter(Boolean).join(" · ");
     b.querySelector(".js").textContent = `${f.sheets || 0} sheets`;
     b.onclick = () => { $("jobsModal").hidden = true; pullTeam(f); };
@@ -16661,6 +16904,15 @@ const HELP = [
   { s: "Jobs", t: "Save a job", k: "save backup file drive", ok: () => true, steps: [
     "Nothing to do. Every change saves by itself, online for the whole team. The note at the top tells you it saved.",
     { if: () => helpShown("fileBtn"), x: "Want a copy as a file? {top:@fileBtn} and pick where to keep it, like Google Drive." }] },
+  { s: "Jobs", t: "Start the field side of a won job", k: "field side won job crew super new drawings estimate swap switch", ok: () => helpShown("trkBtn"), steps: [
+    "{top:Bid tracker}",
+    "On the job's row, set **Result** to **Won**. The field side starts by itself (for jobs won before, tap **▶ Start field side**).",
+    "Tap **🦺 Field side** on that row to open it. Same sheets, no estimate mark-ups. The estimate stays as bid.",
+    "To flip back, tap **📐 Estimate** at the top. Only positions with the **Estimating side** box (Admin > Positions) see that button."] },
+  { s: "Jobs", t: "Check the drawings on the field side", k: "field side check drawings revision addendum current", ok: () => !fieldMode, steps: [
+    "Open the job's field side (the job name starts with 🦺 Field).",
+    "The bar at the bottom asks to check the drawings. Tap **Replace sheets** and pick the new PDF for any sheet that changed.",
+    "When they're all current, tap **✓ Drawings are current**. The bar goes away for everyone."] },
   { s: "Jobs", t: "Put a job in the Bid tracker", k: "bid tracker won lost placed results", ok: () => helpShown("trkBtn"), steps: [
     "Open the job.",
     "{top:Bid tracker}",

@@ -17,8 +17,10 @@ function needs(path, method) {
   if (/^\/api\/bids/.test(path)) return ["tracker", "admin"];
   if (path === "/api/ai" && write) return ["edit", "admin"];
   if (/^\/api\/drive/.test(path)) return ["edit", "admin"]; // v243 new job from a Drive folder (api/drive.js also checks Admin/Estimator)
-  if (/^\/api\/team-upload/.test(path)) return ["edit", "sheets"]; // v226: supers can add and replace sheets (the app only changes the sheets)
-  if (/^\/api\/share-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit"];
+  // v226: supers can add and replace sheets (the app only changes the sheets). v260: the field side of a won job is the field's to
+  // work with every tool; api/team-upload.js and api/jobs.js check which job it is
+  if (/^\/api\/team-upload/.test(path) || (path === "/api/jobs" && write)) return ["edit", "sheets", "marks", "order", "counts", "scale"];
+  if (/^\/api\/share-upload/.test(path)) return ["edit"];
   if (path === "/api/settings" && write) return ["lists", "admin"];
   if (/^\/api\/field/.test(path) && write) return ["marks", "order", "scale", "edit"];
   if (path === "/api/doc-upload" || (path === "/api/docs" && write)) return ["edit", "sheets", "cost"]; // v246 job documents (reading them: anyone on the job)

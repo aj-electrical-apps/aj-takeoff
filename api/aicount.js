@@ -1,6 +1,6 @@
 import { list, put } from "@vercel/blob";
 import { whoIs } from "../lib/session.js";
-import { jobOk, jobKey } from "../lib/team-store.js";
+import { jobOk, jobKey, isFld } from "../lib/team-store.js";
 import { H, bad, status, askJson, canAi, AI_WHO } from "../lib/ai.js";
 
 /* ---------- v217 AI Counter coworker (Jonathan 2026-11-27: "lets build the take off count tool ... keep it separate from the read one
@@ -139,6 +139,7 @@ export async function POST(request) {
     const b = await request.json().catch(() => null);
     if (!b || !b.job || !b.sheet) return bad("Which sheet?");
     if (!(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
+    if (isFld(b.job)) return bad("AI is off on the field side.", 403); // v260
     if (b.op === "decide") {
       const o = await load(b.job, b.sheet); if (!o) return bad("That AI count is gone. Count the sheet again.", 404);
       o.d = o.d || {}; (Array.isArray(b.ids) ? b.ids : []).slice(0, 2000).forEach(id => { if (["y", "n"].includes(b.d)) o.d[id] = b.d; else delete o.d[id]; });
