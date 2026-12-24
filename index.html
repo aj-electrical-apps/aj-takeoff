@@ -670,6 +670,14 @@ html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn, #repl
 .mk-pin.focus .mk-pin-dot { stroke: #ffd43b; }
 .mk-pin.done .mk-pin-dot { fill: #2f9e44; }
 .mk-pin.done .mk-pin-lbl { fill: #1b6e2f; }
+/* v265 rough-in (green, R) / trim-out (blue, T) on the field side */
+.mk-inst-ring { fill: none; stroke-width: 3; }
+.mk-inst-ring.r { stroke: #2f9e44; } .mk-inst-ring.t { stroke: #1c7ed6; }
+.mk-inst-lbl { font-weight: 800; paint-order: stroke; stroke: #fff; stroke-linejoin: round; }
+.mk-inst-lbl.r { fill: #1b6e2f; } .mk-inst-lbl.t { fill: #1864ab; }
+.mk-bid-ring { fill: none; stroke: #868e96; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.btn.tool.inst-tool[aria-pressed="true"] { background: #2f9e44; border-color: #2f9e44; color: #fff; }
+.ts-table td.inst-r { color: #1b6e2f; font-weight: 700; } .ts-table td.inst-t { color: #1864ab; font-weight: 700; }
 .pin-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pin-picks .btn[aria-pressed="true"], .look-new .pin-picks .btn[aria-pressed="true"] { background: #c92a2a !important; border-color: #c92a2a !important; color: #fff !important; font-weight: 700; } /* v191: was pale pink with white text in dark mode */
 .btn.pin-done { width: 100%; justify-content: center; background: #2f9e44; border-color: #2f9e44; color: #fff; font-weight: 700; padding: 12px; margin-bottom: 10px; }
@@ -1344,7 +1352,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v264<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v265<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -1559,6 +1567,8 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
             <button class="btn tool pin-tool" id="pinBtn" type="button" aria-pressed="false" title="Location pin: click a spot on the drawing and type a label (like “Stub up here”), so the guys can find it. Click a pin again to change or remove its label (P)">📍 Drop pin</button>
             <button class="btn tool pin-find" id="pinFindBtn" type="button" title="Find pins: every sheet with pins on it, and how many aren't marked in the field yet. Click one to go to it.">Find pins</button>
           </div>
+          <button class="btn tool inst-tool" id="instBtn" type="button" aria-pressed="false" hidden title="Rough-in / trim-out: tap a light, receptacle or any count on the drawing. First tap = roughed in (green R), second tap = trimmed out (blue T), third tap = back to not started">✓ Rough / Trim</button>
+          <button class="btn tool" id="instBidBtn" type="button" aria-pressed="true" hidden title="Show or hide our bid's counts (faded, with a dotted ring) on this field side, so they can be checked off too. They never add to the field's Count sheet.">Bid counts: shown</button>
           <button class="btn tool sk-tool" id="drawBtn" type="button" aria-pressed="false" title="Sketch: draw freehand on any sheet, like a scratch sheet or a photo. Erase takes a line off (D)">✏️ Sketch</button>
           <button class="btn tool cl-tool" id="cloudBtn" type="button" aria-pressed="false" title="Cloud note: drag a box (or just tap) on the drawing and type a note. It shows inside a shaded cloud. Tap a cloud to change or delete it.">☁️ Cloud note</button>
           <button class="btn tool hl-send" id="sendBtn" type="button" aria-pressed="false" hidden title="Drag a box around part of the drawing and send it to the people you pick. They can answer back.">Highlight &amp; send</button>
@@ -2332,6 +2342,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="ts-cobar no-print" id="tsCoBar" hidden></div>
     <div class="ts-tabs no-print">
       <button class="btn" type="button" id="tsCountTab" aria-pressed="true">Count sheet</button>
+      <button class="btn" type="button" id="tsInstTab" aria-pressed="false" hidden>Rough / Trim</button>
       <button class="btn" type="button" id="tsSupTab" aria-pressed="false">Supplier sheet</button>
       <button class="btn" type="button" id="tsUgTab" aria-pressed="false">Underground sub</button>
       <button class="btn" type="button" id="tsNotesTab" aria-pressed="false">Notes &amp; RFIs</button>
@@ -8417,6 +8428,14 @@ function renderTakeoffView() {
     $("tsHint").textContent = "Every change order on this job. Tap Open proposal to look at one and change it, or Print or save PDF to make its proposal right away.";
     return renderCoTab();
   }
+  $("tsInstTab").setAttribute("aria-pressed", tsView === "inst");
+  if (tsView === "inst") {
+    $("tsTitle").textContent = "Rough-in / trim-out"; $("tsAllBox").hidden = true;
+    $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
+    $("tsHint").textContent = "Every light, receptacle and other count on this job's drawings (our bid's counts plus what the field marked), how many are roughed in (green R), trimmed out (blue T) and still left.";
+    $("tsEmail").hidden = true;
+    return renderInst();
+  }
   if (tsView === "hours") {
     $("tsTitle").textContent = "Man hours"; $("tsAllBox").hidden = true;
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
@@ -8939,6 +8958,7 @@ function openTakeoff(view) {
 $("takeoffBtn").onclick = () => openTakeoff("count");
 $("bidBtn").onclick = () => openTakeoff("bid");
 $("tsCountTab").onclick = () => { tsView = "count"; renderTakeoff(); };
+$("tsInstTab").onclick = () => { tsView = "inst"; renderTakeoff(); };
 $("tsSupTab").onclick = () => { tsView = "sup"; renderTakeoff(); };
 $("tsUgTab").onclick = () => { tsView = "ug"; renderTakeoff(); };
 $("tsNotesTab").onclick = () => { tsView = "notes"; renderTakeoff(); };
@@ -9013,7 +9033,7 @@ const tsTop = () => { const c = $("takeoffModal").querySelector(".modal-card"); 
 ["tsCountTab", "tsSupTab", "tsUgTab", "tsNotesTab", "tsAsmTab", "tsBidTab", "tsRateTab", "tsCmTab", "tsPropTab", "tsCoTab", "tsSavedTab"].forEach(id => $(id).addEventListener("click", tsTop));
 $("takeoffModal").addEventListener("keydown", e => { if (e.key === "Escape") $("takeoffModal").hidden = true; });
 $("tsCopy").onclick = async () => {
-  try { await navigator.clipboard.writeText(tsView === "order" ? orderText() : tsView === "bid" ? bidText() : tsView === "ug" ? ugText() : takeoffText()); toast(tsView === "bid" ? "Bid sheet copied." : tsView === "ug" ? "Underground sheet copied. Paste it into an email or text." : "Material list copied. Paste it into an email or text."); }
+  try { await navigator.clipboard.writeText(tsView === "inst" ? instText() : tsView === "order" ? orderText() : tsView === "bid" ? bidText() : tsView === "ug" ? ugText() : takeoffText()); toast(tsView === "bid" ? "Bid sheet copied." : tsView === "ug" ? "Underground sheet copied. Paste it into an email or text." : "Material list copied. Paste it into an email or text."); }
   catch (e) { toast("Couldn't copy here. Use Email or Print instead."); }
 };
 $("tsEmail").onclick = () => {
@@ -9137,7 +9157,7 @@ function setTool(t, dev) {
   if (t && hlMode) setHl(hlMode);
   const p = pages[current];
   if (t && t !== "calibrate" && !p) return;
-  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : [])].includes(t)) return fieldNo();
+  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : []), ...(instCan() ? ["inst"] : [])].includes(t)) return fieldNo();
   if (fieldMode && t === "measure" && !p.ftPerPx && !can("scale")) return toast("This sheet has no scale set yet, so it can't be measured.");
   if ((t === "measure" || t === "run") && !p.ftPerPx) { openScale(t); return; }
   if (t && tool === t && t !== "calibrate" && (t !== "place" || placeType === dev)) t = null; // clicking the active tool turns it off
@@ -9149,6 +9169,7 @@ function setTool(t, dev) {
   $("runBtn").setAttribute("aria-pressed", tool === "run");
   $("eraseBtn").setAttribute("aria-pressed", tool === "erase");
   $("pinBtn").setAttribute("aria-pressed", tool === "pin");
+  $("instBtn").setAttribute("aria-pressed", tool === "inst");
   $("drawBtn").setAttribute("aria-pressed", tool === "draw");
   $("cloudBtn").setAttribute("aria-pressed", tool === "cloud");
   renderCounts(); renderWires();
@@ -9172,6 +9193,7 @@ function updateHint() {
   else if (tool === "draw") skHint(t);
   else if (tool === "cloud") t.textContent = "Drag a box where the note goes (or just tap the spot), then type your note. Tap a cloud to change or delete it.";
   else if (tool === "pin") t.textContent = "Click the spot on the drawing, then pick what it is. Click any pin to change it or mark it done in the field.";
+  else if (tool === "inst") t.innerHTML = `Tap a count: 1st tap <b style="color:#2f9e44">roughed in (R)</b>, 2nd tap <b style="color:#1c7ed6">trimmed out (T)</b>, 3rd tap back to not started.`;
   else if (tool === "calibrate") t.textContent = draft.length ? "Now click the other end of the known dimension." : "Click one end of a dimension you know.";
   else if (tool === "measure") {
     const m = lastMeasure && lastMeasure.pageId === p.id && !draft.length ? lastMeasure.pts : live;
@@ -9264,6 +9286,7 @@ function drawOverlay() {
   drawSketch(g, p);
   { const off = svgEl("g", { class: "mk-office" }); while (g.firstChild) off.appendChild(g.firstChild); g.appendChild(off); } // faded for the field
   drawGhost(g, p, ns, ptsAttr);
+  try { instDraw(g, p, ns); } catch (e) {} // v265 rough-in / trim-out
   drawNotes(g, p, ns);
   drawPins(g, p);
   if (tool === "place" && hover) {
@@ -9322,6 +9345,7 @@ $("overlay").addEventListener("click", e => {
     saveMeta(p); drawOverlay(); updateHint(); renderCounts(); return;
   }
   if (tool === "pin") { if (e.detail > 1) return; return pinClick(p, q); }
+  if (tool === "inst") { if (e.detail > 1) return; return instClick(p, q); }
   if (tool === "cloud") return; // v224 cloud notes use the pointer handlers in the Cloud note section
   if (tool === "draw") return; // drawn with the finger or mouse held down (pointer handlers in the Sketch section)
   if (tool === "erase") {
@@ -9372,6 +9396,8 @@ $("undoBtn").onclick = () => {
 };
 $("eraseBtn").onclick = () => setTool("erase");
 $("pinBtn").onclick = () => setTool("pin");
+$("instBtn").onclick = () => setTool("inst");
+$("instBidBtn").onclick = () => { lsSet("aj-inst-bid", instBidOn() ? "0" : null); instVis(); drawOverlay(); };
 $("drawBtn").onclick = () => setTool("draw");
 $("cloudBtn").onclick = () => setTool("cloud");
 $("cancelToolBtn").onclick = () => { if (tool === "calibrate") { setTool(null); showScaleModal(false); } else setTool(null); };
@@ -13063,7 +13089,7 @@ $("labelForm").addEventListener("submit", e => {
 const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
   ["prop", "Proposal", "quote send customer price"], ["rate", "Labor rates", "hours table"], ["asm", "Parts lists", "assemblies boxes rings"], ["ug", "Underground sub", "trench ditch"], ["notes", "Notes list", "highlights"]];
 const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["docBtn", "documents scope letter addendum addenda specs search"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
-  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"],
+  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "rough in trim out installed green blue done progress"],
   ["hlYBtn", "highlight"], ["hlRBtn", "highlight supplier"], ["hlQBtn", "rfi question request for information engineer gc"], ["roomBtn", "typical repeat"], ["replBtn", "addendum revision revised"], ["lblBtn", "name sheets title block"], ["symBtn", "auto count symbols"],
   ["pnlBtn", "breakers panel schedule"], ["schedBtn", "fixture schedule lights"], ["impBtn", "import excel csv other app"], ["addCountBtn", "new count fixture type"], ["addWireBtn", "new conduit wire type"]];
 const QS_ICO = { count: '<svg viewBox="-10 -10 20 20"><circle r="6" fill="currentColor"/></svg>', new: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>',
@@ -14347,6 +14373,7 @@ function sideShow() {
     b.title = fld ? "Open this job's estimate (the drawings and counts as bid)" : "Open this job's field side (its own set of drawings for the crew)";
   }
   if ($("fqBtn")) $("fqBtn").hidden = !fld || !teamOn;
+  instVis();
   if ($("docEst")) $("docEst").hidden = !fld || !job.estSnap;
   fldChkBar();
 }
@@ -15018,6 +15045,7 @@ async function admCall(body) {
    On the estimating side ffOn is always true. Older features (before v263) are on everywhere and aren't listed. ---------- */
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
+  { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts", sel: "#instBtn, #instBidBtn, #tsInstTab" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
 const ffSet = () => { try { return JSON.parse(lsGet("aj-field-feats") || "{}") || {}; } catch (e) { return {}; } };
@@ -15954,12 +15982,13 @@ async function fieldPush() {
     const out = { app: "aj-takeoff", kind: "field-layer", v: 1, savedAt: new Date().toISOString(), by: teamWho, gone: [...gone].slice(-2000), pages: {},
       markups: fieldLayer.markups || theirs && theirs.markups || null,
       order: { ...(theirs && theirs.order || {}), ...fieldLayer.order, qty: { ...(theirs && theirs.order && theirs.order.qty || {}), ...fieldLayer.order.qty } },
-      scales: { ...(theirs && theirs.scales || {}), ...(fieldLayer.scales || {}) }, pinDone: { ...(theirs && theirs.pinDone || {}) } };
+      scales: { ...(theirs && theirs.scales || {}), ...(fieldLayer.scales || {}) }, pinDone: { ...(theirs && theirs.pinDone || {}) }, inst: { ...(theirs && theirs.inst || {}) } };
     const mergeT = (a, b) => [...new Map([...byId(b || []), ...byId(a.map(({ pc, ...t }) => t))]).values()].filter(x => !gone.has(x.id));
     out.types = mergeT(pcT, theirs && theirs.types); out.wires = mergeT(pcW, theirs && theirs.wires);
     out.order.skip = { ...(theirs && theirs.order && theirs.order.skip || {}), ...(fieldLayer.order.skip || {}) };
     Object.keys(out.order.skip).forEach(id => { if (fieldLayer.order.skip && !fieldLayer.order.skip[id] && fieldLayer.skipSeen && fieldLayer.skipSeen[id]) delete out.order.skip[id]; });
     Object.entries(fieldLayer.pinDone || {}).forEach(([id, r]) => { const o = out.pinDone[id]; if (!o || r.at > o.at) out.pinDone[id] = r; });
+    Object.entries(fieldLayer.inst || {}).forEach(([id, r]) => { const o = out.inst[id]; if (!o || r.at > o.at) out.inst[id] = r; }); // v265 newest tap wins
     pages.forEach(p => {
       const mine = ghostOf(p), th = theirs && theirs.pages && theirs.pages[p.id] || { devices: [], runs: [], pins: [] };
       const merge = (a, b) => [...new Map([...byId(b), ...byId(a)]).values()].filter(x => !gone.has(x.id));
@@ -15967,7 +15996,7 @@ async function fieldPush() {
       if (p.ghost.devices.length || p.ghost.runs.length || p.ghost.pins.length || p.ghost.hl.length) out.pages[p.id] = p.ghost;
     });
     if (theirs && theirs.pages) Object.keys(theirs.pages).forEach(id => { if (!out.pages[id] && !pages.some(p => p.id === id)) out.pages[id] = theirs.pages[id]; });
-    fieldLayer.order = out.order; fieldLayer.gone = out.gone; fieldLayer.scales = out.scales; fieldLayer.pinDone = out.pinDone; fieldLayer.types = out.types; fieldLayer.wires = out.wires;
+    fieldLayer.order = out.order; fieldLayer.gone = out.gone; fieldLayer.scales = out.scales; fieldLayer.pinDone = out.pinDone; fieldLayer.inst = out.inst; fieldLayer.types = out.types; fieldLayer.wires = out.wires;
     fieldLayer.skipSeen = { ...out.order.skip }; pcMerge(out);
     const details = b64url({ by: teamWho.slice(0, 30), u: out.savedAt });
     const url = await (window.AJ_TEAM_PUT ? window.AJ_TEAM_PUT(`team/field/${segId(j.id)}/m${details}.json`, new Blob([JSON.stringify(out)], { type: "application/json" }), "application/json")
@@ -16076,6 +16105,91 @@ $("pinForm").onsubmit = e => { e.preventDefault(); pinSave($("pinText").value); 
 $("pinCancel").onclick = () => { $("pinModal").hidden = true; pinEd = null; };
 $("pinDel").onclick = pinRemove;
 $("pinDoneBtn").onclick = pinToggleDone;
+/* ---------- Rough-in / trim-out (v265, Jonathan 2026-12-24: "let our guys that have access turn counts green when they are
+   installed and then it shows whats been installed and what hasnt" + "trimout in blue like rough in is green").
+   Field side only (job id fld-...). A login with "Mark rough-in / trim-out" picks ✓ Rough / Trim and taps a count:
+   none -> roughed in (green ring + R) -> trimmed out (blue ring + T) -> none. Each tap is saved in the job's field layer
+   (fieldLayer.inst[key] = { s: 0|1|2, by, at }); fieldPush merges everyone's taps, the newest tap of a mark wins.
+   The bid's counts (job.estSnap) show faded with a dotted ring so they can be checked off from day one; they are never
+   added to the field's Count sheet. The Rough / Trim tab counts them per type. A mark is keyed by its id, or by sheet,
+   type and spot when it has none (so a mark that's dragged somewhere else starts over). ---------- */
+const INST_TXT = ["Not started", "Roughed in", "Trimmed out"];
+const instFld = () => !!job && isFldId(job.id) && !job.example;
+const instOnHere = () => instFld() && ffOn("inst");
+const instCan = () => instOnHere() && can("inst");
+const instBidOn = () => lsGet("aj-inst-bid") !== "0";
+const instKey = (p, v, src) => v.id ? String(v.id) : `${src}:${p.id}:${v.t}:${Math.round(v.x)}:${Math.round(v.y)}`;
+const instOf = key => (fieldLayer.inst || {})[key] || { s: 0 };
+const instBidOf = p => ((job && job.estSnap && job.estSnap.pages || {})[p.id] || {}).devices || [];
+// every count mark on a sheet that can be roughed in / trimmed out: the field's own, any field-layer marks, the bid's
+function instMarks(p, withBid) {
+  const out = [], add = (list, src, bid) => (list || []).forEach(v => { if (v && devInfo(v.t) && inAlt(v)) out.push({ v, key: instKey(p, v, src), bid }); });
+  add(p.devices, "f", false);
+  if (p.ghost) add(p.ghost.devices, "g", false);
+  if (withBid) add(instBidOf(p), "b", true);
+  return out;
+}
+function instVis() {
+  const on = instOnHere(), b = $("instBtn"), bb = $("instBidBtn"), tab = $("tsInstTab");
+  if (b) b.hidden = !on || !can("inst");
+  const hasBid = on && pages.some(p => instBidOf(p).length);
+  if (bb) { bb.hidden = !hasBid; bb.setAttribute("aria-pressed", instBidOn()); bb.textContent = instBidOn() ? "Bid counts: shown" : "Bid counts: hidden"; }
+  if (tab) tab.hidden = !on;
+  if (!on && tool === "inst") setTool(null);
+  if (!on && tsView === "inst") tsView = "count";
+}
+function instClick(p, q) {
+  if (!instCan()) return toast("Your position can't mark rough-in or trim-out. An admin can turn it on in Admin > Positions.");
+  let best = null, bd = 18 / k;
+  instMarks(p, instBidOn()).forEach(m => { const d = dist([m.v.x, m.v.y], q); if (d < bd) { bd = d; best = m; } });
+  if (!best) return toast("Tap right on a light, receptacle or other count.");
+  const s = (instOf(best.key).s + 1) % 3, rec = { s, by: teamWho || "", at: Date.now() };
+  fieldLayer.inst = { ...(fieldLayer.inst || {}), [best.key]: rec };
+  fieldTouch(); drawOverlay();
+  const d = devInfo(best.v.t);
+  toast(`${d ? nameOf(d) : "Count"}: ${s === 1 ? "roughed in (green R)" : s === 2 ? "trimmed out (blue T)" : "back to not started"}.`);
+}
+function instDraw(g0, p, ns) {
+  if (!instOnHere()) return;
+  const bidOn = instBidOn();
+  if (bidOn) instBidOf(p).forEach(v => {
+    const d = devInfo(v.t); if (!d || !inAlt(v) || (markHidden(d, v.t) && v.t !== findId)) return;
+    g0.appendChild(svgEl("circle", { cx: v.x, cy: v.y, r: 12 / k, class: "mk-bid-ring", ...ns }));
+    const e = shapeEl(d, v.x, v.y, 8 / k, "mk-dev"); e.setAttribute("vector-effect", "non-scaling-stroke"); e.setAttribute("opacity", ".45");
+    e.appendChild(svgEl("title", {}, `From the bid: ${nameOf(d)} (not on the field's Count sheet)`)); g0.appendChild(e);
+  });
+  instMarks(p, bidOn).forEach(m => {
+    const r = instOf(m.key); if (!r.s) return;
+    const d = devInfo(m.v.t); if (!d || (markHidden(d, m.v.t) && m.v.t !== findId)) return;
+    const c = r.s === 2 ? "t" : "r", gp = svgEl("g", { class: "mk-inst" });
+    gp.appendChild(svgEl("circle", { cx: m.v.x, cy: m.v.y, r: 13 / k, class: "mk-inst-ring " + c, ...ns }));
+    gp.appendChild(svgEl("text", { x: m.v.x + 10 / k, y: m.v.y - 9 / k, class: "mk-inst-lbl " + c, "font-size": 13 / k, "stroke-width": 3.5 / k }, r.s === 2 ? "T" : "R"));
+    gp.appendChild(svgEl("title", {}, `${nameOf(d)}: ${INST_TXT[r.s]}${r.by ? " by " + r.by : ""}${r.at ? " " + new Date(r.at).toLocaleDateString() : ""}`));
+    g0.appendChild(gp);
+  });
+}
+// per type: how many on the drawings, roughed in, trimmed out (trimmed counts as roughed too)
+function instRows() {
+  const by = new Map();
+  pages.forEach(p => instMarks(p, true).forEach(m => {
+    const d = devInfo(m.v.t); if (!d) return;
+    const name = nameOf(d), r = by.get(m.v.t) || by.set(m.v.t, { name, all: 0, r: 0, t: 0, bid: 0 }).get(m.v.t), s = instOf(m.key).s;
+    r.all++; if (m.bid) r.bid++; if (s >= 1) r.r++; if (s === 2) r.t++;
+  }));
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+function renderInst() {
+  const rows = instRows(), tot = rows.reduce((a, r) => ({ all: a.all + r.all, r: a.r + r.r, t: a.t + r.t }), { all: 0, r: 0, t: 0 });
+  $("tsEmpty").hidden = !!rows.length;
+  const pct = (n, of) => of ? ` <small>${Math.round(n / of * 100)}%</small>` : "";
+  $("tsTable").innerHTML = `<thead><tr><th>Item</th><th class="n">On drawings</th><th class="n">Roughed in</th><th class="n">Trimmed out</th><th class="n">Left to rough in</th><th class="n">Left to trim out</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${esc(r.name)}${r.bid ? `<small>${r.bid} from the bid${r.all > r.bid ? `, ${r.all - r.bid} the field marked` : ""}</small>` : ""}</td><td class="n">${r.all}</td><td class="n inst-r">${r.r}</td><td class="n inst-t">${r.t}</td><td class="n"><b>${r.all - r.r}</b></td><td class="n"><b>${r.all - r.t}</b></td></tr>`).join("")
+    + (rows.length ? `<tr class="bid-tot grand"><td>Total</td><td class="n">${tot.all}</td><td class="n inst-r">${tot.r}${pct(tot.r, tot.all)}</td><td class="n inst-t">${tot.t}${pct(tot.t, tot.all)}</td><td class="n"><b>${tot.all - tot.r}</b></td><td class="n"><b>${tot.all - tot.t}</b></td></tr>` : "") + `</tbody>`;
+}
+function instText() {
+  const rows = instRows();
+  return `Rough-in / trim-out: ${job ? job.name : ""}\n` + rows.map(r => `${r.name}: ${r.all} on drawings, ${r.r} roughed in, ${r.t} trimmed out, ${r.all - r.r} left to rough in, ${r.all - r.t} left to trim out`).join("\n");
+}
 /* Find pins (Jonathan 2026-11-02): every sheet with pins, how many aren't marked in the field yet, click to go to one */
 let pinFocus = null;
 function pinsOf(pg) { return [...(pg.pins || []).map(m => ({ m, ghost: false })), ...((fieldMode || showGhost) && pg.ghost ? pg.ghost.pins || [] : []).map(m => ({ m, ghost: true }))]; }
@@ -17194,6 +17308,12 @@ const HELP = [
   { s: "Mark-ups & notes", t: "Turn a pin green when it's laid out", k: "pin green done marked field layout", ok: () => can("pins"), steps: [
     "Tap the pin on the drawing (with no tool picked).",
     "Tap **✓ Marked in the field (turn it green)**."] },
+  { s: "Mark-ups & notes", t: "Mark counts roughed in (green) or trimmed out (blue)", k: "rough in trim out installed green blue done progress left", ok: () => helpShown("instBtn"), steps: [
+    "Open the job's **🦺 Field side**.",
+    "{tools:✓ Rough / Trim}",
+    "Tap a light, receptacle or any count. 1st tap = **roughed in** (green **R**). 2nd tap = **trimmed out** (blue **T**). 3rd tap = back to not started.",
+    "Our bid's counts show faded with a dotted ring so you can check them off too. **Bid counts: shown** hides them.",
+    "To see what's left, open the Count sheet and tap the **Rough / Trim** tab."] },
   { s: "Mark-ups & notes", t: "Fade or hide the office mark-ups", k: "office markups faded hide", ok: () => helpShown("officeMkBtn"), steps: [
     "{tools:Office mark-ups: faded}",
     "Each tap switches between faded and hidden. Nothing changes in the estimate."] },
