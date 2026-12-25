@@ -1,7 +1,7 @@
 import { list, put } from "@vercel/blob";
 import { whoIs } from "../lib/session.js";
 import { jobOk, jobKey, isFld } from "../lib/team-store.js";
-import { H, bad, status, askJson, canAi, AI_WHO } from "../lib/ai.js";
+import { H, bad, status, askJson, canAi, AI_WHO, noKey } from "../lib/ai.js";
 
 /* ---------- v217 AI Counter coworker (Jonathan 2026-11-27: "lets build the take off count tool ... keep it separate from the read one
    in case i dont like it"). Kept apart from the AI Reader on purpose: own file, own saved data (team/aicount/<job>/<sheet>.json),
@@ -149,7 +149,7 @@ export async function POST(request) {
     if (b.op === "panels") return panels(b, who);
     if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
     const st = await status();
-    if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+    if (!st.key) return bad(noKey(), 400);
     if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
     const W = num(b.w, 1, 1e6), Hh = num(b.h, 1, 1e6);
     const tiles = b.tiles.map(t => ({ x: num(t.x, 0, W), y: num(t.y, 0, Hh), w: num(t.w, 1, W), h: num(t.h, 1, Hh), iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
@@ -180,7 +180,7 @@ const txt = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().sli
 async function setup(b, who) {
   if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
   const st = await status();
-  if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+  if (!st.key) return bad(noKey(), 400);
   if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
   const W = num(b.w, 1, 1e6), Hh = num(b.h, 1, 1e6);
   const tiles = b.tiles.map(t => ({ iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
@@ -231,7 +231,7 @@ const PANEL_SCHEMA = {
 async function panels(b, who) {
   if (!Array.isArray(b.tiles) || !b.tiles.length || b.tiles.length > 16) return bad("Send the sheet's tiles.");
   const st = await status();
-  if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+  if (!st.key) return bad(noKey(), 400);
   if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
   const tiles = b.tiles.map(t => ({ iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));
   if (tiles.some(t => !/^[A-Za-z0-9+/=]{100,}$/.test(t.data))) return bad("A tile of the sheet couldn't be read.");

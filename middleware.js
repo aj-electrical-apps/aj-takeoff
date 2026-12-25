@@ -1,4 +1,5 @@
 import { secret, readSession, basicWho, norm, same, has } from "./lib/session.js";
+import { testCopyProblem } from "./lib/testcopy.js";
 
 // Who can open AJ Terminal.
 // With SESSION_SECRET set (Vercel environment variable, any long random text): everyone signs in on /login.html
@@ -8,7 +9,7 @@ import { secret, readSession, basicWho, norm, same, has } from "./lib/session.js
 // Without SESSION_SECRET it works the old way: a browser password box for APP_PASSWORD / FIELD_PASSWORD,
 // and if APP_PASSWORD isn't set either, the site stays open.
 const FIELD_BLOCKED = [/^\/api\/bids/, /^\/api\/team-upload/, /^\/api\/share-upload/, /^\/api\/admin/, /^\/api\/aiscan/, /^\/api\/aicount/, /^\/api\/prop/, /^\/api\/drive/, /^\/api\/doc-upload/];
-const OPEN = [/^\/login\.html$/, /^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/(icon-\d+|apple-touch-icon|favicon)\.png$/, /^\/mark\.svg$/, /^\/api\/login$/, /^\/api\/logout$/, /^\/favicon/];
+const OPEN = [/^\/login\.html$/, /^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/(icon-\d+|apple-touch-icon|favicon)\.png$/, /^\/mark\.svg$/, /^\/api\/login$/, /^\/api\/logout$/, /^\/favicon/, /^\/api\/test-copy$/, /^\/test-app\.json$/]; // test-copy checks its own key / Admin
 const json = (o, status) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 function needs(path, method) {
   const write = method !== "GET" && method !== "HEAD";
@@ -32,6 +33,10 @@ const fieldBlocked = (path, method) => FIELD_BLOCKED.some(r => r.test(path)) || 
 
 export default async function middleware(request) {
   const key = secret(), url = new URL(request.url), path = url.pathname;
+  // Test links (Vercel "preview" builds) must never touch the real jobs or real logins (2026-11-24, v268).
+  const stop = testCopyProblem();
+  if (stop) return path.startsWith("/api/") ? json({ error: stop }, 503)
+    : new Response(stop, { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   if (!key) return oldGate(request, path);
   if (OPEN.some(r => r.test(path))) return;
   const who = await readSession(key, request.headers.get("cookie")) || await basicWho(request, key);

@@ -11,6 +11,9 @@
     },
     "api/drive.js": {
       "maxDuration": 60
+    },
+    "api/test-copy.js": {
+      "maxDuration": 300
     }
   }
 }

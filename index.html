@@ -1407,7 +1407,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v266<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v268<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -17563,6 +17563,12 @@ const HELP = [
   { s: "Start here", t: "Get the newest version of the app", k: "update new version refresh reload", ok: () => true, steps: [
     "When a bar says **A newer version of AJ Terminal is ready**, tap **Update now**.",
     "Your work is saved first, then the app reloads."] },
+  { s: "Start here", t: "Try new features in the test app first", k: "test app copy preview try before live dp refresh", ok: () => true, steps: [
+    "Open the test app link (bookmark it): **aj-commercial-takeoff-git-test-app-aj-ele.vercel.app**. Sign in to Vercel first if it asks.",
+    "Sign in with your normal name and password. It has a copy of the live jobs, people and settings, plus the new features waiting for your OK.",
+    "Tap the red **TEST APP** pill at the bottom to see which new features are in it.",
+    "Try anything. Nothing you do there changes the real app. Leadership links, AI and the Drive helper are off there.",
+    "To start fresh with today's live jobs, tap **TEST APP**, then **Refresh from the live app** (Admin only)."] },
   { s: "Start here", t: "Switch to the Leadership app", k: "leadership la switch other app", ok: () => helpShown("appSwitch"), steps: [
     "{top:⇄ Leadership}",
     "It opens the AJ Leadership app. Its **⇄ Takeoff** button brings you back."] },
@@ -18109,5 +18115,79 @@ $("helpModal").addEventListener("keydown", e => { if (e.key === "Escape") $("hel
 $("helpModal").addEventListener("click", e => { if (e.target === $("helpModal")) $("helpModal").hidden = true; });
 $("helpQ").addEventListener("input", () => { helpOpen.clear(); helpRender(); });
 $("helpAllBox").onchange = e => { helpAll = e.target.checked; helpRender(); };
+</script>
+<script>
+/* The test app (v268, Jonathan 2026-12-25: "we need to have the test app so it has everything the main app has so i can
+   actually test it before it goes live"). On any test link (a *.vercel.app address that isn't the live one) a red
+   "TEST APP" pill stays on screen. Tap it to see when the jobs were copied from the live app and, for an Admin, to
+   refresh the copy. The Leadership app links are switched off here so test work never lands in the real Leadership app. */
+(function () {
+  var h = location.hostname, live = "aj-commercial-takeoff.vercel.app";
+  if (h === live || !/\.vercel\.app$/.test(h)) return;
+  window.AJ_TEST_APP = true;
+  var login = /\/login\.html$/.test(location.pathname);
+  document.title = "TEST · " + document.title;
+  var css = document.createElement("style");
+  css.textContent = "#tcPill{position:fixed;z-index:2147483000;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#c0392b;color:#fff;font:700 13px system-ui,sans-serif;padding:6px 14px;border-radius:999px;border:0;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer}"
+    + "#tcBox{position:fixed;z-index:2147483001;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:#fff;color:#1d2733;border:3px solid #c0392b;border-radius:12px;padding:14px 16px;font:15px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)}"
+    + "#tcBox b.t{color:#c0392b;font-size:16px}#tcBox p{margin:8px 0}#tcBox button{height:40px;padding:0 14px;border:0;border-radius:8px;font:700 15px system-ui,sans-serif;cursor:pointer;margin:4px 6px 0 0}"
+    + "#tcBox .go{background:#c0392b;color:#fff}#tcBox .x{background:#e3e7ec;color:#1d2733}#tcBox ul{margin:6px 0;padding-left:20px}#tcBox small{color:#5b6876}"
+    + "#appSwitch,#subsBtn,#markupsBtn{display:none!important}";
+  document.head.appendChild(css);
+  var st = null, prs = null, busy = false;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(iso) { try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return iso; } }
+  function pill() {
+    var b = document.getElementById("tcPill");
+    if (!b) { b = document.createElement("button"); b.id = "tcPill"; b.type = "button"; b.onclick = toggle; (document.body || document.documentElement).appendChild(b); }
+    b.textContent = "TEST APP · not the real app" + (st && !st.done ? " · no jobs yet" : "");
+  }
+  function load() {
+    return Promise.all([
+      fetch("/api/test-copy?op=status", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (o) { st = o; }).catch(function () {}),
+      fetch("/test-app.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) { prs = o; }).catch(function () {})
+    ]).then(pill);
+  }
+  function close() { var x = document.getElementById("tcBox"); if (x) x.remove(); }
+  function toggle() { if (document.getElementById("tcBox")) return close(); load().then(show); }
+  function show(msg) {
+    close();
+    var d = document.createElement("div"); d.id = "tcBox";
+    var html = "<b class='t'>This is the TEST app</b><p>Nothing you do here changes the real app. Leadership app links, AI and the Drive helper are off here.</p>";
+    if (st && st.done) html += "<p>Jobs, people and settings were copied from the live app <b>" + esc(when(st.at)) + "</b>" + (st.by ? " by " + esc(st.by) : "") + ".</p>";
+    else html += "<p><b>The live app's jobs haven't been copied here yet.</b> Press <b>Copy from the live app</b>. It takes a few minutes. After that, sign in with your normal name and password.</p>";
+    if (prs && prs.prs) {
+      html += "<p>New features in this test app, waiting for your OK:</p><ul>" + (prs.prs.length ? prs.prs.map(function (p) { return "<li>" + esc(p.title) + "</li>"; }).join("") : "<li>None right now. It's the same as the live app.</li>") + "</ul>";
+      if (prs.skipped && prs.skipped.length) html += "<p><small>Not in here (they clash with another change, use their own test link): " + prs.skipped.map(function (p) { return esc(p.title); }).join("; ") + "</small></p>";
+    }
+    if (msg) html += "<p><b>" + esc(msg) + "</b></p>";
+    var can = st && (!st.done || !login);
+    html += "<div>" + (can ? "<button type='button' class='go'>" + (st.done ? "Refresh from the live app" : "Copy from the live app") + "</button>" : "") + "<button type='button' class='x'>Close</button></div>";
+    if (st && st.done && can) html += "<p><small>Refresh wipes anything you did in the test app and copies the live app again. Admin only.</small></p>";
+    d.innerHTML = html;
+    (document.body || document.documentElement).appendChild(d);
+    d.querySelector(".x").onclick = close;
+    var go = d.querySelector(".go"); if (go) go.onclick = function () { run(go); };
+  }
+  function run(btn) {
+    if (busy) return; busy = true; btn.disabled = true;
+    var total = 0;
+    (function next() {
+      btn.textContent = "Copying… keep this open" + (total ? " (" + total + " files so far)" : "");
+      fetch("/api/test-copy?op=step", { method: "POST", cache: "no-store" }).then(function (r) { return r.json().then(function (o) { o.ok = r.ok; return o; }); }).then(function (o) {
+        if (!o.ok) { busy = false; return load().then(function () { show(o.error || "That didn't work. Try again."); }); }
+        total += o.copied || 0;
+        if (!o.done) return next();
+        busy = false;
+        load().then(function () {
+          show("Done. " + (o.files || 0) + " files match the live app." + (login ? " Sign in with your normal name and password." : " Reloading…"));
+          if (!login) setTimeout(function () { location.reload(); }, 2500);
+        });
+      }).catch(function () { busy = false; show("Lost the connection. Press it again; it picks up where it left off."); });
+    })();
+  }
+  function start() { pill(); load().then(function () { if (st && !st.done) show(); }); }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
 </script>
 </body></html>
