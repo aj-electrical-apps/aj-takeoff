@@ -16,6 +16,7 @@ function needs(path, method) {
   if (/^\/api\/subs/.test(path)) return ["subs", "admin"];
   if (/^\/api\/bids/.test(path)) return ["tracker", "admin"];
   if (path === "/api/ai" && write) return ["edit", "admin"];
+  if (/^\/api\/(drive-out|out-upload)$/.test(path)) return ["cost", "edit", "admin"]; // v267 save into the From App Drive folder (proposal makers too)
   if (/^\/api\/drive/.test(path)) return ["edit", "admin"]; // v243 new job from a Drive folder (api/drive.js also checks Admin/Estimator)
   // v226: supers can add and replace sheets (the app only changes the sheets). v260: the field side of a won job is the field's to
   // work with every tool; api/team-upload.js and api/jobs.js check which job it is
