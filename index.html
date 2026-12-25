@@ -1809,6 +1809,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn primary" type="button" id="fileSave">Save job to Google Drive…<small>Pick Google Drive in the Save window</small></button>
       <button class="btn" type="button" id="fileOpen">Open a job file…<small>From Google Drive, Downloads or an email</small></button>
       <button class="btn" type="button" id="filePdf">Save drawings as a PDF…<small>Marked-up sheets that nobody can change</small></button>
+      <button class="btn" type="button" id="outDwg" hidden>📤 Send drawings to From App<small>The same marked-up PDF, into this job's From App folder in Drive</small></button>
       <button class="btn" type="button" id="fileEmail">Email this job…<small>Sends a link that opens the job in the app</small></button>
     </div>
     <div class="job-folder" id="jobFolderBox">
@@ -6939,6 +6940,7 @@ function renderProp() {
   <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddQ">+ Add a quote</button></td></tr>
   <tr class="sec"><td colspan="3">Sub-contractor quotes</td></tr>
   ${p.subs.map((s, i) => `<tr><td><input class="bid-ln" data-s="${i}" data-f="name" value="${esc(s.name)}" aria-label="Sub name"> <button class="btn sm no-print" type="button" data-sdel="${i}">Delete</button>${s.desc == null && !s.items ? `<div class="no-print" style="margin-top:4px"><button class="btn sm" type="button" data-sdesc="${i}" title="Add a description and counts that print on the proposal">📝 Description &amp; counts</button></div>` : ""}</td><td class="n">${vendorIn(`data-s="${i}"`, s.vendor, "Sub company", subList(s.name))} ${money(s.amt, `data-s="${i}" data-f="amt" aria-label="${esc(s.name)} quote"`)}</td><td class="n">${money(s.ve, `data-s="${i}" data-f="ve" aria-label="${esc(s.name)} VE price"`)} <input type="checkbox" data-s="${i}" data-f="useVe"${s.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(s.name)}"></td></tr>${subDescRow(s, i)}`).join("")}
+  ${spPend().length ? `<tr class="no-print"><td colspan="3">${spBar()}</td></tr>` : ""}
   <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddS">+ Add a sub</button> <button class="btn sm primary" type="button" id="prPasteS">📋 Paste a sub's quote</button></td></tr>
   <tr class="sec"><td colspan="3">Totals</td></tr>
   ${row(`Labor from the bid sheet (${fmtH(tt.hrs)} man hours at $${tt.rate})`, tt.labor)}
@@ -7008,6 +7010,8 @@ function renderProp() {
   t.querySelectorAll("[data-sinew]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sinew]; (s.items || (s.items = [])).push({ q: 1, t: "" }); save(); const ins = $("tsTable").querySelectorAll(`[data-sit^="${b.dataset.sinew}:"]`); if (ins.length) ins[ins.length - 1].focus(); });
   t.querySelectorAll("[data-sdoff]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sdoff]; if ((s.desc || "").trim() || (s.items || []).length) { if (!confirm(`Take the description and counts off ${s.name}? The price stays.`)) return; } delete s.desc; delete s.items; delete s.showAmt; save(); });
   $("prPasteS").onclick = sqOpen;
+  t.querySelectorAll("[data-spgo]").forEach(b => b.onclick = () => spReview(b.dataset.spgo)); // v267 sub pricing from To App
+  t.querySelectorAll("[data-spno]").forEach(b => b.onclick = () => { const d = (docs || []).find(x => x.key === b.dataset.spno); if (d && confirm(`Leave ${d.vendor || d.name}'s pricing off the proposal? It stays in Documents.`)) spDone(d, "not added"); });
   // v254: the supplier's own quote under each quote line
   $("qdFile").onchange = () => { const f = [...$("qdFile").files]; $("qdFile").value = ""; qdAttach(f); };
   qdFill();
@@ -7136,7 +7140,7 @@ function sqFree(raw) {
 let sqOut = null, sqOpts = {};
 async function sqOpen() {
   if (!job) return toast("Open a job first.");
-  sqOut = null; $("sqText").value = ""; sqShow(); $("sqModal").hidden = false; setTimeout(() => $("sqText").focus(), 50);
+  sqOut = null; sqDoc = null; $("sqText").value = ""; sqShow(); $("sqModal").hidden = false; setTimeout(() => $("sqText").focus(), 50);
   if (teamOn && aiOk && !aiSt) { try { await aiLoad(); } catch (e) {} if (!sqOut) sqShow(); }
 }
 function sqAiOk() { return teamOn && aiOk && aiSt && aiSt.ready; }
@@ -7169,7 +7173,7 @@ function sqShow() {
   const o = sqOut, p = propOf(), sum = o.systems.filter(s => s.on).reduce((t, s) => t + (+s.amt || 0), 0);
   const empt = p.subs.filter(s => !+s.amt && !(s.desc || "").trim() && subList(s.name) === "falv"), stdX = exclStd().filter(x => /fire alarm|low voltage|data|security|camera/i.test(x) && !(p.exclOff || []).includes(x));
   const L = vendors("falv");
-  pv.innerHTML = `<p class="hint">${o.ai ? "✨ The AI rewrote it for the proposal." : "Read for free, word for word."} Check it over. Type over anything to change it. Nothing is added until you tap <b>Add to the proposal</b>.</p>
+  pv.innerHTML = `<p class="hint">${o.fromFile ? `📥 From the sub pricing file <b>${esc(o.fromFile)}</b> in Drive.` : o.ai ? "✨ The AI rewrote it for the proposal." : "Read for free, word for word."} Check it over. Type over anything to change it. Nothing is added until you tap <b>Add to the proposal</b>.</p>
     ${o.systems.length ? "" : `<p class="hint sq-warn">No prices found. Each price line should look like: <b>Camera system - $6,400.00</b>. Tap <b>← Back</b> and check the paste, or add the systems below by hand.</p>`}
     ${o.systems.map((s, i) => `<div class="sq-sys${s.on ? "" : " off"}">
       <div class="sq-head"><label><input type="checkbox" data-sqon="${i}"${s.on ? " checked" : ""} aria-label="Add this system"></label><input class="bid-ln sq-name" data-sqf="name" data-sqi="${i}" value="${esc(s.name)}" aria-label="System name"><span class="sq-amt">$<input type="number" min="0" step="0.01" data-sqf="amt" data-sqi="${i}" value="${+s.amt || ""}" aria-label="Price"></span></div>
@@ -7184,7 +7188,7 @@ function sqShow() {
         <option value="incl"${n.go === "incl" ? " selected" : ""}>Put in Included</option>
         <option value="off"${n.go === "off" ? " selected" : ""}>Leave it off (just for us)</option></select></td></tr>`).join("")}</table>` : ""}
     <h3>Options</h3>
-    <label class="sq-opt">Sub company (never printed) <select id="sqVen"><option value="">None</option>${L.map(v => `<option${v === sqOpts.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+    <label class="sq-opt">Sub company (never printed) <select id="sqVen"><option value="">None</option>${sqOpts.vendor && !L.includes(sqOpts.vendor) ? `<option selected>${esc(sqOpts.vendor)}</option>` : ""}${L.map(v => `<option${v === sqOpts.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
     <label class="sq-opt">Sub markup <input type="number" class="ts-pct" min="0" max="200" step="0.5" id="sqMk" value="${esc(sqOpts.mk)}" placeholder="0"> % <small>(goes on every sub line, same as the box on the Proposal tab)</small></label>
     <label class="sq-opt"><input type="checkbox" id="sqShowAmt"${sqOpts.showAmt ? " checked" : ""}> Show each system's price on the proposal</label>
     ${empt.length ? `<label class="sq-opt"><input type="checkbox" id="sqDrop"${sqOpts.dropEmpty ? " checked" : ""}> Take off the empty ${empt.map(s => esc(s.name)).join(" and ")} line${empt.length > 1 ? "s" : ""}</label>` : ""}
@@ -7223,6 +7227,7 @@ function sqApply() {
   if (job) saveJob(job);
   $("sqModal").hidden = true; sqOut = null; renderTakeoff();
   toast(`Added ${rows.length} system${rows.length > 1 ? "s" : ""} (${fmt$(rows.reduce((t, r) => t + r.amt, 0))}) under Sub-contractor quotes.`);
+  if (sqDoc) { const d = sqDoc; sqDoc = null; spDone(d, "added to proposal", { systems: rows.map(r => ({ system: r.name, price: r.amt })), total: rows.reduce((t, r) => t + r.amt, 0) }); } // v267
 }
 $("sqAi").onclick = () => sqRead(true);
 $("sqFree").onclick = () => sqRead(false);
@@ -7429,6 +7434,7 @@ async function propSend(it) {
 async function propKeep(file, info) {
   if (!file || !job || job.example || !can("cost") || !(teamOn || window.AJ_PROP_PUT)) return;
   const made = new Date().toISOString(), it = { jid: segId(job.id), file, info: info || {}, made, stamp: made.replace(/[^\dT]/g, "").slice(0, 15) };
+  if (outOn()) { try { it.out = true; it.csv = pricingCsv(info && info.co ? `Change order #${info.co.n}` : "Base bid proposal"); } catch (e) {} } // v267 From App
   propKeepQ.push(it);
   await propFlush(true);
 }
@@ -7441,6 +7447,7 @@ function propFlush(say) {
       try {
         const rec = await propSend(it);
         propKeepQ = propKeepQ.filter(x => x !== it);
+        if (rec && it.out) outProposal(it, rec); // v267 also into the job's From App folder
         if (rec && propSaved && propSavedFor === it.jid && !propSaved.some(p => p.key === rec.key)) propSaved.unshift(rec);
         if (say) setTimeout(() => toast("A copy of this proposal is saved. See it any time in Saved proposals."), 3300);
       } catch (e) { bad++; }
@@ -11121,7 +11128,7 @@ function fwSearch(qs, label, typed) {
    so every login sees the same list. When one is added, this device reads every word out of it once: the PDF's own text, or
    the free picture reader (Tesseract, the same one Find words uses) for scanned pages and photos, or the words in a Word file.
    Those words are saved online too, so anyone can search them right away, here and in Find words. */
-const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec", "Specs"], ["rfi", "RFI answer"], ["quote", "Supplier quote"], ["invite", "Bid invite"], ["report", "Report"], ["email", "Email"], ["other", "Other"]];
+const DOC_KINDS = [["scope", "Scope letter"], ["addendum", "Addendum"], ["spec", "Specs"], ["rfi", "RFI answer"], ["quote", "Supplier quote"], ["subprice", "Sub pricing"], ["invite", "Bid invite"], ["report", "Report"], ["email", "Email"], ["other", "Other"]];
 const docKindName = k => (DOC_KINDS.find(x => x[0] === k) || DOC_KINDS[DOC_KINDS.length - 1])[1];
 const DOC_OCR_MAX = 80; // scanned pages read with the picture reader per document (about 10-20 seconds a page)
 let docs = null, docsFor = "", docsErr = "", docsLoading = null, docTxt = new Map(), docShowGone = false, docCur = null;
@@ -12819,7 +12826,8 @@ async function drvFetch(f, prog) {
   await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (next < n) await one(next++); }));
   // size unknown or wrong: keep asking until a short piece comes back
   if (!f.size || parts[n - 1].byteLength === DRV_PIECE) for (let i = n; i < 200; i++) { const r = await drvApi({ op: "get", id: f.id, start: i * DRV_PIECE }), b = await r.arrayBuffer(); if (!b.byteLength) break; parts[i] = b; got += b.byteLength; prog(got); if (b.byteLength < DRV_PIECE) break; }
-  const file = new File(parts.filter(Boolean), /\.pdf$/i.test(f.name) ? f.name : f.name + ".pdf", { type: "application/pdf" });
+  // v267: a CSV from the To App folder (sub pricing) stays a CSV; everything else the helper lists is a PDF
+  const file = /\.csv$/i.test(f.name) ? new File(parts.filter(Boolean), f.name, { type: "text/csv" }) : new File(parts.filter(Boolean), /\.pdf$/i.test(f.name) ? f.name : f.name + ".pdf", { type: "application/pdf" });
   file.drvId = f.id; // v246: which Drive file a job document came from, so it's never added twice
   return file;
 }
@@ -12926,29 +12934,46 @@ $("drvGo").onclick = drvGo;
 $("drvClose").onclick = () => { if (dfj && dfj.busy) return toast("Still getting the files. Wait for it to finish."); $("drvModal").hidden = true; dfj = null; };
 $("drvModal").addEventListener("keydown", e => { if (e.key === "Escape") $("drvClose").click(); });
 // Admin > Company & settings > Google Drive folders: the one-time setup of the Drive helper (a Google Apps Script)
-const drvScript = key => `// AJ Takeoff Drive helper. Lets the AJ Takeoff app list a job folder's PDFs and read them. It can't change or delete anything.
+const drvScript = (key, to, from) => `// AJ Takeoff Drive helper (version 2). Lets the AJ Takeoff app list a job folder's files and read them.
+// It can't change, rename or delete anything. The only thing it can do besides reading: ADD new files inside the From App folder below.
 // Made by AJ Takeoff ${new Date().toLocaleDateString()}. Keep the KEY secret: it is what lets the app in.
 const KEY = "${key}";
+const TO_APP = "${to || ""}";     // the app reads job folders from here ("" = no To App folder)
+const FROM_APP = "${from || ""}"; // the only folder the app may ADD files to, and it never reads from it ("" = it can't add anything)
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+// true when the file or folder is From App or anywhere inside it
+function inFrom(x) {
+  if (!FROM_APP) return false;
+  const todo = [x]; let n = 0;
+  while (todo.length && n < 80) { const y = todo.shift(); n++; if (y.getId() === FROM_APP) return true; const ps = y.getParents(); while (ps.hasNext()) todo.push(ps.next()); }
+  return false;
+}
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   if (p.key !== KEY) return out({ error: "Wrong key" });
   try {
-    if (p.op === "ping") return out({ ok: true, who: Session.getEffectiveUser().getEmail() });
+    if (p.op === "ping") {
+      const r = { ok: true, who: Session.getEffectiveUser().getEmail(), ver: 2, toApp: TO_APP, fromApp: FROM_APP };
+      if (TO_APP) { const t = DriveApp.getFolderById(TO_APP); r.toName = t.getName(); r.toInFrom = inFrom(t); }
+      if (FROM_APP) r.fromName = DriveApp.getFolderById(FROM_APP).getName();
+      return out(r);
+    }
     if (p.op === "list") {
-      const root = DriveApp.getFolderById(p.id), files = [];
-      const walk = (f, path, depth) => {
+      const root = DriveApp.getFolderById(p.id), files = [], all = p.all === "1";
+      if (inFrom(root)) return out({ error: "The app never reads the From App folder." });
+      const walk = (f, path, depth, top) => {
         const it = f.getFiles();
         while (it.hasNext() && files.length < 300) {
-          const x = it.next();
-          if (x.getMimeType() === "application/pdf" || /\\.pdf$/i.test(x.getName())) files.push({ id: x.getId(), name: x.getName(), size: x.getSize(), path: path, at: x.getLastUpdated().toISOString() });
+          const x = it.next(), pdf = x.getMimeType() === "application/pdf" || /\\.pdf$/i.test(x.getName());
+          if (pdf || all) files.push({ id: x.getId(), name: x.getName(), size: x.getSize(), path: path, at: x.getLastUpdated().toISOString(), mime: x.getMimeType(), fid: top || "" });
         }
-        if (depth < 3) { const fs = f.getFolders(); while (fs.hasNext()) { const s = fs.next(); walk(s, path ? path + " / " + s.getName() : s.getName(), depth + 1); } }
+        if (depth < 3) { const fs = f.getFolders(); while (fs.hasNext()) { const s = fs.next(); if (s.getId() === FROM_APP) continue; walk(s, path ? path + " / " + s.getName() : s.getName(), depth + 1, top || s.getId()); } }
       };
-      walk(root, "", 0);
+      walk(root, "", 0, "");
       return out({ ok: true, name: root.getName(), files: files });
     }
     if (p.op === "get") {
+      if (FROM_APP && inFrom(DriveApp.getFileById(p.id))) return out({ error: "The app never reads the From App folder." });
       const start = Math.max(0, parseInt(p.start, 10) || 0), len = Math.min(4000000, parseInt(p.len, 10) || 4000000);
       const r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(p.id) + "?alt=media&supportsAllDrives=true",
         { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken(), Range: "bytes=" + start + "-" + (start + len - 1) }, muteHttpExceptions: true });
@@ -12962,7 +12987,50 @@ function doGet(e) {
     return out({ error: "Unknown request" });
   } catch (err) { return out({ error: String((err && err.message) || err) }); }
 }
+// ADD one file inside From App, in the job's folder (the one whose name starts with the job number; made if there isn't one).
+// A file with the same name already there is left alone: the new one gets " (2)" on the end. Nothing is ever written over.
+function doPost(e) {
+  let b = {}; try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (x) {}
+  if (b.key !== KEY) return out({ error: "Wrong key" });
+  try {
+    if (b.op !== "save") return out({ error: "Unknown request" });
+    if (!FROM_APP) return out({ error: "This helper has no From App folder, so it can't add files. Set it up again from the Admin page." });
+    const clean = s => String(s || "").replace(/[\\\\/:*?"<>|]+/g, "-").replace(/\\s+/g, " ").trim().slice(0, 180);
+    const root = DriveApp.getFolderById(FROM_APP), no = clean(b.jobNo);
+    let dir = root;
+    if (no) {
+      dir = null; const it = root.getFolders();
+      while (it.hasNext()) { const f = it.next(), n = f.getName(); if (n === no || n.indexOf(no + " ") === 0) { dir = f; break; } }
+      if (!dir) dir = root.createFolder(clean(no + " " + (b.jobName || "")));
+    }
+    let name = clean(b.name) || "File", k = 2;
+    const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+    while (dir.getFilesByName(name).hasNext()) name = base + " (" + (k++) + ")" + ext;
+    if (typeof b.text === "string") { const f = dir.createFile(name, b.text, b.mime || "text/plain"); return out({ ok: true, id: f.getId(), name: name, folder: dir.getName() }); }
+    if (!/^https:\\/\\/[a-z0-9]+\\.public\\.blob\\.vercel-storage\\.com\\//i.test(String(b.url || ""))) return out({ error: "The app can only send its own files." });
+    const size = Math.max(0, parseInt(b.size, 10) || 0), mime = b.mime || "application/pdf", tok = ScriptApp.getOAuthToken();
+    const s0 = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true", { method: "post", contentType: "application/json; charset=UTF-8",
+      payload: JSON.stringify({ name: name, parents: [dir.getId()], mimeType: mime }), headers: { Authorization: "Bearer " + tok, "X-Upload-Content-Type": mime, "X-Upload-Content-Length": String(size) }, muteHttpExceptions: true });
+    const hs = s0.getAllHeaders(), loc = hs.Location || hs.location;
+    if (!loc) return out({ error: "Drive didn't start the upload (" + s0.getResponseCode() + ")" });
+    const PIECE = 32 * 1024 * 1024; let at = 0, done = null;
+    while (at < size) {
+      const end = Math.min(size, at + PIECE) - 1;
+      const g = UrlFetchApp.fetch(b.url, { headers: { Range: "bytes=" + at + "-" + end }, muteHttpExceptions: true });
+      let bytes = g.getContent(); if (g.getResponseCode() === 200 && bytes.length > end - at + 1) bytes = bytes.slice(at, end + 1);
+      if (!bytes.length) return out({ error: "Couldn't read the file to send (" + g.getResponseCode() + ")" });
+      const u = UrlFetchApp.fetch(loc, { method: "put", payload: bytes, contentType: mime, headers: { "Content-Range": "bytes " + at + "-" + (at + bytes.length - 1) + "/" + size }, muteHttpExceptions: true });
+      const c = u.getResponseCode();
+      if (c === 200 || c === 201) { done = JSON.parse(u.getContentText()); break; }
+      if (c !== 308) return out({ error: "Drive stopped the upload (" + c + ")" });
+      at += bytes.length;
+    }
+    if (!done) return out({ error: "The upload didn't finish." });
+    return out({ ok: true, id: done.id, name: name, folder: dir.getName() });
+  } catch (err) { return out({ error: String((err && err.message) || err) }); }
+}
 `;
+const drvFid = s => { s = String(s || "").trim(); const m = /\/folders\/([\w-]{10,})/.exec(s) || /[?&]id=([\w-]{10,})/.exec(s) || /^([\w-]{10,})$/.exec(s); return m ? m[1] : ""; };
 function drvKey() {
   let k = lsGet("aj-drv-key");
   if (!k || k.length < 30) { const a = new Uint8Array(24); crypto.getRandomValues(a); k = "ajd-" + [...a].map(x => x.toString(16).padStart(2, "0")).join(""); lsSet("aj-drv-key", k); }
@@ -12979,7 +13047,7 @@ async function drvBoxDraw() {
     <div class="air-btns"><button class="btn sm${st.set ? "" : " primary"}" type="button" id="admDrvGo">${st.set ? "Set it up again" : "Set it up (about 5 minutes)"}</button>${st.set ? `<button class="btn sm" type="button" id="admDrvOff">Turn it off</button>` : ""}</div><div id="admDrvSteps"></div>`;
   $("admDrvGo").onclick = () => drvAdminGo();
   const off = $("admDrvOff"); if (off) off.onclick = async () => { if (!confirm("Turn off starting jobs from Drive folders? You can set it up again any time.")) return; await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "clear" }) }); toast("Drive folders turned off."); drvAdminBox(); };
-  if (st.set) ibxAdmin(box, st); // v245 Bid inbox
+  if (st.set) { await ibxAdmin(box, st); jfAdmin(box, st); } // v245 Bid inbox, v267 To App / From App
 }
 async function drvAdminGo() {
   if (!isAdmin) return;
@@ -12988,7 +13056,11 @@ async function drvAdminGo() {
   await drvAdminBox();
   const s = $("admDrvSteps"); if (!s) return toast("Couldn't open the Drive setup. Check the internet and try again.");
   const key = drvKey();
-  s.innerHTML = `<ol class="adm-drv-steps">
+  s.innerHTML = `<div class="adm-jf-in"><p class="hint"><b>Job folders shared with another helper (optional, v267).</b> Paste the two Drive folder links (in Drive: right-click the folder &gt; Share &gt; Copy link) before you copy the script. Leave them empty for reading only.</p>
+    <div class="drv-row"><input id="admDrvTo" placeholder="To App folder link (the app reads job folders from here)" autocomplete="off" aria-label="To App folder link"></div>
+    <div class="drv-row"><input id="admDrvFrom" placeholder="From App folder link (the app only adds files here)" autocomplete="off" aria-label="From App folder link"></div>
+    <p class="hint" id="admDrvFolders" aria-live="polite"></p></div>
+    <ol class="adm-drv-steps">
     <li>On the office computer, signed in to your work Google account, open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener"><b>script.google.com</b> (new project)</a>.</li>
     <li>Click <b>Untitled project</b> at the top and name it <b>AJ Takeoff Drive helper</b>.</li>
     <li>Here, tap <b>Copy the helper script</b>. Over there, click in the code box, press <b>Ctrl+A</b>, then <b>Ctrl+V</b>, then <b>Ctrl+S</b>.</li>
@@ -13000,13 +13072,17 @@ async function drvAdminGo() {
     <textarea id="admDrvScript" readonly></textarea>
     <div class="drv-row"><input id="admDrvUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" aria-label="Web app URL"><button class="btn primary" type="button" id="admDrvSave">Save and test</button></div>
     <p class="hint" id="admDrvMsg" aria-live="polite"></p>`;
+  const jfSet = () => { const to = drvFid($("admDrvTo").value), from = drvFid($("admDrvFrom").value), bad = (!!$("admDrvTo").value.trim() && !to) || (!!$("admDrvFrom").value.trim() && !from);
+    $("admDrvFolders").textContent = bad ? "That doesn't look like a Drive folder link." : to && to === from ? "To App and From App must be two different folders." : to || from ? `The script below is made for ${to ? "To App" : ""}${to && from ? " and " : ""}${from ? "From App" : ""}.` : "";
+    $("admDrvScript").value = drvScript(key, to === from ? "" : to, to === from ? "" : from); };
+  $("admDrvTo").oninput = $("admDrvFrom").oninput = jfSet;
   $("admDrvScript").value = drvScript(key);
   $("admDrvCopy").onclick = () => airCopy($("admDrvScript").value, "The helper script");
   $("admDrvSave").onclick = async () => {
     const url = $("admDrvUrl").value.trim(); if (!url) return toast("Paste the Web app URL first.");
     $("admDrvSave").disabled = true; $("admDrvMsg").textContent = "Testing the Drive helper…";
     try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "set", url, key }) }), o = await r.json();
-      if (!r.ok) throw new Error(o.error); toast(`Drive helper works${o.email ? ` (reads Drive as ${o.email})` : ""}. Saved for everyone.`); drvAdminBox(); }
+      if (!r.ok) throw new Error(o.error); toast(`Drive helper works${o.email ? ` (reads Drive as ${o.email})` : ""}${o.jf ? `. Job folders: reads ${o.jf.toName || "To App"}, adds files to ${o.jf.fromName || "From App"}` : ""}. Saved for everyone.`); outLoad(); drvAdminBox(); }
     catch (e) { $("admDrvMsg").textContent = e.message || "That didn't work."; }
     finally { const b = $("admDrvSave"); if (b) b.disabled = false; }
   };
@@ -13123,7 +13199,9 @@ const ibxOn = () => !!(ibx.st && ibx.st.inbox && ibx.st.inbox.on);
 const ibxStale = c => c.state === "start" && Date.now() - new Date(c.at || 0).getTime() > 3 * 3600e3;
 const ibxNew = () => !ibxOn() ? [] : ibx.st.bids.filter(b => (!b.claim || ibxStale(b.claim)) && Date.now() - new Date(b.newest || 0).getTime() > (window.AJ_IBX_SETTLE ?? IBX_SETTLE));
 const ibxModal = () => [...document.querySelectorAll(".modal")].some(m => !m.hidden);
-function ibxTimer() { clearInterval(ibxT); ibxT = setInterval(() => ibxCheck(), window.AJ_IBX_EVERY || 5 * 60e3); setTimeout(() => ibxCheck(), window.AJ_IBX_FIRST || 15000); }
+function ibxTimer() { clearInterval(ibxT); ibxT = setInterval(() => ibxCheck(), window.AJ_IBX_EVERY || 5 * 60e3); setTimeout(() => ibxCheck(), window.AJ_IBX_FIRST || 15000);
+  clearInterval(toaT); toaT = setInterval(() => toaTick(), window.AJ_TOA_EVERY || 2 * 60e3); setTimeout(() => toaTick(), (window.AJ_IBX_FIRST || 15000) + 5000); } // v267 To App
+let toaT = null;
 async function ibxCheck() {
   if (!drvOk() || airPad() || ibx.busy) return;
   try { const r = await fetch("/api/drive?op=inbox", { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error); ibx.st = o; ibx.err = ""; }
@@ -13158,7 +13236,7 @@ async function ibxReplace(d, jid) {
     const { names } = rows.some(r => r.id) ? await rmApply(rows, pdf, d.file, label, todayMDY()) : { names: [] };
     const repl = rows.filter(r => r.done).map(r => ({ n: r.n, sheet: r.done })), miss = rows.filter(r => r.big && !r.done).map(r => ({ n: r.n, label: r.label || "" }));
     if (repl.length || miss.length) await docEdit(d, { repl, miss }, "");
-    return names;
+    return Object.assign(names, { repl, miss }); // v267: the To App status file says which sheets were swapped
   } finally { try { pdf.destroy(); } catch (e) {} busy(null, null); }
 }
 async function ibxLate() {
@@ -13227,6 +13305,232 @@ async function watchLate() {
     return true;
   }
   return false;
+}
+/* ---------- v267 Job folders shared with another Claude: To App / From App (Jonathan 2026-12-25: "Another Claude manages my Google
+   Drive job folders. It will send sub pricing and drawings to AJ Takeoff and file what comes back, through a shared Drive folder.")
+   Both folders are written into the Drive helper script when an Admin sets it up, so the app can't be pointed anywhere else.
+   To App: one subfolder per job, its name starts with the job number ("26-014 Job name"). The office computer (idle, same as the Bid
+   inbox) brings in each new file once it has sat 10 minutes: a PDF goes in the job's Documents and revised drawings swap in by sheet
+   number (same as a late addendum); a .csv in the sub pricing layout below waits on the Proposal tab for one tap.
+   From App: the app only ADDS files: a status file for every To App file (imported / failed / not matched / waiting for review /
+   added to proposal / not added), every proposal and change order PDF with a pricing .csv, and marked-up drawings when asked.
+   Same name there already = " (2)". Nothing in Drive is ever renamed, written over or deleted. Done/failed files are kept online
+   (team/toapp/<file id>.json) so each file is handled once. To take it out: delete this block, its calls (ibxCheck, propFlush,
+   sqApply, renderProp bar, Save / Open button), api/drive-out.js, api/out-upload.js and op toapp in api/drive.js.
+   Test: estimating-app/tests/t267.mjs */
+const SP_COLS = ["Job number", "Job name", "Sub company", "Quote date", "Line type", "System", "Price", "Qty", "Text"];
+const TOA_MAX = 8; // files handled per look (every 2 minutes)
+// To App doesn't wait for the computer to sit idle like the Bid inbox: a sub pricing .csv only goes in the job's Documents, so it comes
+// in while people work. A PDF can swap sheets in (and open that job), so PDFs still wait until the computer is idle 10 minutes.
+// A job folder counts as ready once nothing in it changed for 2 minutes (the other helper adds whole files).
+const TOA_SETTLE = 2 * 60e3;
+function toaTick() { if (!drvOk() || airPad() || ibx.busy || loading || ibxModal()) return; toaCheck(Date.now() - ibxIdle >= (window.AJ_IBX_IDLE ?? IBX_IDLE)); }
+let outSt = null, toa = { st: null, err: "", tried: new Set() };
+async function outLoad() { if (!teamOn) return; try { const r = await fetch("/api/drive-out", { cache: "no-store" }); if (r.ok) outSt = await r.json(); } catch (e) {} }
+const outOn = () => !!(outSt && outSt.on);
+const outStamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`; };
+async function outPost(body) {
+  if (window.AJ_OUT_POST) return window.AJ_OUT_POST(body); // tests only
+  const r = await fetch("/api/drive-out", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), o = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(o.error || "Couldn't save to the From App folder.");
+  return o;
+}
+const outText = (no, jobName, name, text, mime) => outPost({ jobNo: no || "", jobName: jobName || "", name, text, mime: mime || "text/plain" });
+async function outFile(jid, no, jobName, file, url) {
+  if (!url) {
+    const path = `team/out/${segId(jid)}/${Date.now().toString(36)}-${file.name.replace(/[^\w.-]+/g, "-").replace(/\.pdf$/i, "").slice(0, 120)}.pdf`;
+    if (window.AJ_OUT_PUT) url = await window.AJ_OUT_PUT(path, file); // tests only
+    else { blobClient = blobClient || await import("./blob-client.js"); url = (await blobClient.uploadPresigned(path, file, { access: "public", handleUploadUrl: "/api/out-upload", contentType: "application/pdf" })).url; }
+  }
+  return outPost({ jobNo: no, jobName, name: file.name, url, size: file.size, mime: "application/pdf" });
+}
+// one status file per To App file, in that job's From App folder (or From App itself when it matched no job)
+async function toaStatus(no, jobName, f, result, extra) {
+  const rec = { app: "AJ Takeoff", app_version: APP_VER, time: new Date().toISOString(), job_number: no || "", job_name: jobName || "", file: f.name, file_id: f.id || "", to_app_folder: f.folder || "", result, ...(extra || {}) };
+  try { await outText(no, jobName, `Status ${outStamp()} - ${result} - ${f.name}`.slice(0, 170) + ".json", JSON.stringify(rec, null, 2), "application/json"); return true; }
+  catch (e) { toast(`Couldn't put the status file for ${f.name} in From App: ${e.message}`); return false; }
+}
+// CSV with quotes, commas and line breaks inside quotes
+function csvRows(t) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; continue; }
+    if (ch === '"') q = true; else if (ch === ",") { row.push(cur); cur = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && t[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; } else cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+// the sub pricing file: one row per line, Line type SYSTEM (System + Price + Text = description), ITEM (System + Qty + Text),
+// EXCLUDE / INCLUDE (Text goes in Excluded / Included), NOTE (just for us). no = the job number its folder is named with.
+function spParse(text, no) {
+  const rows = csvRows(String(text || "").replace(/^\uFEFF/, "")).filter(r => r.some(c => String(c).trim()));
+  const errors = [], err = m => { if (errors.length < 15) errors.push(m); }, out = { errors, systems: [], notes: [], company: "", date: "", total: 0 };
+  if (!rows.length) { err("The file is empty."); return out; }
+  const want = SP_COLS.map(c => c.toLowerCase()), head = rows[0].map(c => String(c).trim().toLowerCase());
+  if (want.some((c, i) => head[i] !== c)) { err(`Row 1 has to be exactly: ${SP_COLS.join(", ")}.`); return out; }
+  const num = v => { const t = String(v).replace(/[$,\s]/g, ""); return t === "" ? NaN : +t; };
+  const body = rows.slice(1).map((r, i) => { const c = k => String(r[want.indexOf(k)] == null ? "" : r[want.indexOf(k)]).trim(); return { n: i + 2, c, type: c("line type").toUpperCase() }; });
+  const by = new Map(), wrong = {};
+  body.forEach(({ n, c, type }) => {
+    const jn = c("job number"); if (no && jn !== no) (wrong[jn] || (wrong[jn] = [])).push(n);
+    if (!out.company) out.company = c("sub company"); if (!out.date) out.date = c("quote date");
+    if (type !== "SYSTEM") return;
+    const sys = c("system"), amt = num(c("price"));
+    if (!sys) err(`Row ${n}: a SYSTEM row needs a System name.`);
+    else if (!(amt >= 0)) err(`Row ${n}: a SYSTEM row needs a Price, like 18450.00.`);
+    else if (by.has(sys.toLowerCase())) err(`Row ${n}: the system "${sys}" is in the file twice.`);
+    else { const x = { name: sys, amt: Math.round(amt * 100) / 100, desc: c("text"), items: [] }; out.systems.push(x); by.set(sys.toLowerCase(), x); }
+  });
+  body.forEach(({ n, c, type }) => {
+    if (type === "SYSTEM") return;
+    if (type === "ITEM") {
+      const x = by.get(c("system").toLowerCase()), q = num(c("qty"));
+      if (!x) err(`Row ${n}: the ITEM's System "${c("system")}" has no SYSTEM row.`);
+      else if (!(q >= 0) || q !== Math.round(q)) err(`Row ${n}: an ITEM row needs a whole number in Qty.`);
+      else if (!c("text")) err(`Row ${n}: an ITEM row needs what it is in Text.`);
+      else x.items.push({ q, t: c("text") });
+    } else if (type === "EXCLUDE" || type === "INCLUDE" || type === "NOTE") { if (c("text")) out.notes.push({ text: c("text"), kind: type }); }
+    else err(`Row ${n}: Line type has to be SYSTEM, ITEM, EXCLUDE, INCLUDE or NOTE (it says "${c("line type")}").`);
+  });
+  // one line per wrong job number: "Job number in rows 2-15 is 26-014, but this folder is 26-001."
+  Object.entries(wrong).forEach(([jn, ns]) => errors.unshift(`Job number in ${ns.length === 1 ? "row " + ns[0] : ns.length === ns[ns.length - 1] - ns[0] + 1 ? `rows ${ns[0]}-${ns[ns.length - 1]}` : "rows " + ns.join(", ")} is ${jn ? `"${jn}"` : "blank"}, but this folder is ${no}.`));
+  if (!out.systems.length && !errors.length) err("There's no SYSTEM row with a price.");
+  out.total = Math.round(out.systems.reduce((t, x) => t + x.amt, 0) * 100) / 100;
+  return out;
+}
+// which job a To App file is for: the job its folder's Drive ID was first matched to (so renaming the folder changes nothing),
+// else the job number its folder's name starts with. Never a guess from a name.
+const toaByNo = no => no ? teamJobs.find(j => j.no === no && !j.deleted && !j.field && !isFldId(j.id)) || null : null;
+const toaJob = f => { const l = f.fid && toa.st && toa.st.links && toa.st.links[f.fid]; if (l) return teamJobs.find(j => j.id === l.job && !j.deleted) || null; return toaByNo(f.no); };
+async function toaFile(f) {
+  const mark = (state, x = {}) => fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "toapp-mark", file: f.id, name: f.name, state, ...x }) });
+  if (!(await mark("start")).ok) return false; // another office computer has it
+  const t = toaJob(f), jobName = t ? t.name : String(f.folder || "").replace(/^\s*\d{2}-\d{3,4}[\s\-_.,:]*/, "");
+  // a file that matched no job: its status goes in From App itself (no folder is made for a job number we don't have)
+  const fail = async (result, why, x = {}) => { await toaStatus(t ? f.no : "", t ? jobName : "", f, result, { ...(t ? {} : { job_number: f.no || "" }), why, ...x }); await mark("fail", { why, result, job: t ? segId(t.id) : "" }); return false; };
+  if (!f.folder) return fail("not matched", "Put each file in a job's folder inside To App, named with the job number first, like \"26-014 Job name\".");
+  const linked = f.fid && toa.st.links && toa.st.links[f.fid];
+  if (linked && !t) return fail("not matched", `This folder was matched to job ${linked.no || ""} before, and that job isn't in AJ Takeoff any more.`);
+  if (!t && !f.no) return fail("not matched", `The folder "${f.folder}" doesn't start with a job number like 26-014.`);
+  if (!t) return fail("not matched", `No job numbered ${f.no} in AJ Takeoff. The number is on the job's top bar, like #26-014.`);
+  if (f.fid && !linked) { // remember this folder's Drive ID for the job (first match wins, never changed)
+    try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "toapp-link", folder: f.fid, job: t.id, no: t.no || "", name: f.folder }) });
+      const o = await r.json().catch(() => ({})); if (o.link) toa.st.links[f.fid] = o.link; } catch (e) {} }
+  f.no = t.no || f.no; // the job's own number (a renamed folder keeps its job)
+  const kind = /\.pdf$/i.test(f.name) || /pdf/i.test(f.mime || "") ? "pdf" : /\.csv$/i.test(f.name) ? "csv" : "";
+  if (!kind) return fail("failed", "Only PDF files (drawings, addenda, scope letters, quotes) and CSV files (sub pricing) are read.");
+  const jid = segId(t.id);
+  try {
+    let have = []; try { const r = await fetch(`/api/docs?id=${encodeURIComponent(jid)}`, { cache: "no-store" }); if (r.ok) have = (await r.json()).docs || []; } catch (e) {}
+    if (have.some(d => d.drv === f.id && !d.gone)) { await toaStatus(f.no, t.name, f, "skipped", { why: "It's already in this job's Documents." }); await mark("done", { result: "skipped", job: jid }); return true; }
+    const file = await drvFetch(f, () => {});
+    if (kind === "csv") {
+      const sp = spParse(await file.text(), f.no);
+      if (sp.errors.length) return fail("failed", "The sub pricing file has problems. " + sp.errors.join(" "), { errors: sp.errors });
+      const added = await docAddFiles([file], true, jid, { kind: "subprice", vendor: sp.company, total: sp.total });
+      if (!added.length) throw new Error("Couldn't save it in the job's Documents.");
+      if (docsFor === jid) docLoad(true, true);
+      await toaStatus(f.no, t.name, f, "waiting for review", { sub_company: sp.company, total: sp.total, systems: sp.systems.map(x => ({ system: x.name, price: x.amt, counts: x.items.length })),
+        note: "Saved in the job. A person taps Review and add on the Proposal tab to put it on the proposal; another status file says when." });
+      await mark("done", { result: "waiting for review", job: jid }); return true;
+    }
+    file.late = true;
+    const added = await docAddFiles([file], true, jid);
+    if (!added.length) throw new Error("Couldn't save it in the job's Documents.");
+    let repl = [], miss = [];
+    for (const d of added) { if (d.file) { try { const res = await ibxReplace(d, jid); if (res) { repl = res.repl || []; miss = res.miss || []; } } catch (e) {} delete d.file; } }
+    if (docsFor === jid) docLoad(true);
+    await toaStatus(f.no, t.name, f, "imported", { saved_as: (DOC_KINDS.find(k => k[0] === added[0].kind) || [0, "Document"])[1], sheets_replaced: repl.map(r => r.sheet),
+      drawing_pages_not_matched: miss.map(m => ({ page: m.n, sheet_number: m.label || "" })) });
+    await mark("done", { result: "imported", job: jid }); return true;
+  } catch (e) { return fail("failed", e.message || "It stopped."); }
+}
+async function toaCheck(idle = true) {
+  let o; try { const r = await fetch("/api/drive?op=toapp", { cache: "no-store" }); o = await r.json(); if (!r.ok) throw new Error(o.error); } catch (e) { toa.err = e.message || "Couldn't look in To App."; return false; }
+  toa.st = o; toa.err = ""; if (!o.jf || !o.jf.on) return false;
+  const settle = window.AJ_TOA_SETTLE ?? TOA_SETTLE, now = Date.now(), newest = {};
+  o.files.forEach(f => { if (String(f.at || "") > (newest[f.folder] || "")) newest[f.folder] = String(f.at || ""); });
+  const todo = o.files.filter(f => !o.marks[f.id] && !toa.tried.has(f.id) && now - new Date(newest[f.folder] || 0).getTime() >= settle && (idle || /\.csv$/i.test(f.name))).slice(0, TOA_MAX);
+  if (!todo.length) return false;
+  try { await jobNoRefresh(); } catch (e) {} // jobs made on other computers since this one loaded
+  ibx.busy = true; let n = 0;
+  try { for (const f of todo) { toa.tried.add(f.id); ibx.say = `📥 To App: ${f.folder ? f.folder + " / " : ""}${f.name}`; ibxBar(); if (await toaFile(f)) n++; } }
+  finally { ibx.busy = false; ibx.say = ""; ibxBar(); }
+  toast(`📥 To App: brought in ${n} of ${todo.length} file${todo.length === 1 ? "" : "s"}. A status file for each is in From App.`);
+  return true;
+}
+// Proposal tab: sub pricing files waiting for one tap
+const spPend = () => job && docs && docsFor === estIdOf(job.id) && can("cost") ? docs.filter(d => d.kind === "subprice" && !d.gone && !d.applied) : [];
+const spBar = () => spPend().map(d => `<div class="sp-bar">📥 <b>Sub pricing from Drive:</b> ${esc(d.vendor || d.name)}${d.total ? ` · ${fmt$(d.total)}` : ""} <small class="hint">(${esc(d.name)})</small>
+  <span class="sp-acts"><button class="btn sm primary" type="button" data-spgo="${esc(d.key)}">Review and add</button><button class="btn sm" type="button" data-spno="${esc(d.key)}">Leave it off</button></span></div>`).join("");
+let sqDoc = null;
+async function spReview(key) {
+  const d = (docs || []).find(x => x.key === key); if (!d) return;
+  let text = ""; try { const r = await fetch(d.url, { cache: "no-store" }); if (!r.ok) throw new Error(); text = await r.text(); } catch (e) { return toast("Couldn't open the sub pricing file. Check your internet and try again."); }
+  const sp = spParse(text, "");
+  if (!sp.systems.length) return toast("That sub pricing file has no systems with prices in it. " + sp.errors.slice(0, 2).join(" "));
+  const p = propOf(), L = vendors("falv"), co = sp.company.toLowerCase();
+  sqDoc = d;
+  sqOut = { systems: sp.systems.map(x => ({ on: true, name: x.name, amt: x.amt, desc: x.desc, items: x.items.map(i => ({ q: i.q, t: i.t })) })),
+    notes: sp.notes.map(n => ({ text: n.text, sys: "", go: n.kind === "EXCLUDE" ? "excl" : n.kind === "INCLUDE" ? "incl" : "off" })), total: sp.total, ai: false, fromFile: d.name };
+  sqOpts = { vendor: (co && L.find(v => v.toLowerCase().replace(/\s*\(.*\)/, "").trim() === co)) || sp.company, showAmt: true, dropEmpty: true, unExcl: true, mk: p.mk.sub || "" };
+  $("sqText").value = ""; $("sqModal").hidden = false; sqShow();
+}
+async function spDone(d, result, extra) {
+  await docEdit(d, { applied: result === "added to proposal" ? new Date().toISOString() : "no", appliedBy: teamWho || "" }, "");
+  if (outOn() && job) await toaStatus(jobNoOf(job), job.name, { name: d.name + ".csv", id: d.drv || "" }, result, { by: teamWho || "", ...(extra || {}) });
+  try { if (!$("takeoffModal").hidden) renderTakeoff(); } catch (e) {}
+}
+// a pricing .csv beside every proposal / change order PDF sent to From App
+function pricingCsv(what) {
+  const p = propOf(), tt = propTotals(), no = jobNoOf(job), made = new Date().toISOString(), q = v => { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const rows = [["Job number", "Job name", "What", "Made", "Section", "Item", "Company", "Amount"]], add = (sec, item, co, amt) => rows.push([no, job.name, what, made, sec, item, co || "", (Math.round((+amt || 0) * 100) / 100).toFixed(2)]);
+  p.quotes.forEach(x => { if (qAmt(x)) add("Material", x.name, x.vendor, qAmt(x)); });
+  if (tt.matUp) add("Material", `Markup ${+p.mk.mat || 0}%`, "", tt.matUp);
+  if (tt.tax) add("Material", "Sales tax", "", tt.tax);
+  add("Labor", `${Math.round(tt.hrs * 10) / 10} hours at ${fmt$(tt.rate)}/hr`, "", tt.labor);
+  if (tt.laborUp) add("Labor", `Markup ${+p.mk.labor || 0}%`, "", tt.laborUp);
+  p.subs.forEach(x => { const a = +(x.useVe && +x.ve ? x.ve : x.amt) || 0; if (a) add("Sub", x.name, x.vendor, a); });
+  if (tt.subUp) add("Sub", `Markup ${+p.mk.sub || 0}%`, "", tt.subUp);
+  add("Total", "Total price", "", tt.total * (coCur() && coCur().deduct ? -1 : 1));
+  return rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n";
+}
+async function outProposal(it, rec) {
+  const t = teamIndex[it.jid] || {}, no = t.no || "";
+  if (!no) return toast("This job has no job number yet, so the proposal wasn't put in From App.");
+  try {
+    await outFile(it.jid, no, t.name || "", it.file, rec.url);
+    if (it.csv) await outText(no, t.name || "", it.file.name.replace(/\.pdf$/i, "") + " - pricing.csv", it.csv, "text/csv");
+    setTimeout(() => toast(`📤 ${it.file.name} and its pricing file are in From App, folder ${no}.`), 6500);
+  } catch (e) { setTimeout(() => toast(`Couldn't put the proposal in From App: ${e.message}`), 6500); }
+}
+async function outDrawings() {
+  if (!job || !pages.length) return toast("Open a job with sheets first.");
+  const no = jobNoOf(job); if (!no) return toast("This job has no job number yet.");
+  let file; try { file = await makePdf(); } catch (e) { busy(null, null); return toast("Couldn't make the PDF. Check your internet and try again."); }
+  busy("Putting the drawings in From App…", .6, file.name);
+  try { await outFile(job.id, no, job.name, file); busy(null, null); toast(`📤 ${file.name} is in From App, folder ${no}.`); }
+  catch (e) { busy(null, null); toast(`Couldn't put the drawings in From App: ${e.message}`); }
+}
+// Admin > Company & settings, under the Bid inbox
+async function jfAdmin(box, st) {
+  const jf = st.jf;
+  box.insertAdjacentHTML("beforeend", `<h3 id="admJfH" style="margin-top:16px">🔁 To App / From App folders</h3>
+    ${jf ? `<p class="hint">Reads <b>${esc(jf.toName || "To App")}</b> (one folder per job, its name starts with the job number, like <b>26-014 Job name</b>). Only adds files to <b>${esc(jf.fromName || "From App")}</b>: a status file for each file it reads, every proposal and change order PDF with a pricing file, and drawings when you send them. It never renames, writes over or deletes anything in Drive. ${jf.on ? "" : "<b>Paused.</b>"}</p>
+      <div class="air-btns"><button class="btn sm" type="button" id="admJfOn">${jf.on ? "Pause reading To App" : "Start reading To App again"}</button><button class="btn sm" type="button" id="admJfLook">Look now</button></div><div id="admJfList" class="hint"></div>`
+    : `<p class="hint">Not set up. To share job folders with another helper: tap <b>Set it up again</b> above, paste the To App and From App folder links at the top, then copy the new script and follow the steps.</p>`}`);
+  if (!jf) return;
+  $("admJfOn").onclick = async () => { try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "jobfolders", on: !jf.on }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error); toast(jf.on ? "Paused. Nothing new is read from To App." : "Reading To App again."); drvAdminBox(); } catch (e) { toast(e.message || "Couldn't save that."); } };
+  const list = async () => {
+    const lb = $("admJfList"); if (!lb) return; lb.textContent = "Looking…";
+    try { const r = await fetch("/api/drive?op=toapp", { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error); toa.st = o;
+      const fs = o.files.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
+      lb.innerHTML = fs.length ? `<table class="trk-table"><tr><th>Folder</th><th>File</th><th>Job</th><th>Status</th></tr>${fs.map(f => { const m = o.marks[f.id], t = toaJob(f);
+        const stx = !m ? (Date.now() - new Date(f.at || 0).getTime() < TOA_SETTLE ? "Still coming in (waits 2 minutes)" : /\.csv$/i.test(f.name) ? "New, waiting for an office computer" : "New, waiting for an office computer to sit idle 10 minutes") : m.state === "start" ? `Being brought in by ${esc(m.by)}` : `${esc(m.result || m.state)}${m.why ? ": " + esc(m.why) : ""}`;
+        return `<tr><td>${esc(f.folder || "(not in a job folder)")}</td><td>${esc(f.name)}</td><td>${t ? esc(t.name) : f.no ? `No job ${esc(f.no)}` : ""}</td><td>${stx}</td></tr>`; }).join("")}</table>` : "Nothing in To App yet.";
+    } catch (e) { lb.textContent = e.message; } };
+  $("admJfLook").onclick = list; list();
 }
 function ibxBar() {
   const nw = ibxNew().filter(b => !ibx.later.has(b.key)), bar = $("ibxBar");
@@ -14327,7 +14631,8 @@ function showFiles(sent) {
   $("fileModal").hidden = false; showFolder(); showRecent();
   (sent ? $("fileOpen") : $("fileFind")).focus();
 }
-$("fileBtn").onclick = () => showFiles(false);
+$("fileBtn").onclick = () => { showFiles(false); $("outDwg").hidden = !(outOn() && job && !job.example && jobNoOf(job) && !isFldId(job.id) && can("edit")); };
+$("outDwg").onclick = () => { $("fileModal").hidden = true; outDrawings(); }; // v267
 $("fileMoreBtn").onclick = () => { $("fileModal").classList.remove("team-files"); $("fileMoreBtn").hidden = true; $("fileSave").focus(); };
 $("fileClose").onclick = () => { $("fileModal").hidden = true; };
 $("fileModal").addEventListener("keydown", e => { if (e.key === "Escape") $("fileModal").hidden = true; });
@@ -14914,6 +15219,7 @@ const teamReady = (async () => {
   settingsPull();
   setTimeout(teamMoveUp, 2500);
   ibxTimer(); // v245 Bid inbox
+  outLoad(); // v267 From App folder
   return true;
 })();
 $("teamWho").oninput = () => { teamWho = $("teamWho").value.trim().slice(0, 30); lsSet("aj-who", teamWho || null); };
@@ -15372,6 +15678,7 @@ const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
+  { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
   { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
@@ -17632,6 +17939,17 @@ const HELP = [
     "In AJ Terminal on the office computer: tap **Admin** > **Company & settings**, scroll to **📥 Bid inbox**, paste the link, tap **Save**.",
     "Check **Start new bids by themselves** and, if you want, **Then run all the AI on them**.",
     "Leave AJ Terminal open on that computer. To turn it off: same place, tap **Turn the inbox off**."] },
+  { s: "Admin", t: "Share job folders with another helper: To App / From App (once)", k: "drive to app from app job folders claude helper status sub pricing csv export share", ok: () => isAdmin, steps: [
+    "In Google Drive, open the **To App** folder, right-click it > **Share** > **Copy link**. Do the same for **From App** (paste both somewhere for a minute).",
+    "On the office computer: tap **Admin** > **Company & settings**, scroll to **Google Drive folders**, tap **Set it up again**.",
+    "Paste the **To App** link in the first box at the top and the **From App** link in the second box.",
+    "Follow the 7 steps under them (a new script, deployed as a web app), then tap **Save and test**.",
+    "When it says **Job folders: reads To App, adds files to From App**, leave AJ Terminal open on that computer. Each job's folder in To App must start with the job number, like **26-014 Job name**."] },
+  { s: "Bid & proposal", t: "Add sub pricing that came in from Drive", k: "sub pricing drive to app csv review add proposal", ok: () => helpShown("bidBtn"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Proposal** tab. Under **Sub-contractor quotes**, a bar says **📥 Sub pricing from Drive**.",
+    "Tap **Review and add**. Check the systems, prices and counts, and type over anything.",
+    "Tap **Add to the proposal**. (Or tap **Leave it off**.) A status file in From App says which you picked."] },
   { s: "Jobs", t: "Open a different job", k: "open job switch jobs list find", ok: () => true, steps: [
     "{top:Job} (the button with the job's name on it).",
     "Tap the job in the list. It opens with its sheets."] },
