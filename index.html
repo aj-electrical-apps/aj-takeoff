@@ -12961,15 +12961,15 @@ function doGet(e) {
     if (p.op === "list") {
       const root = DriveApp.getFolderById(p.id), files = [], all = p.all === "1";
       if (inFrom(root)) return out({ error: "The app never reads the From App folder." });
-      const walk = (f, path, depth) => {
+      const walk = (f, path, depth, top) => {
         const it = f.getFiles();
         while (it.hasNext() && files.length < 300) {
           const x = it.next(), pdf = x.getMimeType() === "application/pdf" || /\\.pdf$/i.test(x.getName());
-          if (pdf || all) files.push({ id: x.getId(), name: x.getName(), size: x.getSize(), path: path, at: x.getLastUpdated().toISOString(), mime: x.getMimeType() });
+          if (pdf || all) files.push({ id: x.getId(), name: x.getName(), size: x.getSize(), path: path, at: x.getLastUpdated().toISOString(), mime: x.getMimeType(), fid: top || "" });
         }
-        if (depth < 3) { const fs = f.getFolders(); while (fs.hasNext()) { const s = fs.next(); if (s.getId() === FROM_APP) continue; walk(s, path ? path + " / " + s.getName() : s.getName(), depth + 1); } }
+        if (depth < 3) { const fs = f.getFolders(); while (fs.hasNext()) { const s = fs.next(); if (s.getId() === FROM_APP) continue; walk(s, path ? path + " / " + s.getName() : s.getName(), depth + 1, top || s.getId()); } }
       };
-      walk(root, "", 0);
+      walk(root, "", 0, "");
       return out({ ok: true, name: root.getName(), files: files });
     }
     if (p.op === "get") {
@@ -13399,16 +13399,25 @@ function spParse(text, no) {
   out.total = Math.round(out.systems.reduce((t, x) => t + x.amt, 0) * 100) / 100;
   return out;
 }
-const toaJob = no => no ? teamJobs.find(j => j.no === no && !j.deleted && !j.field && !isFldId(j.id)) || null : null;
+// which job a To App file is for: the job its folder's Drive ID was first matched to (so renaming the folder changes nothing),
+// else the job number its folder's name starts with. Never a guess from a name.
+const toaByNo = no => no ? teamJobs.find(j => j.no === no && !j.deleted && !j.field && !isFldId(j.id)) || null : null;
+const toaJob = f => { const l = f.fid && toa.st && toa.st.links && toa.st.links[f.fid]; if (l) return teamJobs.find(j => j.id === l.job && !j.deleted) || null; return toaByNo(f.no); };
 async function toaFile(f) {
   const mark = (state, x = {}) => fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "toapp-mark", file: f.id, name: f.name, state, ...x }) });
   if (!(await mark("start")).ok) return false; // another office computer has it
-  const t = toaJob(f.no), jobName = t ? t.name : String(f.folder || "").replace(/^\s*\d{2}-\d{3,4}[\s\-_.,:]*/, "");
+  const t = toaJob(f), jobName = t ? t.name : String(f.folder || "").replace(/^\s*\d{2}-\d{3,4}[\s\-_.,:]*/, "");
   // a file that matched no job: its status goes in From App itself (no folder is made for a job number we don't have)
   const fail = async (result, why, x = {}) => { await toaStatus(t ? f.no : "", t ? jobName : "", f, result, { ...(t ? {} : { job_number: f.no || "" }), why, ...x }); await mark("fail", { why, result, job: t ? segId(t.id) : "" }); return false; };
   if (!f.folder) return fail("not matched", "Put each file in a job's folder inside To App, named with the job number first, like \"26-014 Job name\".");
-  if (!f.no) return fail("not matched", `The folder "${f.folder}" doesn't start with a job number like 26-014.`);
+  const linked = f.fid && toa.st.links && toa.st.links[f.fid];
+  if (linked && !t) return fail("not matched", `This folder was matched to job ${linked.no || ""} before, and that job isn't in AJ Takeoff any more.`);
+  if (!t && !f.no) return fail("not matched", `The folder "${f.folder}" doesn't start with a job number like 26-014.`);
   if (!t) return fail("not matched", `No job numbered ${f.no} in AJ Takeoff. The number is on the job's top bar, like #26-014.`);
+  if (f.fid && !linked) { // remember this folder's Drive ID for the job (first match wins, never changed)
+    try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "toapp-link", folder: f.fid, job: t.id, no: t.no || "", name: f.folder }) });
+      const o = await r.json().catch(() => ({})); if (o.link) toa.st.links[f.fid] = o.link; } catch (e) {} }
+  f.no = t.no || f.no; // the job's own number (a renamed folder keeps its job)
   const kind = /\.pdf$/i.test(f.name) || /pdf/i.test(f.mime || "") ? "pdf" : /\.csv$/i.test(f.name) ? "csv" : "";
   if (!kind) return fail("failed", "Only PDF files (drawings, addenda, scope letters, quotes) and CSV files (sub pricing) are read.");
   const jid = segId(t.id);
@@ -13515,9 +13524,9 @@ async function jfAdmin(box, st) {
   $("admJfOn").onclick = async () => { try { const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "jobfolders", on: !jf.on }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error); toast(jf.on ? "Paused. Nothing new is read from To App." : "Reading To App again."); drvAdminBox(); } catch (e) { toast(e.message || "Couldn't save that."); } };
   const list = async () => {
     const lb = $("admJfList"); if (!lb) return; lb.textContent = "Looking…";
-    try { const r = await fetch("/api/drive?op=toapp", { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error);
+    try { const r = await fetch("/api/drive?op=toapp", { cache: "no-store" }), o = await r.json(); if (!r.ok) throw new Error(o.error); toa.st = o;
       const fs = o.files.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
-      lb.innerHTML = fs.length ? `<table class="trk-table"><tr><th>Folder</th><th>File</th><th>Job</th><th>Status</th></tr>${fs.map(f => { const m = o.marks[f.id], t = toaJob(f.no);
+      lb.innerHTML = fs.length ? `<table class="trk-table"><tr><th>Folder</th><th>File</th><th>Job</th><th>Status</th></tr>${fs.map(f => { const m = o.marks[f.id], t = toaJob(f);
         const stx = !m ? (Date.now() - new Date(f.at || 0).getTime() < TOA_SETTLE ? "Still coming in (waits 2 minutes)" : /\.csv$/i.test(f.name) ? "New, waiting for an office computer" : "New, waiting for an office computer to sit idle 10 minutes") : m.state === "start" ? `Being brought in by ${esc(m.by)}` : `${esc(m.result || m.state)}${m.why ? ": " + esc(m.why) : ""}`;
         return `<tr><td>${esc(f.folder || "(not in a job folder)")}</td><td>${esc(f.name)}</td><td>${t ? esc(t.name) : f.no ? `No job ${esc(f.no)}` : ""}</td><td>${stx}</td></tr>`; }).join("")}</table>` : "Nothing in To App yet.";
     } catch (e) { lb.textContent = e.message; } };

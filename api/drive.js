@@ -30,7 +30,8 @@ import { createHash } from "node:crypto";
    helper script itself so nothing here can point it anywhere else: To App (read only; one subfolder per job, its name starts with
    the job number, like "26-014 Job name") and From App (the app only ADDS files there: proposal PDFs, pricing files, status files;
    it never reads, renames, overwrites or deletes anything). The helper refuses to read anything inside From App.
-   GET ?op=toapp                       -> { jf, files: [{ id, name, size, at, mime, folder, no, path }], marks: { <file id>: rec } }
+   GET ?op=toapp                       -> { jf, files: [{ id, name, size, at, mime, folder, fid, no, path }], marks: { <file id>: rec }, links: { <folder id>: { job, no } } }
+   POST { op: "toapp-link", folder, job, no, name }   remember which job a To App folder (by Drive ID) belongs to; the first match stays
    POST { op: "toapp-mark", file, state: "start" | "done" | "fail" | "skip", name, job, why }   team/toapp/<file id>.json
    POST { op: "jobfolders", on }       Admin only: pause or restart reading To App
    Saving into From App is api/drive-out.js (people who make proposals can use it). */
@@ -100,9 +101,12 @@ export async function GET(request) {
       const jf = c.jf && c.jf.to ? c.jf : null; if (!jf || !jf.on) return Response.json({ jf, files: [], marks: {} }, { headers: H });
       const o = await ask(c, { op: "list", id: jf.to, all: 1 });
       const files = (o.files || []).map(f => { const parts = String(f.path || "").split(" / ").filter(Boolean), folder = parts[0] || "";
-        return { id: f.id, name: f.name, size: f.size, at: f.at, mime: f.mime || "", folder, no: jobNoIn(folder), path: parts.slice(1).join(" / ") }; });
+        return { id: f.id, name: f.name, size: f.size, at: f.at, mime: f.mime || "", folder, fid: String(f.fid || ""), no: jobNoIn(folder), path: parts.slice(1).join(" / ") }; });
       const marks = await claims(new Set(files.map(f => String(f.id))), TOA);
-      return Response.json({ jf: { ...jf, toName: o.name || jf.toName }, files, marks }, { headers: H });
+      // job folders already matched to a job by their Drive ID (team/toapp/d-<folder id>.json), so a renamed folder keeps its job
+      const fids = [...new Set(files.map(f => f.fid).filter(Boolean))], ln = await claims(new Set(fids.map(x => "d-" + x)), TOA), links = {};
+      fids.forEach(x => { if (ln["d-" + x]) links[x] = ln["d-" + x]; });
+      return Response.json({ jf: { ...jf, toName: o.name || jf.toName }, files, marks, links }, { headers: H });
     }
     if (op === "watches") return Response.json({ watches: await watches() }, { headers: H });
     if (op === "get") {
@@ -133,6 +137,13 @@ export async function POST(request) {
         if (!stale && !b.again) return Response.json({ error: `${was.by || "Someone"} already started this bid.`, claim: was }, { status: 409, headers: H });
         await saveClaim(key, rec, true); return Response.json({ ok: true, claim: rec }, { headers: H });
       }
+    }
+    if (b.op === "toapp-link") { // first match of a To App job folder (by job number) is kept for good, by the folder's Drive ID
+      if (!canAi(who)) return bad("Reading the To App folder is for Admin and Estimator logins.", 403);
+      const folder = String(b.folder || ""), job = String(b.job || ""); if (!/^[\w-]{10,80}$/.test(folder) || !okJob(job)) return bad("Which folder and job?");
+      const rec = { job, no: jobNoIn(b.no), name: String(b.name || "").slice(0, 200), by: who.n || "Office", at: new Date().toISOString() };
+      try { await saveClaim("d-" + folder, rec, false, TOA); return Response.json({ link: rec }, { headers: H }); }
+      catch (e) { if (!/exist/i.test(String(e && e.message))) throw e; return Response.json({ link: (await claims(new Set(["d-" + folder]), TOA))["d-" + folder] || null }, { headers: H }); }
     }
     if (b.op === "toapp-mark") {
       if (!canAi(who)) return bad("Reading the To App folder is for Admin and Estimator logins.", 403);
