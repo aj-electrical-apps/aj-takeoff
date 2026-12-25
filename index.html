@@ -678,6 +678,22 @@ html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn, #repl
 .mk-bid-ring { fill: none; stroke: #868e96; stroke-width: 1.2; stroke-dasharray: 3 3; }
 .btn.tool.inst-tool[aria-pressed="true"] { background: #2f9e44; border-color: #2f9e44; color: #fff; }
 .ts-table td.inst-r { color: #1b6e2f; font-weight: 700; } .ts-table td.inst-t { color: #1864ab; font-weight: 700; }
+.mk-inst-ring.w { stroke: #9c36b5; } .mk-inst-lbl.w { fill: #862e9c; }
+.mk-inst-ring.x { stroke: #e03131; } .mk-inst-lbl.x { fill: #c92a2a; }
+.mk-inst-run { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.mk-inst-run.r { stroke: #2f9e44; } .mk-inst-run.w { stroke: #9c36b5; } .mk-inst-run.x { stroke: #e03131; opacity: .7; }
+.mk-bid-run { fill: none; stroke: #868e96; stroke-dasharray: 6 5; opacity: .6; }
+.btn.tool.instbad-tool { color: #c92a2a; border-color: #e03131; }
+.btn.tool.instbad-tool[aria-pressed="true"] { background: #e03131; border-color: #e03131; color: #fff; }
+.ts-table td.inst-w { color: #862e9c; font-weight: 700; }
+.inst-bars { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 52px; gap: 6px 12px; align-items: center; margin: 4px 0 6px; }
+.inst-bars .ib-name { font-weight: 600; } .inst-bars .ib-pct { text-align: right; font-weight: 700; }
+.inst-bars .ib-bar { height: 14px; border-radius: 7px; background: #e9ecef; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.inst-bars .ib-bar > i { display: block; height: 100%; background: #2f9e44; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.inst-bars .ib-tot { font-size: 1.1em; } .inst-bars .ib-bar.ib-tot { height: 20px; border-radius: 10px; } .inst-bars .ib-bar.ib-tot > i { background: #1c7ed6; }
+.ts-table caption.inst-cap { caption-side: top; text-align: left; padding: 4px 0 12px; }
+.inst-hbar { display: inline-block; vertical-align: middle; width: 90px; height: 9px; border-radius: 5px; background: #dee2e6; overflow: hidden; margin: 0 4px 0 8px; }
+.inst-hbar > i { display: block; height: 100%; background: #2f9e44; }
 .pin-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pin-picks .btn[aria-pressed="true"], .look-new .pin-picks .btn[aria-pressed="true"] { background: #c92a2a !important; border-color: #c92a2a !important; color: #fff !important; font-weight: 700; } /* v191: was pale pink with white text in dark mode */
 .btn.pin-done { width: 100%; justify-content: center; background: #2f9e44; border-color: #2f9e44; color: #fff; font-weight: 700; padding: 12px; margin-bottom: 10px; }
@@ -1567,7 +1583,8 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
             <button class="btn tool pin-tool" id="pinBtn" type="button" aria-pressed="false" title="Location pin: click a spot on the drawing and type a label (like “Stub up here”), so the guys can find it. Click a pin again to change or remove its label (P)">📍 Drop pin</button>
             <button class="btn tool pin-find" id="pinFindBtn" type="button" title="Find pins: every sheet with pins on it, and how many aren't marked in the field yet. Click one to go to it.">Find pins</button>
           </div>
-          <button class="btn tool inst-tool" id="instBtn" type="button" aria-pressed="false" hidden title="Rough-in / trim-out: tap a light, receptacle or any count on the drawing. First tap = roughed in (green R), second tap = trimmed out (blue T), third tap = back to not started">✓ Rough / Trim</button>
+          <button class="btn tool inst-tool" id="instBtn" type="button" aria-pressed="false" hidden title="Rough-in / trim-out: tap a light, receptacle or any count: 1st tap = roughed in (green R), 2nd = trimmed out (blue T), 3rd = not started. Tap a conduit run: 1st = conduit in (green), 2nd = wire pulled and terminated (purple W). A red one goes back to how it was once it's fixed">✓ Rough / Trim</button>
+          <button class="btn tool instbad-tool" id="instBadBtn" type="button" aria-pressed="false" hidden title="Not good enough: tap a count or a conduit run that has a problem. It turns red, you take a picture and circle the problem, and it goes to the person who has to fix it">✕ Not good enough</button>
           <button class="btn tool" id="instBidBtn" type="button" aria-pressed="true" hidden title="Show or hide our bid's counts (faded, with a dotted ring) on this field side, so they can be checked off too. They never add to the field's Count sheet.">Bid counts: shown</button>
           <button class="btn tool sk-tool" id="drawBtn" type="button" aria-pressed="false" title="Sketch: draw freehand on any sheet, like a scratch sheet or a photo. Erase takes a line off (D)">✏️ Sketch</button>
           <button class="btn tool cl-tool" id="cloudBtn" type="button" aria-pressed="false" title="Cloud note: drag a box (or just tap) on the drawing and type a note. It shows inside a shaded cloud. Tap a cloud to change or delete it.">☁️ Cloud note</button>
@@ -9157,7 +9174,7 @@ function setTool(t, dev) {
   if (t && hlMode) setHl(hlMode);
   const p = pages[current];
   if (t && t !== "calibrate" && !p) return;
-  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : []), ...(instCan() ? ["inst"] : [])].includes(t)) return fieldNo();
+  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : []), ...(instCan() ? ["inst"] : []), ...(instBadCan() ? ["instbad"] : [])].includes(t)) return fieldNo();
   if (fieldMode && t === "measure" && !p.ftPerPx && !can("scale")) return toast("This sheet has no scale set yet, so it can't be measured.");
   if ((t === "measure" || t === "run") && !p.ftPerPx) { openScale(t); return; }
   if (t && tool === t && t !== "calibrate" && (t !== "place" || placeType === dev)) t = null; // clicking the active tool turns it off
@@ -9170,6 +9187,7 @@ function setTool(t, dev) {
   $("eraseBtn").setAttribute("aria-pressed", tool === "erase");
   $("pinBtn").setAttribute("aria-pressed", tool === "pin");
   $("instBtn").setAttribute("aria-pressed", tool === "inst");
+  $("instBadBtn").setAttribute("aria-pressed", tool === "instbad");
   $("drawBtn").setAttribute("aria-pressed", tool === "draw");
   $("cloudBtn").setAttribute("aria-pressed", tool === "cloud");
   renderCounts(); renderWires();
@@ -9193,7 +9211,8 @@ function updateHint() {
   else if (tool === "draw") skHint(t);
   else if (tool === "cloud") t.textContent = "Drag a box where the note goes (or just tap the spot), then type your note. Tap a cloud to change or delete it.";
   else if (tool === "pin") t.textContent = "Click the spot on the drawing, then pick what it is. Click any pin to change it or mark it done in the field.";
-  else if (tool === "inst") t.innerHTML = `Tap a count: 1st tap <b style="color:#2f9e44">roughed in (R)</b>, 2nd tap <b style="color:#1c7ed6">trimmed out (T)</b>, 3rd tap back to not started.`;
+  else if (tool === "inst") t.innerHTML = `Tap a count: <b style="color:#2f9e44">roughed in (R)</b>, then <b style="color:#1c7ed6">trimmed out (T)</b>. Tap a run: <b style="color:#2f9e44">conduit in</b>, then <b style="color:#9c36b5">wire pulled &amp; terminated (W)</b>. Tap again to go back.${instHintBar()}`;
+  else if (tool === "instbad") t.innerHTML = `Tap the count or conduit run that <b style="color:#e03131">isn't good enough</b>. Then take a picture, circle the problem and send it to who fixes it.`;
   else if (tool === "calibrate") t.textContent = draft.length ? "Now click the other end of the known dimension." : "Click one end of a dimension you know.";
   else if (tool === "measure") {
     const m = lastMeasure && lastMeasure.pageId === p.id && !draft.length ? lastMeasure.pts : live;
@@ -9346,6 +9365,7 @@ $("overlay").addEventListener("click", e => {
   }
   if (tool === "pin") { if (e.detail > 1) return; return pinClick(p, q); }
   if (tool === "inst") { if (e.detail > 1) return; return instClick(p, q); }
+  if (tool === "instbad") { if (e.detail > 1) return; return instBadClick(p, q); }
   if (tool === "cloud") return; // v224 cloud notes use the pointer handlers in the Cloud note section
   if (tool === "draw") return; // drawn with the finger or mouse held down (pointer handlers in the Sketch section)
   if (tool === "erase") {
@@ -9397,6 +9417,7 @@ $("undoBtn").onclick = () => {
 $("eraseBtn").onclick = () => setTool("erase");
 $("pinBtn").onclick = () => setTool("pin");
 $("instBtn").onclick = () => setTool("inst");
+$("instBadBtn").onclick = () => setTool("instbad");
 $("instBidBtn").onclick = () => { lsSet("aj-inst-bid", instBidOn() ? "0" : null); instVis(); drawOverlay(); };
 $("drawBtn").onclick = () => setTool("draw");
 $("cloudBtn").onclick = () => setTool("cloud");
@@ -13089,7 +13110,7 @@ $("labelForm").addEventListener("submit", e => {
 const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
   ["prop", "Proposal", "quote send customer price"], ["rate", "Labor rates", "hours table"], ["asm", "Parts lists", "assemblies boxes rings"], ["ug", "Underground sub", "trench ditch"], ["notes", "Notes list", "highlights"]];
 const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["docBtn", "documents scope letter addendum addenda specs search"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
-  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "rough in trim out installed green blue done progress"],
+  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "rough in trim out installed green blue done progress conduit wire pulled terminated percent"], ["instBadBtn", "not good enough red problem fix redo punch photo"],
   ["hlYBtn", "highlight"], ["hlRBtn", "highlight supplier"], ["hlQBtn", "rfi question request for information engineer gc"], ["roomBtn", "typical repeat"], ["replBtn", "addendum revision revised"], ["lblBtn", "name sheets title block"], ["symBtn", "auto count symbols"],
   ["pnlBtn", "breakers panel schedule"], ["schedBtn", "fixture schedule lights"], ["impBtn", "import excel csv other app"], ["addCountBtn", "new count fixture type"], ["addWireBtn", "new conduit wire type"]];
 const QS_ICO = { count: '<svg viewBox="-10 -10 20 20"><circle r="6" fill="currentColor"/></svg>', new: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>',
@@ -15045,7 +15066,8 @@ async function admCall(body) {
    On the estimating side ffOn is always true. Older features (before v263) are on everywhere and aren't listed. ---------- */
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
-  { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts", sel: "#instBtn, #instBidBtn, #tsInstTab" },
+  { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
+  { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "#instBadBtn" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
 const ffSet = () => { try { return JSON.parse(lsGet("aj-field-feats") || "{}") || {}; } catch (e) { return {}; } };
@@ -15304,7 +15326,7 @@ function markupPhoto(ph) {
     $("pmUndo").onclick = () => { strokes.pop(); paint(); };
     $("pmClear").onclick = () => { strokes.length = 0; paint(); };
     $("pmDone").onclick = () => { $("pmModal").hidden = true; ph.strokes = strokes; done(finishPhoto(ph)); };
-    $("pmTitle").textContent = L("Draw on the photo"); $("pmHint").textContent = L("Circle or point at what your question is about."); $("pmUndo").textContent = L("Undo"); $("pmClear").textContent = L("Clear"); $("pmDone").textContent = L("Done");
+    $("pmTitle").textContent = L("Draw on the photo"); $("pmHint").textContent = instBadPend ? "Circle the problem so they know what to fix." : L("Circle or point at what your question is about."); $("pmUndo").textContent = L("Undo"); $("pmClear").textContent = L("Clear"); $("pmDone").textContent = L("Done");
     paint(); $("pmModal").hidden = false;
   });
 }
@@ -15394,7 +15416,7 @@ async function openSend(pg, r) {
   });
   $("sendText").focus();
 }
-const sendClose = () => { $("hlsModal").hidden = true; sendDraft = null; drawOverlay(); };
+const sendClose = () => { $("hlsModal").hidden = true; sendDraft = null; instBadPend = null; drawOverlay(); };
 $("sendCancel").onclick = sendClose;
 $("hlsModal").addEventListener("keydown", e => { if (e.key === "Escape") sendClose(); });
 $("sendForm").addEventListener("submit", async e => {
@@ -15402,13 +15424,14 @@ $("sendForm").addEventListener("submit", async e => {
   const to = [...$("sendTo").querySelectorAll("input:checked")].map(c => c.value), text = $("sendText").value.trim(), pg = pages.find(x => x.id === sendPage);
   if (!to.length) return $("sendMsg").textContent = L("Pick who it goes to.");
   if (!text && !sendPhoto) return $("sendMsg").textContent = L("Type a message or add a photo.");
+  if (instBadPend && !sendPhoto) return $("sendMsg").textContent = "Add a picture of the problem first (📷 Take photo), and circle it.";
   $("sendMsg").textContent = L("Sending…"); $("sendGo").disabled = true;
   try {
     const r = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ op: "new", job: jobKey(), jobName: job.name, page: sendPage, pageName: pg ? pg.name || String(pages.indexOf(pg) + 1) : "", rect: sendDraft, to, text, lang: myLang(), ...(sendPhoto ? { photo: sendPhoto.data, photoAt: sendPhoto.at } : {}) }) });
     const o = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(o.error || L("No internet right now. Messages send once WiFi is back."));
-    noteFocus = o.id; sendPhoto = null; sendClose(); toast(L("Sent.")); notesLoad();
+    noteFocus = o.id; sendPhoto = null; const bad = instBadPend && instBadSent(o.id, to); sendClose(); toast(bad ? "Marked red and sent to fix." : L("Sent.")); notesLoad();
   } catch (err) { $("sendMsg").textContent = err.message; }
   finally { $("sendGo").disabled = false; }
 });
@@ -16106,21 +16129,32 @@ $("pinCancel").onclick = () => { $("pinModal").hidden = true; pinEd = null; };
 $("pinDel").onclick = pinRemove;
 $("pinDoneBtn").onclick = pinToggleDone;
 /* ---------- Rough-in / trim-out (v265, Jonathan 2026-12-24: "let our guys that have access turn counts green when they are
-   installed and then it shows whats been installed and what hasnt" + "trimout in blue like rough in is green").
-   Field side only (job id fld-...). A login with "Mark rough-in / trim-out" picks ✓ Rough / Trim and taps a count:
-   none -> roughed in (green ring + R) -> trimmed out (blue ring + T) -> none. Each tap is saved in the job's field layer
-   (fieldLayer.inst[key] = { s: 0|1|2, by, at }); fieldPush merges everyone's taps, the newest tap of a mark wins.
-   The bid's counts (job.estSnap) show faded with a dotted ring so they can be checked off from day one; they are never
-   added to the field's Count sheet. The Rough / Trim tab counts them per type. A mark is keyed by its id, or by sheet,
-   type and spot when it has none (so a mark that's dragged somewhere else starts over). ---------- */
-const INST_TXT = ["Not started", "Roughed in", "Trimmed out"];
+   installed and then it shows whats been installed and what hasnt" + "trimout in blue like rough in is green"; 2026-12-25:
+   "turn it red if its not good enough and for it to ask for a pictures to show the problem and it lets you put a circle around
+   the problem ... posted back to the person to fix it", "click the conduit runs to show there installed", "another color for
+   when the wire is installed and terminated", "a bar that shows the percent completed on each category and total of the job").
+   Field side only (job id fld-...). With ✓ Rough / Trim a tap on a count goes none -> roughed in (green R) -> trimmed out
+   (blue T) -> none; a tap on a conduit run goes none -> conduit in (green) -> wire pulled and terminated (purple W) -> none.
+   ✕ Not good enough turns one red (s 3, keeps the state it had in prev) and opens the Send window with the camera: the
+   picture is required, they circle the problem on it, and it goes to the person who fixes it (the one who last marked it is
+   checked). Tapping a red one with ✓ Rough / Trim puts it back the way it was (fixed).
+   Every tap is saved in the job's field layer (fieldLayer.inst[key] = { s, by, at, prev?, note?, to? }); fieldPush merges
+   everyone's taps and the newest tap of a mark wins. The bid's counts and runs (job.estSnap) show faded so they can be checked
+   off from day one; they never add to the field's Count sheet. The Rough / Trim tab shows a percent-done bar per category and
+   for the whole job (half for roughed in / conduit in, all for trimmed out / wire pulled, red counts as not done), the counts,
+   the footage and what needs fixing. A mark is keyed by its id, or by sheet, type and spot when it has none. ---------- */
+const INST_TXT = ["Not started", "Roughed in", "Trimmed out", "Not good enough"], INST_RUN_TXT = ["Not started", "Conduit in", "Wire pulled and terminated", "Not good enough"];
 const instFld = () => !!job && isFldId(job.id) && !job.example;
 const instOnHere = () => instFld() && ffOn("inst");
 const instCan = () => instOnHere() && can("inst");
+const instBadCan = () => instOnHere() && ffOn("instbad") && can("instbad");
 const instBidOn = () => lsGet("aj-inst-bid") !== "0";
 const instKey = (p, v, src) => v.id ? String(v.id) : `${src}:${p.id}:${v.t}:${Math.round(v.x)}:${Math.round(v.y)}`;
+const instRunKey = (p, r, src) => r.id ? String(r.id) : `${src}r:${p.id}:${(r.pts[0] || []).map(Math.round).join(":")}`;
 const instOf = key => (fieldLayer.inst || {})[key] || { s: 0 };
-const instBidOf = p => ((job && job.estSnap && job.estSnap.pages || {})[p.id] || {}).devices || [];
+const instSnapOf = p => (job && job.estSnap && job.estSnap.pages || {})[p.id] || {};
+const instBidOf = p => instSnapOf(p).devices || [];
+const instBidRuns = p => instSnapOf(p).runs || [];
 // every count mark on a sheet that can be roughed in / trimmed out: the field's own, any field-layer marks, the bid's
 function instMarks(p, withBid) {
   const out = [], add = (list, src, bid) => (list || []).forEach(v => { if (v && devInfo(v.t) && inAlt(v)) out.push({ v, key: instKey(p, v, src), bid }); });
@@ -16129,66 +16163,186 @@ function instMarks(p, withBid) {
   if (withBid) add(instBidOf(p), "b", true);
   return out;
 }
+function instRuns(p, withBid) {
+  const out = [], add = (list, src, bid) => (list || []).forEach(r => { if (r && r.pts && r.pts.length > 1 && inAlt(r)) out.push({ r, key: instRunKey(p, r, src), bid }); });
+  add(p.runs, "f", false);
+  if (p.ghost) add(p.ghost.runs, "g", false);
+  if (withBid) add(instBidRuns(p), "b", true);
+  return out;
+}
+const instFt = (p, r) => (r.px || polyLen(r.pts)) * (p.ftPerPx || 0);
 function instVis() {
-  const on = instOnHere(), b = $("instBtn"), bb = $("instBidBtn"), tab = $("tsInstTab");
+  const on = instOnHere(), b = $("instBtn"), bad = $("instBadBtn"), bb = $("instBidBtn"), tab = $("tsInstTab");
   if (b) b.hidden = !on || !can("inst");
-  const hasBid = on && pages.some(p => instBidOf(p).length);
+  if (bad) bad.hidden = !instBadCan();
+  const hasBid = on && pages.some(p => instBidOf(p).length || instBidRuns(p).length);
   if (bb) { bb.hidden = !hasBid; bb.setAttribute("aria-pressed", instBidOn()); bb.textContent = instBidOn() ? "Bid counts: shown" : "Bid counts: hidden"; }
   if (tab) tab.hidden = !on;
-  if (!on && tool === "inst") setTool(null);
+  if ((!on && tool === "inst") || (tool === "instbad" && !instBadCan())) setTool(null);
   if (!on && tsView === "inst") tsView = "count";
 }
+// the count or run under a tap (counts first: they sit on top of the runs)
+function instHit(p, q) {
+  const bid = instBidOn();
+  let best = null, bd = 18 / k;
+  instMarks(p, bid).forEach(m => { const d = dist([m.v.x, m.v.y], q); if (d < bd) { bd = d; best = { ...m, run: false }; } });
+  if (best) return best;
+  bd = 12 / k;
+  instRuns(p, bid).forEach(m => { for (let i = 1; i < m.r.pts.length; i++) { const d = segDist(q, m.r.pts[i - 1], m.r.pts[i]); if (d < bd) { bd = d; best = { ...m, run: true }; } } });
+  return best;
+}
+const instName = h => h.run ? (h.r.name || (wireOf(h.r.typeId) ? wireLabel(wireOf(h.r.typeId)) : "Conduit run")) : (devInfo(h.v.t) ? nameOf(devInfo(h.v.t)) : "Count");
+function instSet(key, rec) { fieldLayer.inst = { ...(fieldLayer.inst || {}), [key]: rec }; fieldTouch(); drawOverlay(); if (!$("takeoffModal").hidden && tsView === "inst") renderTakeoff(); }
 function instClick(p, q) {
   if (!instCan()) return toast("Your position can't mark rough-in or trim-out. An admin can turn it on in Admin > Positions.");
-  let best = null, bd = 18 / k;
-  instMarks(p, instBidOn()).forEach(m => { const d = dist([m.v.x, m.v.y], q); if (d < bd) { bd = d; best = m; } });
-  if (!best) return toast("Tap right on a light, receptacle or other count.");
-  const s = (instOf(best.key).s + 1) % 3, rec = { s, by: teamWho || "", at: Date.now() };
-  fieldLayer.inst = { ...(fieldLayer.inst || {}), [best.key]: rec };
-  fieldTouch(); drawOverlay();
-  const d = devInfo(best.v.t);
-  toast(`${d ? nameOf(d) : "Count"}: ${s === 1 ? "roughed in (green R)" : s === 2 ? "trimmed out (blue T)" : "back to not started"}.`);
+  const h = instHit(p, q);
+  if (!h) return toast("Tap right on a light, receptacle, other count or conduit run.");
+  const cur = instOf(h.key), T = h.run ? INST_RUN_TXT : INST_TXT;
+  if (cur.s === 3) { // red: fixed, back to how it was
+    const s = cur.prev || 0; instSet(h.key, { s, by: teamWho || "", at: Date.now(), fixed: 1 });
+    return toast(`${instName(h)}: fixed, back to ${T[s].toLowerCase()}.`);
+  }
+  const s = (cur.s + 1) % 3; instSet(h.key, { s, by: teamWho || "", at: Date.now() });
+  updateHint();
+  toast(`${instName(h)}: ${s ? T[s].toLowerCase() : "back to not started"}${s === 1 ? " (green)" : s === 2 ? (h.run ? " (purple W)" : " (blue T)") : ""}.`);
+}
+let instBadPend = null; // { key, prev, name, page } while the Send window is open for a red mark
+function instBadClick(p, q) {
+  if (!instBadCan()) return toast("Your position can't mark work as not good enough. An admin can turn it on in Admin > Positions.");
+  if (!teamOn || !job) return toast(L("Messages can only be sent once this job is saved online."));
+  const h = instHit(p, q);
+  if (!h) return toast("Tap right on the count or conduit run that has the problem.");
+  const cur = instOf(h.key); if (cur.s === 3) return toast(`${instName(h)} is already marked red. Once it's fixed, tap it with ✓ Rough / Trim.`);
+  const pts = h.run ? h.r.pts : [[h.v.x, h.v.y]], xs = pts.map(a => a[0]), ys = pts.map(a => a[1]), pad = 30 / k;
+  const rect = { x: Math.round(Math.min(...xs) - pad), y: Math.round(Math.min(...ys) - pad), w: Math.round(Math.max(...xs) - Math.min(...xs) + pad * 2), h: Math.round(Math.max(...ys) - Math.min(...ys) + pad * 2) };
+  const name = instName(h), T = h.run ? INST_RUN_TXT : INST_TXT;
+  setTool(null);
+  sendDraft = rect;
+  const pr = openSend(p, rect);
+  instBadPend = { key: h.key, prev: cur.s || 0, name, page: p.id, last: cur.by || "" };
+  sendPrev.pick(); // straight to the camera, like Ask with a photo
+  pr.then(() => {
+    if (!instBadPend || instBadPend.key !== h.key) return;
+    $("sendText").value = `❌ Not good enough: ${name} on sheet ${p.name || pages.indexOf(p) + 1}${cur.s ? ` (was ${T[cur.s].toLowerCase()}${cur.by ? " by " + cur.by : ""})` : ""}. Please fix it, then tap it with ✓ Rough / Trim.`;
+    // the person who last marked it is checked to get it back
+    if (cur.by && people) { const who = people.find(x => x.name === cur.by); const cb = who && $("sendTo").querySelector(`input[value="${CSS.escape(who.id)}"]`); if (cb) cb.checked = true; }
+    $("sendMsg").textContent = "Take a picture of the problem and circle it. Pick who fixes it.";
+  });
+}
+function instBadSent(noteId, to) {
+  const b = instBadPend; if (!b) return false;
+  instSet(b.key, { s: 3, prev: b.prev, by: teamWho || "", at: Date.now(), note: noteId || "", to: (to || []).slice(0, 10) });
+  return true;
 }
 function instDraw(g0, p, ns) {
   if (!instOnHere()) return;
-  const bidOn = instBidOn();
+  const bidOn = instBidOn(), ptsAttr = pts => pts.map(q => q.join(",")).join(" ");
+  if (bidOn) instBidRuns(p).forEach(r => {
+    if (!inAlt(r) || hideIds.has(r.typeId) || !r.pts || r.pts.length < 2) return;
+    const ln = svgEl("polyline", { points: ptsAttr(r.pts), class: "mk-bid-run", "stroke-width": 2, ...ns });
+    ln.appendChild(svgEl("title", {}, `From the bid: ${r.name || "run"} (not on the field's Count sheet)`)); g0.appendChild(ln);
+  });
   if (bidOn) instBidOf(p).forEach(v => {
     const d = devInfo(v.t); if (!d || !inAlt(v) || (markHidden(d, v.t) && v.t !== findId)) return;
     g0.appendChild(svgEl("circle", { cx: v.x, cy: v.y, r: 12 / k, class: "mk-bid-ring", ...ns }));
     const e = shapeEl(d, v.x, v.y, 8 / k, "mk-dev"); e.setAttribute("vector-effect", "non-scaling-stroke"); e.setAttribute("opacity", ".45");
     e.appendChild(svgEl("title", {}, `From the bid: ${nameOf(d)} (not on the field's Count sheet)`)); g0.appendChild(e);
   });
+  const lbl = (x, y, c, txt) => svgEl("text", { x, y, class: "mk-inst-lbl " + c, "font-size": 13 / k, "stroke-width": 3.5 / k }, txt);
+  const when = r => `${r.by ? " by " + r.by : ""}${r.at ? " " + new Date(r.at).toLocaleDateString() : ""}`;
+  instRuns(p, bidOn).forEach(m => {
+    const r = instOf(m.key); if (!r.s || hideIds.has(m.r.typeId)) return;
+    const c = r.s === 3 ? "x" : r.s === 2 ? "w" : "r", gp = svgEl("g", { class: "mk-inst" });
+    gp.appendChild(svgEl("polyline", { points: ptsAttr(m.r.pts), class: "mk-inst-run " + c, "stroke-width": 9, ...ns }));
+    const mid = m.r.pts[Math.floor((m.r.pts.length - 1) / 2)], nx = m.r.pts[Math.floor((m.r.pts.length - 1) / 2) + 1] || mid;
+    if (c !== "r") gp.appendChild(lbl((mid[0] + nx[0]) / 2 + 6 / k, (mid[1] + nx[1]) / 2 - 6 / k, c, c === "x" ? "✕" : "W"));
+    gp.appendChild(svgEl("title", {}, `${m.r.name || "Run"}: ${INST_RUN_TXT[r.s]}${when(r)}`));
+    g0.appendChild(gp);
+  });
   instMarks(p, bidOn).forEach(m => {
     const r = instOf(m.key); if (!r.s) return;
     const d = devInfo(m.v.t); if (!d || (markHidden(d, m.v.t) && m.v.t !== findId)) return;
-    const c = r.s === 2 ? "t" : "r", gp = svgEl("g", { class: "mk-inst" });
+    const c = r.s === 3 ? "x" : r.s === 2 ? "t" : "r", gp = svgEl("g", { class: "mk-inst" });
     gp.appendChild(svgEl("circle", { cx: m.v.x, cy: m.v.y, r: 13 / k, class: "mk-inst-ring " + c, ...ns }));
-    gp.appendChild(svgEl("text", { x: m.v.x + 10 / k, y: m.v.y - 9 / k, class: "mk-inst-lbl " + c, "font-size": 13 / k, "stroke-width": 3.5 / k }, r.s === 2 ? "T" : "R"));
-    gp.appendChild(svgEl("title", {}, `${nameOf(d)}: ${INST_TXT[r.s]}${r.by ? " by " + r.by : ""}${r.at ? " " + new Date(r.at).toLocaleDateString() : ""}`));
+    gp.appendChild(lbl(m.v.x + 10 / k, m.v.y - 9 / k, c, c === "x" ? "✕" : c === "t" ? "T" : "R"));
+    gp.appendChild(svgEl("title", {}, `${nameOf(d)}: ${INST_TXT[r.s]}${when(r)}`));
     g0.appendChild(gp);
   });
 }
-// per type: how many on the drawings, roughed in, trimmed out (trimmed counts as roughed too)
+// category of a count type, for the percent bars
+const instCat = t => { const d = devInfo(t), c = countsList().find(x => x.id === t), cg = catOf((d && d.group) || (c && c.cat)); return cg ? cg.name : "Other"; };
+// per type: how many on the drawings, roughed in, trimmed out (trimmed counts as roughed too), red
 function instRows() {
   const by = new Map();
   pages.forEach(p => instMarks(p, true).forEach(m => {
     const d = devInfo(m.v.t); if (!d) return;
-    const name = nameOf(d), r = by.get(m.v.t) || by.set(m.v.t, { name, all: 0, r: 0, t: 0, bid: 0 }).get(m.v.t), s = instOf(m.key).s;
-    r.all++; if (m.bid) r.bid++; if (s >= 1) r.r++; if (s === 2) r.t++;
+    const name = nameOf(d), r = by.get(m.v.t) || by.set(m.v.t, { name, cat: instCat(m.v.t), all: 0, r: 0, t: 0, x: 0, bid: 0 }).get(m.v.t), s = instOf(m.key).s;
+    r.all++; if (m.bid) r.bid++; if (s === 1 || s === 2) r.r++; if (s === 2) r.t++; if (s === 3) r.x++;
+  }));
+  return [...by.values()].sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
+}
+// conduit runs by footage: conduit in, wire pulled and terminated
+function instRunRows() {
+  const by = new Map();
+  pages.forEach(p => instRuns(p, true).forEach(m => {
+    const w = wireOf(m.r.typeId), name = w ? wireLabel(w) : "Runs with no type", ft = instFt(p, m.r), s = instOf(m.key).s;
+    const r = by.get(name) || by.set(name, { name, n: 0, ft: 0, c: 0, w: 0, x: 0, cN: 0, wN: 0 }).get(name);
+    r.n++; r.ft += ft; if (s === 1 || s === 2) { r.c += ft; r.cN++; } if (s === 2) { r.w += ft; r.wN++; } if (s === 3) r.x++;
   }));
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+// percent done per category: half for roughed in / conduit in, all for trimmed out / wire pulled; runs go by footage
+function instProgress() {
+  const cats = new Map();
+  instRows().forEach(r => { const c = cats.get(r.cat) || cats.set(r.cat, { name: r.cat, n: 0, pts: 0 }).get(r.cat); c.n += r.all; c.pts += (r.r + r.t) / 2; });
+  const out = [...cats.values()].map(c => ({ name: c.name, n: c.n, pct: c.n ? c.pts / c.n * 100 : 0 }));
+  const rr = instRunRows(), n = rr.reduce((t, r) => t + r.n, 0), ft = rr.reduce((t, r) => t + r.ft, 0);
+  if (n) out.push({ name: "Conduit & wire", n, pct: ft ? rr.reduce((t, r) => t + (r.c + r.w) / 2, 0) / ft * 100 : rr.reduce((t, r) => t + (r.cN + r.wN) / 2, 0) / n * 100 });
+  const all = out.reduce((t, c) => t + c.n, 0);
+  return { cats: out, total: all ? out.reduce((t, c) => t + c.pct * c.n, 0) / all : 0 };
+}
+function instHintBar() {
+  const pr = instProgress(); if (!pr.cats.length) return "";
+  const p = Math.round(pr.total); return ` <span class="inst-hbar" aria-hidden="true"><i style="width:${p}%"></i></span><b>Job ${p}% done</b>`;
+}
+function instFixList() {
+  const out = [];
+  pages.forEach((p, i) => {
+    instMarks(p, true).forEach(m => { const r = instOf(m.key); if (r.s === 3) out.push({ name: nameOf(devInfo(m.v.t)), sheet: p.name || String(i + 1), r }); });
+    instRuns(p, true).forEach(m => { const r = instOf(m.key); if (r.s === 3) out.push({ name: m.r.name || "Conduit run", sheet: p.name || String(i + 1), r }); });
+  });
+  return out;
+}
 function renderInst() {
-  const rows = instRows(), tot = rows.reduce((a, r) => ({ all: a.all + r.all, r: a.r + r.r, t: a.t + r.t }), { all: 0, r: 0, t: 0 });
-  $("tsEmpty").hidden = !!rows.length;
+  const rows = instRows(), runs = instRunRows(), pr = instProgress(), fix = instFixList();
+  const tot = rows.reduce((a, r) => ({ all: a.all + r.all, r: a.r + r.r, t: a.t + r.t }), { all: 0, r: 0, t: 0 });
+  $("tsEmpty").hidden = !!(rows.length || runs.length);
   const pct = (n, of) => of ? ` <small>${Math.round(n / of * 100)}%</small>` : "";
-  $("tsTable").innerHTML = `<thead><tr><th>Item</th><th class="n">On drawings</th><th class="n">Roughed in</th><th class="n">Trimmed out</th><th class="n">Left to rough in</th><th class="n">Left to trim out</th></tr></thead><tbody>`
-    + rows.map(r => `<tr><td>${esc(r.name)}${r.bid ? `<small>${r.bid} from the bid${r.all > r.bid ? `, ${r.all - r.bid} the field marked` : ""}</small>` : ""}</td><td class="n">${r.all}</td><td class="n inst-r">${r.r}</td><td class="n inst-t">${r.t}</td><td class="n"><b>${r.all - r.r}</b></td><td class="n"><b>${r.all - r.t}</b></td></tr>`).join("")
-    + (rows.length ? `<tr class="bid-tot grand"><td>Total</td><td class="n">${tot.all}</td><td class="n inst-r">${tot.r}${pct(tot.r, tot.all)}</td><td class="n inst-t">${tot.t}${pct(tot.t, tot.all)}</td><td class="n"><b>${tot.all - tot.r}</b></td><td class="n"><b>${tot.all - tot.t}</b></td></tr>` : "") + `</tbody>`;
+  const bar = (name, p, cls) => `<div class="ib-name${cls || ""}">${esc(name)}</div><div class="ib-bar${cls || ""}"><i style="width:${Math.round(p)}%"></i></div><div class="ib-pct${cls || ""}">${Math.round(p)}%</div>`;
+  const bars = pr.cats.length ? `<caption class="inst-cap"><div class="inst-bars">${pr.cats.map(c => bar(c.name, c.pct)).join("")}<div class="ib-tot ib-name"><b>Whole job</b></div><div class="ib-tot ib-bar"><i style="width:${Math.round(pr.total)}%"></i></div><div class="ib-tot ib-pct">${Math.round(pr.total)}%</div></div>
+    <small>Roughed in or conduit in counts as half done. Trimmed out or wire pulled and terminated counts as done. Red (not good enough) counts as not done.</small></caption>` : "";
+  const ft = n => fmtLF(n);
+  let h = bars + `<thead><tr><th>Item</th><th class="n">On drawings</th><th class="n">Roughed in</th><th class="n">Trimmed out</th><th class="n">Left to rough in</th><th class="n">Left to trim out</th></tr></thead><tbody>`;
+  let cat = null;
+  rows.forEach(r => {
+    if (r.cat !== cat) { cat = r.cat; h += `<tr class="sec"><td colspan="6">${esc(cat)}</td></tr>`; }
+    h += `<tr><td>${esc(r.name)}${r.bid ? `<small>${r.bid} from the bid${r.all > r.bid ? `, ${r.all - r.bid} the field marked` : ""}</small>` : ""}${r.x ? `<small style="color:#c92a2a">✕ ${r.x} not good enough</small>` : ""}</td><td class="n">${r.all}</td><td class="n inst-r">${r.r}</td><td class="n inst-t">${r.t}</td><td class="n"><b>${r.all - r.r}</b></td><td class="n"><b>${r.all - r.t}</b></td></tr>`;
+  });
+  if (rows.length) h += `<tr class="bid-tot grand"><td>Total counts</td><td class="n">${tot.all}</td><td class="n inst-r">${tot.r}${pct(tot.r, tot.all)}</td><td class="n inst-t">${tot.t}${pct(tot.t, tot.all)}</td><td class="n"><b>${tot.all - tot.r}</b></td><td class="n"><b>${tot.all - tot.t}</b></td></tr>`;
+  h += `</tbody>`;
+  if (runs.length) {
+    h += `<thead><tr><th>Conduit runs</th><th class="n">On drawings</th><th class="n">Conduit in</th><th class="n">Wire pulled &amp; terminated</th><th class="n">Conduit left</th><th class="n">Wire left</th></tr></thead><tbody>`
+      + runs.map(r => `<tr><td>${esc(r.name)}<small>${r.n} run${r.n === 1 ? "" : "s"}${r.x ? ` · <span style="color:#c92a2a">✕ ${r.x} not good enough</span>` : ""}</small></td><td class="n">${ft(r.ft)}</td><td class="n inst-r">${ft(r.c)}</td><td class="n inst-w">${ft(r.w)}</td><td class="n"><b>${ft(r.ft - r.c)}</b></td><td class="n"><b>${ft(r.ft - r.w)}</b></td></tr>`).join("") + `</tbody>`;
+  }
+  if (fix.length) h += `<thead><tr><th colspan="6" style="color:#c92a2a">✕ Needs fixing (${fix.length})</th></tr></thead><tbody>` + fix.map(f => `<tr><td colspan="4">${esc(f.name)} <small>Sheet ${esc(f.sheet)}${f.r.by ? " · marked by " + esc(f.r.by) : ""}${f.r.at ? " " + new Date(f.r.at).toLocaleDateString() : ""}</small></td><td colspan="2" class="n">${f.r.note ? `<button class="btn sm no-print" type="button" data-inote="${esc(f.r.note)}">Open message</button>` : ""}</td></tr>`).join("") + `</tbody>`;
+  $("tsTable").innerHTML = h;
+  $("tsTable").querySelectorAll("[data-inote]").forEach(b => b.onclick = () => { $("takeoffModal").hidden = true; openMsgs(b.dataset.inote); });
 }
 function instText() {
-  const rows = instRows();
-  return `Rough-in / trim-out: ${job ? job.name : ""}\n` + rows.map(r => `${r.name}: ${r.all} on drawings, ${r.r} roughed in, ${r.t} trimmed out, ${r.all - r.r} left to rough in, ${r.all - r.t} left to trim out`).join("\n");
+  const rows = instRows(), runs = instRunRows(), pr = instProgress();
+  return [`Rough-in / trim-out: ${job ? job.name : ""}`, `Whole job ${Math.round(pr.total)}% done`, ...pr.cats.map(c => `${c.name}: ${Math.round(c.pct)}% done`), "",
+    ...rows.map(r => `${r.name}: ${r.all} on drawings, ${r.r} roughed in, ${r.t} trimmed out, ${r.all - r.r} left to rough in, ${r.all - r.t} left to trim out`),
+    ...runs.map(r => `${r.name}: ${fmtLF(r.ft)} on drawings, ${fmtLF(r.c)} conduit in, ${fmtLF(r.w)} wire pulled and terminated`)].join("\n");
 }
 /* Find pins (Jonathan 2026-11-02): every sheet with pins, how many aren't marked in the field yet, click to go to one */
 let pinFocus = null;
@@ -17312,8 +17466,14 @@ const HELP = [
     "Open the job's **🦺 Field side**.",
     "{tools:✓ Rough / Trim}",
     "Tap a light, receptacle or any count. 1st tap = **roughed in** (green **R**). 2nd tap = **trimmed out** (blue **T**). 3rd tap = back to not started.",
-    "Our bid's counts show faded with a dotted ring so you can check them off too. **Bid counts: shown** hides them.",
-    "To see what's left, open the Count sheet and tap the **Rough / Trim** tab."] },
+    "Tap a conduit run. 1st tap = **conduit in** (green). 2nd tap = **wire pulled and terminated** (purple **W**).",
+    "Our bid's counts and runs show faded so you can check them off too. **Bid counts: shown** hides them.",
+    "To see the percent done for each category and the whole job, open the Count sheet and tap the **Rough / Trim** tab."] },
+  { s: "Mark-ups & notes", t: "Mark work red when it's not good enough", k: "not good enough red problem fix redo punch photo", ok: () => helpShown("instBadBtn"), steps: [
+    "On the job's **🦺 Field side**: {tools:✕ Not good enough}",
+    "Tap the count or conduit run with the problem. It turns **red**.",
+    "Take a picture, circle the problem, pick who fixes it and tap **Send**.",
+    "Once it's fixed, they tap it with **✓ Rough / Trim** and it goes back to how it was."] },
   { s: "Mark-ups & notes", t: "Fade or hide the office mark-ups", k: "office markups faded hide", ok: () => helpShown("officeMkBtn"), steps: [
     "{tools:Office mark-ups: faded}",
     "Each tap switches between faded and hidden. Nothing changes in the estimate."] },
