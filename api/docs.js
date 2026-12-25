@@ -14,7 +14,7 @@ import { jobOk as mayOpen, fldExists } from "../lib/team-store.js";
 const notSub = who => !(who && roleKey(who.r) === "sub"); // scope letters can carry our price: not for subcontractor logins
 const okId = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
 const okKey = k => typeof k === "string" && /^[\w-]{1,120}$/.test(k);
-export const KINDS = ["scope", "addendum", "spec", "rfi", "quote", "invite", "report", "email", "other"];
+export const KINDS = ["scope", "addendum", "spec", "rfi", "quote", "subprice", "invite", "report", "email", "other"];
 async function blobs(job) {
   const out = [];
   let cursor;
@@ -46,6 +46,9 @@ const fields = (b, rec) => {
   if (b.vendor != null) rec.vendor = str(b.vendor, 120).trim();
   if (b.qfor != null) rec.qfor = str(b.qfor, 80).trim();
   if (b.total != null) rec.total = Number.isFinite(+b.total) && +b.total > 0 ? Math.round(+b.total * 100) / 100 : 0;
+  // v267 sub pricing files from the To App Drive folder: when (and who) added it to the proposal, or "no" = left off
+  if (b.applied != null) rec.applied = str(b.applied, 40);
+  if (b.appliedBy != null) rec.appliedBy = str(b.appliedBy, 80);
   if (b.subtotal != null) rec.subtotal = Number.isFinite(+b.subtotal) && +b.subtotal > 0 ? Math.round(+b.subtotal * 100) / 100 : 0;
 };
 
@@ -69,7 +72,7 @@ export async function GET(request) {
     // supplier quotes carry our material prices: only logins that can see prices get them (v254), and (v260) everyone working
     // a won job's field side (Jonathan 2026-12-23: "the suppliers and their pricing should carry over")
     const seeCost = has(who, "cost") || has(who, "admin") || (q.get("fld") === "1" && await fldExists(id));
-    return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote") }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote" && d.kind !== "subprice") }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }

@@ -24,14 +24,23 @@ import { createHash } from "node:crypto";
    v248 watched job folders (Jonathan 2026-12-14: "can you auto update folders?"): a job started from a Drive folder by hand keeps its
    folder watched, like a Bid inbox job: an office computer brings in a new addendum / scope letter dropped in it later.
    GET ?op=watches                     -> { watches: [{ job, folder, name, jobName, on, since, by, at }] }   (team/watch/<job>.json)
-   POST { op: "watch", job, folder, name, jobName, on, since }  turn watching a job's folder on or off */
+   POST { op: "watch", job, folder, name, jobName, on, since }  turn watching a job's folder on or off
+   v267 job folders shared with another Claude (Jonathan 2026-12-25: "Another Claude manages my Google Drive job folders. It will send
+   sub pricing and drawings to AJ Takeoff and file what comes back, through a shared Drive folder"). Two folders, set inside the
+   helper script itself so nothing here can point it anywhere else: To App (read only; one subfolder per job, its name starts with
+   the job number, like "26-014 Job name") and From App (the app only ADDS files there: proposal PDFs, pricing files, status files;
+   it never reads, renames, overwrites or deletes anything). The helper refuses to read anything inside From App.
+   GET ?op=toapp                       -> { jf, files: [{ id, name, size, at, mime, folder, no, path }], marks: { <file id>: rec } }
+   POST { op: "toapp-mark", file, state: "start" | "done" | "fail" | "skip", name, job, why }   team/toapp/<file id>.json
+   POST { op: "jobfolders", on }       Admin only: pause or restart reading To App
+   Saving into From App is api/drive-out.js (people who make proposals can use it). */
 const H = { "Cache-Control": "no-store" };
 const bad = (error, status = 400) => Response.json({ error }, { status, headers: H });
 const who0 = { id: "open", n: "Office", r: "admin", p: "admin" };
 const PIECE = 4000000;
 export const folderId = s => { s = String(s || "").trim(); const m = /\/folders\/([\w-]{10,})/.exec(s) || /[?&]id=([\w-]{10,})/.exec(s) || /^([\w-]{10,})$/.exec(s); return m ? m[1] : ""; };
 const okUrl = u => /^https:\/\/script\.google(usercontent)?\.com\/[\w/.\-?=&%]+$/.test(String(u || ""));
-async function ask(conf, params) {
+export async function ask(conf, params) {
   const u = new URL(conf.url); Object.entries({ ...params, key: conf.key }).forEach(([k, v]) => u.searchParams.set(k, String(v)));
   let r;
   try { r = await fetch(u, { redirect: "follow", cache: "no-store" }); } catch (e) { throw new Error("Couldn't reach the Drive helper. Check its web address on the Admin page."); }
@@ -43,9 +52,9 @@ async function ask(conf, params) {
 const IBX = "team/inbox/";
 const okKey = k => /^[df]-[\w-]{6,60}$/.test(String(k || ""));
 const bidKey = (seg, f) => seg ? "d-" + createHash("sha1").update(seg.toLowerCase()).digest("hex").slice(0, 16) : "f-" + String(f.id).replace(/[^\w-]/g, "").slice(0, 60);
-async function claims(keys) {
+async function claims(keys, pre = IBX) {
   const out = {}; let cursor;
-  do { const r = await list({ prefix: IBX, limit: 1000, cursor }); r.blobs.forEach(b => { const k = b.pathname.slice(IBX.length).replace(/\.json$/, ""); if (keys.has(k)) out[k] = b; }); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
+  do { const r = await list({ prefix: pre, limit: 1000, cursor }); r.blobs.forEach(b => { const k = b.pathname.slice(pre.length).replace(/\.json$/, ""); if (keys.has(k)) out[k] = b; }); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
   await Promise.all(Object.entries(out).map(async ([k, b]) => { try { const r = await fetch(b.url + "?v=" + new Date(b.uploadedAt).getTime(), { cache: "no-store" }); out[k] = r.ok ? await r.json() : { state: "?" }; } catch (e) { out[k] = { state: "?" }; } }));
   return out;
 }
@@ -56,15 +65,18 @@ async function watches() {
   do { const r = await list({ prefix: WAT, limit: 1000, cursor }); bl.push(...r.blobs); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
   return (await Promise.all(bl.map(async b => { try { const r = await fetch(b.url + "?v=" + new Date(b.uploadedAt).getTime(), { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } }))).filter(Boolean);
 }
-const saveClaim = (key, data, over) => put(IBX + key + ".json", JSON.stringify(data), { access: "public", addRandomSuffix: false, allowOverwrite: !!over, contentType: "application/json", cacheControlMaxAge: 0 });
-async function conf() { const c = (await loadDrive()).data; return c && c.url && c.key ? c : null; }
+const TOA = "team/toapp/";
+// "26-014 Job name" -> "26-014" (2-digit year, dash, 3 or 4 digits, then a space, dash or the end)
+export const jobNoIn = s => (/^\s*(\d{2}-\d{3,4})(?=$|[\s\-_.,:])/.exec(String(s || "")) || [])[1] || "";
+const saveClaim = (key, data, over, pre = IBX) => put(pre + key + ".json", JSON.stringify(data), { access: "public", addRandomSuffix: false, allowOverwrite: !!over, contentType: "application/json", cacheControlMaxAge: 0 });
+export async function conf() { const c = (await loadDrive()).data; return c && c.url && c.key ? c : null; }
 
 export async function GET(request) {
   try {
     const who = await whoIs(request) || who0, u = new URL(request.url), op = u.searchParams.get("op") || "status";
     if (!canAi(who)) return bad("Starting a job from a Drive folder is for Admin and Estimator logins.", 403);
     const c = await conf();
-    if (op === "status") return Response.json({ set: !!c, by: c ? c.by : "", at: c ? c.savedAt : "", email: c ? c.email || "" : "", inbox: c && c.inbox && c.inbox.id ? c.inbox : null }, { headers: H });
+    if (op === "status") return Response.json({ set: !!c, by: c ? c.by : "", at: c ? c.savedAt : "", email: c ? c.email || "" : "", inbox: c && c.inbox && c.inbox.id ? c.inbox : null, jf: c && c.jf ? c.jf : null }, { headers: H });
     if (!c) return bad("The Drive helper isn't set up yet. An Admin sets it up once: Admin > Company & settings > Google Drive folders.", 409);
     if (op === "list") {
       const id = folderId(u.searchParams.get("folder")); if (!id) return bad("That doesn't look like a Google Drive folder link. In Drive, open the job folder, tap Share > Copy link, and paste it here.");
@@ -83,6 +95,14 @@ export async function GET(request) {
       const cl = await claims(new Set(Object.keys(bids)));
       const out = Object.values(bids).map(b => ({ ...b, claim: cl[b.key] || null })).sort((a, b) => a.newest.localeCompare(b.newest));
       return Response.json({ inbox: { ...ib, name: o.name || ib.name }, bids: out }, { headers: H });
+    }
+    if (op === "toapp") {
+      const jf = c.jf && c.jf.to ? c.jf : null; if (!jf || !jf.on) return Response.json({ jf, files: [], marks: {} }, { headers: H });
+      const o = await ask(c, { op: "list", id: jf.to, all: 1 });
+      const files = (o.files || []).map(f => { const parts = String(f.path || "").split(" / ").filter(Boolean), folder = parts[0] || "";
+        return { id: f.id, name: f.name, size: f.size, at: f.at, mime: f.mime || "", folder, no: jobNoIn(folder), path: parts.slice(1).join(" / ") }; });
+      const marks = await claims(new Set(files.map(f => String(f.id))), TOA);
+      return Response.json({ jf: { ...jf, toName: o.name || jf.toName }, files, marks }, { headers: H });
     }
     if (op === "watches") return Response.json({ watches: await watches() }, { headers: H });
     if (op === "get") {
@@ -114,6 +134,20 @@ export async function POST(request) {
         await saveClaim(key, rec, true); return Response.json({ ok: true, claim: rec }, { headers: H });
       }
     }
+    if (b.op === "toapp-mark") {
+      if (!canAi(who)) return bad("Reading the To App folder is for Admin and Estimator logins.", 403);
+      const file = String(b.file || ""), state = String(b.state || "");
+      if (!/^[\w-]{10,80}$/.test(file) || !["start", "done", "fail", "skip"].includes(state)) return bad("Which file?");
+      const rec = { state, name: String(b.name || "").slice(0, 200), job: String(b.job || "").slice(0, 80), by: who.n || "Office", at: new Date().toISOString(), ...(b.why ? { why: String(b.why).slice(0, 500) } : {}), ...(b.result ? { result: String(b.result).slice(0, 40) } : {}) };
+      if (state !== "start") { await saveClaim(file, rec, true, TOA); return Response.json({ ok: true, mark: rec }, { headers: H }); }
+      try { await saveClaim(file, rec, false, TOA); return Response.json({ ok: true, mark: rec }, { headers: H }); }
+      catch (e) {
+        if (!/exist/i.test(String(e && e.message))) throw e;
+        const was = (await claims(new Set([file]), TOA))[file] || {};
+        if (!(was.state === "start" && Date.now() - new Date(was.at || 0).getTime() > 3 * 3600e3)) return Response.json({ error: `${was.by || "Another computer"} already has this file.`, mark: was }, { status: 409, headers: H });
+        await saveClaim(file, rec, true, TOA); return Response.json({ ok: true, mark: rec }, { headers: H });
+      }
+    }
     if (b.op === "watch") {
       if (!canAi(who)) return bad("Watching a job's Drive folder is for Admin and Estimator logins.", 403);
       const job = String(b.job || ""), folder = folderId(b.folder); if (!okJob(job) || !folder) return bad("Which job and folder?");
@@ -127,11 +161,17 @@ export async function POST(request) {
     if (b.op === "inbox") {
       const c = await conf(); if (!c) return bad("Set up the Drive helper first.", 409);
       const id = folderId(b.folder);
-      if (!id) { await saveDrive({ url: c.url, key: c.key, email: c.email || "", by: c.by, inbox: null }); return Response.json({ inbox: null }, { headers: H }); }
+      if (!id) { await saveDrive({ url: c.url, key: c.key, email: c.email || "", by: c.by, inbox: null, jf: c.jf || null }); return Response.json({ inbox: null }, { headers: H }); }
       const o = await ask(c, { op: "list", id });
       const inbox = { id, name: o.name || "Bid inbox", on: b.on !== false, auto: !!b.auto, ai: !!b.ai, by: who.n || "Admin", at: new Date().toISOString() };
-      await saveDrive({ url: c.url, key: c.key, email: c.email || "", by: c.by, inbox });
+      await saveDrive({ url: c.url, key: c.key, email: c.email || "", by: c.by, inbox, jf: c.jf || null });
       return Response.json({ inbox, files: (o.files || []).length }, { headers: H });
+    }
+    if (b.op === "jobfolders") {
+      const c = await conf(); if (!c || !c.jf) return bad("Set up the Drive helper with the To App and From App folders first.", 409);
+      const jf = { ...c.jf, on: b.on !== false, by: who.n || "Admin", at: new Date().toISOString() };
+      await saveDrive({ url: c.url, key: c.key, email: c.email || "", by: c.by, inbox: c.inbox || null, jf });
+      return Response.json({ jf }, { headers: H });
     }
     if (b.op === "clear") { await saveDrive({ url: "", key: "", inbox: null, by: who.n || "Admin" }); return Response.json({ set: false }, { headers: H }); }
     if (b.op !== "set") return bad("Unknown request.");
@@ -140,7 +180,14 @@ export async function POST(request) {
     if (key.length < 20) return bad("The key is missing. Copy the helper script again from this page.");
     const o = await ask({ url, key }, { op: "ping" });
     const old = await conf().catch(() => null);
-    await saveDrive({ url, key, email: o.who || "", by: who.n || "Admin", inbox: (old && old.inbox) || null });
-    return Response.json({ set: true, email: o.who || "" }, { headers: H });
+    // v267: a version 2 helper says which To App / From App folders were written into it (the only ones it will use)
+    let jf = null;
+    if (o.toApp || o.fromApp) {
+      if (o.toApp && o.toApp === o.fromApp) return bad("To App and From App must be two different folders. Copy the helper script again and paste two different folder links.");
+      if (o.toInFrom) return bad("The To App folder is inside From App. Pick two separate folders.");
+      jf = { to: o.toApp || "", toName: o.toName || "", from: o.fromApp || "", fromName: o.fromName || "", on: true, ver: +o.ver || 2, by: who.n || "Admin", at: new Date().toISOString() };
+    }
+    await saveDrive({ url, key, email: o.who || "", by: who.n || "Admin", inbox: (old && old.inbox) || null, jf });
+    return Response.json({ set: true, email: o.who || "", jf }, { headers: H });
   } catch (e) { return bad(e.message || "Couldn't save that.", 502); }
 }
