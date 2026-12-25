@@ -683,8 +683,19 @@ html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn, #repl
 .mk-inst-run { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
 .mk-inst-run.r { stroke: #2f9e44; } .mk-inst-run.w { stroke: #9c36b5; } .mk-inst-run.x { stroke: #e03131; opacity: .7; }
 .mk-bid-run { fill: none; stroke: #868e96; stroke-dasharray: 6 5; opacity: .6; }
-.btn.tool.instbad-tool { color: #c92a2a; border-color: #e03131; }
-.btn.tool.instbad-tool[aria-pressed="true"] { background: #e03131; border-color: #e03131; color: #fff; }
+.inst-picks { display: grid; gap: 10px; margin: 6px 0 4px; }
+.inst-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 16px; font-size: 1.15rem; font-weight: 700; text-align: left; border-radius: 12px; border: 2px solid #ced4da; background: #fff; color: #1d2731; cursor: pointer; }
+.inst-pick .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; border: 3px solid currentColor; background: #fff; }
+.inst-pick small { display: block; font-weight: 500; font-size: .8rem; color: #495057; }
+.inst-pick.r { border-color: #2f9e44; color: #1b6e2f; } .inst-pick.t { border-color: #1c7ed6; color: #1864ab; } .inst-pick.w { border-color: #9c36b5; color: #862e9c; } .inst-pick.x { border-color: #e03131; color: #c92a2a; } .inst-pick.f { border-color: #2f9e44; background: #2f9e44; color: #fff; } .inst-pick.f .dot { background: #2f9e44; }
+.inst-pick.now { box-shadow: inset 0 0 0 3px currentColor; } .inst-pick.now::after { content: "← now"; margin-left: auto; font-size: .85rem; font-weight: 600; }
+.inst-pick.r .dot, .inst-pick.t .dot, .inst-pick.w .dot, .inst-pick.x .dot { background: currentColor; }
+.inst-key { position: absolute; left: 10px; bottom: 10px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; max-width: calc(100% - 20px); padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.96); color: #1d2731; box-shadow: 0 2px 10px rgba(0,0,0,.25); font-size: .9rem; }
+.inst-key .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .inst-key .k i { width: 13px; height: 13px; border-radius: 50%; border: 3px solid; display: inline-block; } .inst-key .k i.ln { width: 20px; height: 6px; border-radius: 3px; border: 0; }
+.inst-key .pc { font-weight: 800; white-space: nowrap; } .inst-key .btn { font-weight: 700; }
+html.ph-lay .inst-key { bottom: 74px; font-size: .85rem; }
+@media (max-width: 760px) { .inst-key { bottom: 74px; font-size: .85rem; } }
+.inst-steps { font-weight: 700; color: #c92a2a; }
 .ts-table td.inst-w { color: #862e9c; font-weight: 700; }
 .inst-bars { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 52px; gap: 6px 12px; align-items: center; margin: 4px 0 6px; }
 .inst-bars .ib-name { font-weight: 600; } .inst-bars .ib-pct { text-align: right; font-weight: 700; }
@@ -1492,7 +1503,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       </span>
     </div>
     <section class="viewer" id="viewer">
-      <div class="stage" id="stage"><div class="old-tint" aria-hidden="true"></div><div class="old-bar no-print" id="oldBar" hidden role="status"><span id="oldText"></span><button class="btn sm" type="button" id="oldNext">Older ›</button><button class="btn sm old-back" type="button" id="oldBack">Back to newest</button></div><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
+      <div class="stage" id="stage"><div class="old-tint" aria-hidden="true"></div><div class="inst-key no-print" id="instKey" hidden></div><div class="old-bar no-print" id="oldBar" hidden role="status"><span id="oldText"></span><button class="btn sm" type="button" id="oldNext">Older ›</button><button class="btn sm old-back" type="button" id="oldBack">Back to newest</button></div><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
       <div class="selbar pnl-wiz" id="pnlWiz" hidden role="status">
         <span id="pnlWizT"></span>
         <button class="btn sm" id="pnlWizSkip" type="button">Skip</button>
@@ -1583,8 +1594,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
             <button class="btn tool pin-tool" id="pinBtn" type="button" aria-pressed="false" title="Location pin: click a spot on the drawing and type a label (like “Stub up here”), so the guys can find it. Click a pin again to change or remove its label (P)">📍 Drop pin</button>
             <button class="btn tool pin-find" id="pinFindBtn" type="button" title="Find pins: every sheet with pins on it, and how many aren't marked in the field yet. Click one to go to it.">Find pins</button>
           </div>
-          <button class="btn tool inst-tool" id="instBtn" type="button" aria-pressed="false" hidden title="Rough-in / trim-out: tap a light, receptacle or any count: 1st tap = roughed in (green R), 2nd = trimmed out (blue T), 3rd = not started. Tap a conduit run: 1st = conduit in (green), 2nd = wire pulled and terminated (purple W). A red one goes back to how it was once it's fixed">✓ Rough / Trim</button>
-          <button class="btn tool instbad-tool" id="instBadBtn" type="button" aria-pressed="false" hidden title="Not good enough: tap a count or a conduit run that has a problem. It turns red, you take a picture and circle the problem, and it goes to the person who has to fix it">✕ Not good enough</button>
+          <button class="btn tool inst-tool" id="instBtn" type="button" aria-pressed="false" hidden title="Mark work done: tap any light, receptacle, count or conduit run you worked on and pick what's done (roughed in, trimmed out, conduit in, wire pulled, or not good enough)">✓ Mark work done</button>
           <button class="btn tool" id="instBidBtn" type="button" aria-pressed="true" hidden title="Show or hide our bid's counts (faded, with a dotted ring) on this field side, so they can be checked off too. They never add to the field's Count sheet.">Bid counts: shown</button>
           <button class="btn tool sk-tool" id="drawBtn" type="button" aria-pressed="false" title="Sketch: draw freehand on any sheet, like a scratch sheet or a photo. Erase takes a line off (D)">✏️ Sketch</button>
           <button class="btn tool cl-tool" id="cloudBtn" type="button" aria-pressed="false" title="Cloud note: drag a box (or just tap) on the drawing and type a note. It shows inside a shaded cloud. Tap a cloud to change or delete it.">☁️ Cloud note</button>
@@ -1897,7 +1907,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div id="msgGoneBox" hidden><p class="hint" id="msgGoneHint">Everything that was deleted, who deleted it and when. Only the COO and CEO see this. Tap Bring it back to put it back for everyone.</p><ul class="msg-list" id="msgGoneList"></ul></div>
     <div id="msgThreadBox" hidden>
       <p class="msg-meta" id="msgThHead"></p>
-      <div class="row"><button class="btn sm" type="button" id="msgBack">Back</button><button class="btn sm primary" type="button" id="msgShow">Show on the drawing</button><button class="btn sm warn" type="button" id="msgDel" hidden>Delete the whole conversation</button></div>
+      <div class="row"><button class="btn sm" type="button" id="msgBack">Back</button><button class="btn sm primary" type="button" id="msgShow">Show on the drawing</button><button class="btn sm inst-fixbtn" type="button" id="msgFixed" hidden style="background:#2f9e44;border-color:#2f9e44;color:#fff;font-weight:700">✓ It's fixed</button><button class="btn sm warn" type="button" id="msgDel" hidden>Delete the whole conversation</button></div>
       <div class="msg-thread" id="msgThread"></div>
       <textarea id="msgReply" maxlength="4000"></textarea>
       <div class="photo-row"><label class="btn sm" id="replyPhotoL">📷 <span>Take photo</span><input type="file" accept="image/*" capture="environment" id="replyPhotoIn" hidden></label><label class="btn sm" id="replyShotL" title="Pick a screenshot or picture you already have. You can also paste one (Ctrl + V) into the message box.">🖼️ <span>Add screenshot</span><input type="file" accept="image/*" id="replyShotIn" hidden></label><span class="photo-prev" id="replyPhotoPrev"></span></div>
@@ -2484,6 +2494,14 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pfOpen"> Only pins not marked yet</label>
     <div class="trk-wrap"><ul class="fw-list" id="pfList"></ul></div>
     <div class="actions"><button class="btn" type="button" id="pfClose">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="instModal" hidden role="dialog" aria-modal="true" aria-labelledby="instTitle">
+  <div class="modal-card inst-card">
+    <h2 id="instTitle">Mark work done</h2>
+    <p class="hint" id="instWho"></p>
+    <div class="inst-picks" id="instPicks"></div>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="instCancel">Close</button></div>
   </div>
 </div>
 <div class="modal" id="pinModal" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
@@ -9174,7 +9192,7 @@ function setTool(t, dev) {
   if (t && hlMode) setHl(hlMode);
   const p = pages[current];
   if (t && t !== "calibrate" && !p) return;
-  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : []), ...(instCan() ? ["inst"] : []), ...(instBadCan() ? ["instbad"] : [])].includes(t)) return fieldNo();
+  if (fieldMode && t && ![...(can("scale") ? ["measure", "calibrate"] : []), ...(can("marks") ? ["place", "run", "erase", "pin"] : []), ...(instCan() ? ["inst"] : [])].includes(t)) return fieldNo();
   if (fieldMode && t === "measure" && !p.ftPerPx && !can("scale")) return toast("This sheet has no scale set yet, so it can't be measured.");
   if ((t === "measure" || t === "run") && !p.ftPerPx) { openScale(t); return; }
   if (t && tool === t && t !== "calibrate" && (t !== "place" || placeType === dev)) t = null; // clicking the active tool turns it off
@@ -9187,7 +9205,6 @@ function setTool(t, dev) {
   $("eraseBtn").setAttribute("aria-pressed", tool === "erase");
   $("pinBtn").setAttribute("aria-pressed", tool === "pin");
   $("instBtn").setAttribute("aria-pressed", tool === "inst");
-  $("instBadBtn").setAttribute("aria-pressed", tool === "instbad");
   $("drawBtn").setAttribute("aria-pressed", tool === "draw");
   $("cloudBtn").setAttribute("aria-pressed", tool === "cloud");
   renderCounts(); renderWires();
@@ -9196,7 +9213,7 @@ function setTool(t, dev) {
 }
 function updateHint() {
   const h = $("toolHint"), t = $("toolHintText"), p = pages[current];
-  h.hidden = !tool;
+  h.hidden = !tool || tool === "inst"; // v265: Mark work done says what to do in its own color key bar
   $("finishBtn").hidden = tool !== "run";
   $("undoBtn").hidden = !((tool === "run" && draft.length) || (tool === "place" && placed.length));
   $("undoBtn").textContent = tool === "place" ? "Undo last" : "Undo point";
@@ -9211,8 +9228,7 @@ function updateHint() {
   else if (tool === "draw") skHint(t);
   else if (tool === "cloud") t.textContent = "Drag a box where the note goes (or just tap the spot), then type your note. Tap a cloud to change or delete it.";
   else if (tool === "pin") t.textContent = "Click the spot on the drawing, then pick what it is. Click any pin to change it or mark it done in the field.";
-  else if (tool === "inst") t.innerHTML = `Tap a count: <b style="color:#2f9e44">roughed in (R)</b>, then <b style="color:#1c7ed6">trimmed out (T)</b>. Tap a run: <b style="color:#2f9e44">conduit in</b>, then <b style="color:#9c36b5">wire pulled &amp; terminated (W)</b>. Tap again to go back.${instHintBar()}`;
-  else if (tool === "instbad") t.innerHTML = `Tap the count or conduit run that <b style="color:#e03131">isn't good enough</b>. Then take a picture, circle the problem and send it to who fixes it.`;
+  else if (tool === "inst") t.innerHTML = `<b>Tap anything you worked on</b> (a light, receptacle or conduit run) and pick what's done.${instHintBar()}`;
   else if (tool === "calibrate") t.textContent = draft.length ? "Now click the other end of the known dimension." : "Click one end of a dimension you know.";
   else if (tool === "measure") {
     const m = lastMeasure && lastMeasure.pageId === p.id && !draft.length ? lastMeasure.pts : live;
@@ -9365,7 +9381,6 @@ $("overlay").addEventListener("click", e => {
   }
   if (tool === "pin") { if (e.detail > 1) return; return pinClick(p, q); }
   if (tool === "inst") { if (e.detail > 1) return; return instClick(p, q); }
-  if (tool === "instbad") { if (e.detail > 1) return; return instBadClick(p, q); }
   if (tool === "cloud") return; // v224 cloud notes use the pointer handlers in the Cloud note section
   if (tool === "draw") return; // drawn with the finger or mouse held down (pointer handlers in the Sketch section)
   if (tool === "erase") {
@@ -9417,7 +9432,6 @@ $("undoBtn").onclick = () => {
 $("eraseBtn").onclick = () => setTool("erase");
 $("pinBtn").onclick = () => setTool("pin");
 $("instBtn").onclick = () => setTool("inst");
-$("instBadBtn").onclick = () => setTool("instbad");
 $("instBidBtn").onclick = () => { lsSet("aj-inst-bid", instBidOn() ? "0" : null); instVis(); drawOverlay(); };
 $("drawBtn").onclick = () => setTool("draw");
 $("cloudBtn").onclick = () => setTool("cloud");
@@ -13110,7 +13124,7 @@ $("labelForm").addEventListener("submit", e => {
 const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
   ["prop", "Proposal", "quote send customer price"], ["rate", "Labor rates", "hours table"], ["asm", "Parts lists", "assemblies boxes rings"], ["ug", "Underground sub", "trench ditch"], ["notes", "Notes list", "highlights"]];
 const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["docBtn", "documents scope letter addendum addenda specs search"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
-  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "rough in trim out installed green blue done progress conduit wire pulled terminated percent"], ["instBadBtn", "not good enough red problem fix redo punch photo"],
+  ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "mark work done rough in trim out installed green blue progress conduit wire pulled terminated percent not good enough red fix"], 
   ["hlYBtn", "highlight"], ["hlRBtn", "highlight supplier"], ["hlQBtn", "rfi question request for information engineer gc"], ["roomBtn", "typical repeat"], ["replBtn", "addendum revision revised"], ["lblBtn", "name sheets title block"], ["symBtn", "auto count symbols"],
   ["pnlBtn", "breakers panel schedule"], ["schedBtn", "fixture schedule lights"], ["impBtn", "import excel csv other app"], ["addCountBtn", "new count fixture type"], ["addWireBtn", "new conduit wire type"]];
 const QS_ICO = { count: '<svg viewBox="-10 -10 20 20"><circle r="6" fill="currentColor"/></svg>', new: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>',
@@ -15067,7 +15081,7 @@ async function admCall(body) {
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
-  { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "#instBadBtn" },
+  { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
 const ffSet = () => { try { return JSON.parse(lsGet("aj-field-feats") || "{}") || {}; } catch (e) { return {}; } };
@@ -15326,7 +15340,7 @@ function markupPhoto(ph) {
     $("pmUndo").onclick = () => { strokes.pop(); paint(); };
     $("pmClear").onclick = () => { strokes.length = 0; paint(); };
     $("pmDone").onclick = () => { $("pmModal").hidden = true; ph.strokes = strokes; done(finishPhoto(ph)); };
-    $("pmTitle").textContent = L("Draw on the photo"); $("pmHint").textContent = instBadPend ? "Circle the problem so they know what to fix." : L("Circle or point at what your question is about."); $("pmUndo").textContent = L("Undo"); $("pmClear").textContent = L("Clear"); $("pmDone").textContent = L("Done");
+    $("pmTitle").textContent = L("Draw on the photo"); $("pmHint").textContent = instBadPend ? "Step 2 of 3: circle the problem with your finger, then tap Done." : L("Circle or point at what your question is about."); $("pmUndo").textContent = L("Undo"); $("pmClear").textContent = L("Clear"); $("pmDone").textContent = L("Done");
     paint(); $("pmModal").hidden = false;
   });
 }
@@ -15334,7 +15348,7 @@ function photoPicker(inId, prevId, errId, set) {
   // a camera photo, a screenshot or picture picked from the computer or phone, or one pasted in: all get the same draw-on box and stamp
   const use = async f => {
     $(errId).textContent = L("Getting the photo ready…");
-    try { const p = await markupPhoto(await loadPhoto(f)); set(p); $(errId).textContent = ""; showPrev(); }
+    try { const p = await markupPhoto(await loadPhoto(f)); set(p); $(errId).textContent = ""; showPrev(); if (instBadPend && errId === "sendMsg") instStep(3); }
     catch (err) { $(errId).textContent = "That picture couldn't be opened."; }
   };
   const pick = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) use(f); };
@@ -15424,7 +15438,7 @@ $("sendForm").addEventListener("submit", async e => {
   const to = [...$("sendTo").querySelectorAll("input:checked")].map(c => c.value), text = $("sendText").value.trim(), pg = pages.find(x => x.id === sendPage);
   if (!to.length) return $("sendMsg").textContent = L("Pick who it goes to.");
   if (!text && !sendPhoto) return $("sendMsg").textContent = L("Type a message or add a photo.");
-  if (instBadPend && !sendPhoto) return $("sendMsg").textContent = "Add a picture of the problem first (📷 Take photo), and circle it.";
+  if (instBadPend && !sendPhoto) return instStep(1, true);
   $("sendMsg").textContent = L("Sending…"); $("sendGo").disabled = true;
   try {
     const r = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -15562,6 +15576,7 @@ function drawThread() {
   msgTabs(""); $("msgTabs").hidden = true;
   $("msgListBox").hidden = true; $("msgThreadBox").hidden = false; $("msgErr").textContent = "";
   $("msgThHead").textContent = `${n.jobName || ""} · ${L("Sheet")} ${n.pageName || ""} · ${whoLine(n)}`;
+  $("msgFixed").hidden = !instFixable(n);
   $("msgDel").hidden = !can("notesdel"); delete $("msgDel").dataset.sure; $("msgDel").textContent = L("Delete the whole conversation");
   const box = $("msgThread"); box.replaceChildren();
   n.msgs.forEach((m, i) => {
@@ -15607,6 +15622,7 @@ $("msgSend").onclick = async () => {
   finally { $("msgSend").disabled = false; }
 };
 $("msgShow").onclick = () => { const n = notes.find(x => x.id === noteOpen); if (n) showNote(n); };
+$("msgFixed").onclick = () => { const n = notes.find(x => x.id === noteOpen); if (n) instFixFromNote(n); };
 async function showNote(n) {
   $("msgModal").hidden = true;
   if (jobKey() !== n.job) {
@@ -16172,14 +16188,29 @@ function instRuns(p, withBid) {
 }
 const instFt = (p, r) => (r.px || polyLen(r.pts)) * (p.ftPerPx || 0);
 function instVis() {
-  const on = instOnHere(), b = $("instBtn"), bad = $("instBadBtn"), bb = $("instBidBtn"), tab = $("tsInstTab");
+  const on = instOnHere(), b = $("instBtn"), bb = $("instBidBtn"), tab = $("tsInstTab");
   if (b) b.hidden = !on || !can("inst");
-  if (bad) bad.hidden = !instBadCan();
   const hasBid = on && pages.some(p => instBidOf(p).length || instBidRuns(p).length);
   if (bb) { bb.hidden = !hasBid; bb.setAttribute("aria-pressed", instBidOn()); bb.textContent = instBidOn() ? "Bid counts: shown" : "Bid counts: hidden"; }
   if (tab) tab.hidden = !on;
-  if ((!on && tool === "inst") || (tool === "instbad" && !instBadCan())) setTool(null);
+  if (!on && tool === "inst") setTool(null);
   if (!on && tsView === "inst") tsView = "count";
+  instKeyShow();
+}
+// always on the drawing (field side): what the colors mean, how much of the job is done, and the button to start
+function instKeyShow() {
+  const box = $("instKey"); if (!box) return;
+  const on = instOnHere() && !!pages[current];
+  box.hidden = !on; if (!on) return;
+  const pr = instProgress(), pc = Math.round(pr.total), mine = can("inst"), act = tool === "inst";
+  const k = (c, t, ln) => `<span class="k"><i class="${ln ? "ln" : ""}" style="${ln ? "background" : "border-color"}:${c}"></i>${t}</span>`;
+  box.innerHTML = (act ? `<b style="flex-basis:100%">👉 Tap anything you worked on (a light, receptacle or conduit run) and pick what's done.</b>` : "")
+    + (mine ? `<button class="btn sm ${act ? "" : "primary"}" type="button" id="instKeyGo">${act ? "✓ Done marking" : "✓ Mark work done"}</button>` : "")
+    + k("#2f9e44", "Roughed in") + k("#1c7ed6", "Trimmed out") + k("#2f9e44", "Conduit in", 1) + k("#9c36b5", "Wire pulled", 1) + k("#e03131", "Needs fixing")
+    + `<span class="pc"><span class="inst-hbar" aria-hidden="true"><i style="width:${pc}%"></i></span>Job ${pc}% done</span>`
+    + `<button class="btn sm" type="button" id="instKeyLeft">See what's left</button>`;
+  const go = $("instKeyGo"); if (go) go.onclick = () => setTool(act ? null : "inst");
+  $("instKeyLeft").onclick = () => { openTakeoff("inst"); };
 }
 // the count or run under a tap (counts first: they sit on top of the runs)
 function instHit(p, q) {
@@ -16193,40 +16224,70 @@ function instHit(p, q) {
 }
 const instName = h => h.run ? (h.r.name || (wireOf(h.r.typeId) ? wireLabel(wireOf(h.r.typeId)) : "Conduit run")) : (devInfo(h.v.t) ? nameOf(devInfo(h.v.t)) : "Count");
 function instSet(key, rec) { fieldLayer.inst = { ...(fieldLayer.inst || {}), [key]: rec }; fieldTouch(); drawOverlay(); if (!$("takeoffModal").hidden && tsView === "inst") renderTakeoff(); }
+// tap an item: a window with big plain buttons for what's done (no counting taps, no second tool)
+let instEd = null;
 function instClick(p, q) {
-  if (!instCan()) return toast("Your position can't mark rough-in or trim-out. An admin can turn it on in Admin > Positions.");
+  if (!instCan()) return toast("Your position can't mark work done. An admin can turn it on in Admin > Positions.");
   const h = instHit(p, q);
   if (!h) return toast("Tap right on a light, receptacle, other count or conduit run.");
-  const cur = instOf(h.key), T = h.run ? INST_RUN_TXT : INST_TXT;
-  if (cur.s === 3) { // red: fixed, back to how it was
-    const s = cur.prev || 0; instSet(h.key, { s, by: teamWho || "", at: Date.now(), fixed: 1 });
-    return toast(`${instName(h)}: fixed, back to ${T[s].toLowerCase()}.`);
-  }
-  const s = (cur.s + 1) % 3; instSet(h.key, { s, by: teamWho || "", at: Date.now() });
-  updateHint();
-  toast(`${instName(h)}: ${s ? T[s].toLowerCase() : "back to not started"}${s === 1 ? " (green)" : s === 2 ? (h.run ? " (purple W)" : " (blue T)") : ""}.`);
+  instOpen(p, h);
 }
+function instOpen(p, h) {
+  const cur = instOf(h.key), T = h.run ? INST_RUN_TXT : INST_TXT, red = cur.s === 3;
+  instEd = { p, h };
+  $("instTitle").textContent = instName(h);
+  $("instWho").textContent = `Sheet ${p.name || pages.indexOf(p) + 1}${h.bid ? " · from the bid" : ""} · ${T[cur.s]}${cur.by ? " (" + cur.by + (cur.at ? ", " + new Date(cur.at).toLocaleDateString() : "") + ")" : ""}`;
+  const opts = h.run ? [[1, "r", "Conduit in", "The conduit is installed"], [2, "w", "Wire pulled & terminated", "Wire is in and landed both ends"]]
+    : [[1, "r", "Roughed in", "Box, conduit or whip is in"], [2, "t", "Trimmed out", "Device or fixture is in and working"]];
+  const L0 = [];
+  if (red) L0.push([cur.prev || 0, "f", "✓ Fixed", `Puts it back to ${T[cur.prev || 0].toLowerCase()}`, true]);
+  opts.forEach(o => L0.push(o));
+  if (!red && instBadCan()) L0.push([3, "x", "Not good enough", "Take a picture, circle the problem, send it to who fixes it"]);
+  L0.push([0, "", "Not started", ""]);
+  const box = $("instPicks"); box.replaceChildren();
+  L0.forEach(([s, c, t, sub, fix]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = `inst-pick ${c}${!fix && s === cur.s && !(red && s !== 3) ? " now" : ""}`; b.dataset.s = s;
+    b.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
+    b.onclick = () => instPick(s, fix);
+    box.appendChild(b);
+  });
+  $("instModal").hidden = false;
+}
+function instPick(s, fixed) {
+  const e = instEd; if (!e) return;
+  $("instModal").hidden = true; instEd = null;
+  const { p, h } = e, T = h.run ? INST_RUN_TXT : INST_TXT;
+  if (s === 3) return instBadStart(p, h);
+  const was = instOf(h.key);
+  instSet(h.key, { s, by: teamWho || "", at: Date.now(), ...(fixed ? { fixed: 1 } : {}) });
+  if (fixed && was.note) instFixReply(was.note);
+  updateHint();
+  toast(fixed ? `${instName(h)}: fixed.` : `${instName(h)}: ${T[s].toLowerCase()}.`);
+}
+$("instCancel").onclick = () => { $("instModal").hidden = true; instEd = null; };
 let instBadPend = null; // { key, prev, name, page } while the Send window is open for a red mark
-function instBadClick(p, q) {
-  if (!instBadCan()) return toast("Your position can't mark work as not good enough. An admin can turn it on in Admin > Positions.");
+function instStep(n, nag) {
+  const t = n === 1 ? "Step 1 of 3: take a picture of the problem (📷 Take photo)." : n === 2 ? "Step 2 of 3: circle the problem on the picture." : "Step 3 of 3: check who fixes it, then tap Send.";
+  $("sendMsg").innerHTML = `<span class="inst-steps">${esc((nag ? "First, " : "") + t)}</span>`;
+}
+function instBadStart(p, h) {
   if (!teamOn || !job) return toast(L("Messages can only be sent once this job is saved online."));
-  const h = instHit(p, q);
-  if (!h) return toast("Tap right on the count or conduit run that has the problem.");
-  const cur = instOf(h.key); if (cur.s === 3) return toast(`${instName(h)} is already marked red. Once it's fixed, tap it with ✓ Rough / Trim.`);
+  const cur = instOf(h.key), T = h.run ? INST_RUN_TXT : INST_TXT;
   const pts = h.run ? h.r.pts : [[h.v.x, h.v.y]], xs = pts.map(a => a[0]), ys = pts.map(a => a[1]), pad = 30 / k;
   const rect = { x: Math.round(Math.min(...xs) - pad), y: Math.round(Math.min(...ys) - pad), w: Math.round(Math.max(...xs) - Math.min(...xs) + pad * 2), h: Math.round(Math.max(...ys) - Math.min(...ys) + pad * 2) };
-  const name = instName(h), T = h.run ? INST_RUN_TXT : INST_TXT;
-  setTool(null);
+  const name = instName(h);
+  if (tool) setTool(null);
   sendDraft = rect;
   const pr = openSend(p, rect);
   instBadPend = { key: h.key, prev: cur.s || 0, name, page: p.id, last: cur.by || "" };
+  instStep(1);
   sendPrev.pick(); // straight to the camera, like Ask with a photo
   pr.then(() => {
     if (!instBadPend || instBadPend.key !== h.key) return;
-    $("sendText").value = `❌ Not good enough: ${name} on sheet ${p.name || pages.indexOf(p) + 1}${cur.s ? ` (was ${T[cur.s].toLowerCase()}${cur.by ? " by " + cur.by : ""})` : ""}. Please fix it, then tap it with ✓ Rough / Trim.`;
+    $("sendText").value = `❌ Not good enough: ${name} on sheet ${p.name || pages.indexOf(p) + 1}${cur.s ? ` (was ${T[cur.s].toLowerCase()}${cur.by ? " by " + cur.by : ""})` : ""}. Please fix it, then tap ✓ It's fixed.`;
     // the person who last marked it is checked to get it back
     if (cur.by && people) { const who = people.find(x => x.name === cur.by); const cb = who && $("sendTo").querySelector(`input[value="${CSS.escape(who.id)}"]`); if (cb) cb.checked = true; }
-    $("sendMsg").textContent = "Take a picture of the problem and circle it. Pick who fixes it.";
+    instStep(sendPhoto ? 3 : 1);
   });
 }
 function instBadSent(noteId, to) {
@@ -16234,8 +16295,30 @@ function instBadSent(noteId, to) {
   instSet(b.key, { s: 3, prev: b.prev, by: teamWho || "", at: Date.now(), note: noteId || "", to: (to || []).slice(0, 10) });
   return true;
 }
+// the message the fixer gets: "✓ It's fixed" opens the job and puts the red one back
+const instFixable = n => !!n && can("inst") && /^❌ Not good enough/.test(String((n.msgs && n.msgs[0] && n.msgs[0].text) || "")) && !(n.msgs || []).some(m => /^✓ Fixed/.test(m.text || ""));
+const instRedByNote = id => Object.entries(fieldLayer.inst || {}).find(([, r]) => r.note === id && r.s === 3);
+async function instFixFromNote(n) {
+  $("msgFixed").disabled = true;
+  try {
+    let hit = job && jobKey() === n.job ? instRedByNote(n.id) : null;
+    if (!hit) { await showNote(n); for (let i = 0; i < 8 && !(hit = instRedByNote(n.id)); i++) { await new Promise(r => setTimeout(r, 700)); try { await fieldLoad(); } catch (e) {} } }
+    if (!hit) return toast("Couldn't find that red mark. Open the job and tap it, then pick Fixed.");
+    const [key, r] = hit;
+    instSet(key, { s: r.prev || 0, by: teamWho || "", at: Date.now(), fixed: 1 });
+    await instFixReply(n.id);
+    $("msgModal").hidden = true;
+    toast("Marked fixed. The person who flagged it gets a message.");
+  } finally { $("msgFixed").disabled = false; }
+}
+async function instFixReply(id) {
+  try {
+    const r = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "reply", id, text: `✓ Fixed by ${teamWho || "the field"}`, lang: myLang() }) });
+    const o = await r.json().catch(() => ({})); const n = notes.find(x => x.id === id); if (n && o.msg) n.msgs.push(o.msg);
+  } catch (e) {}
+}
 function instDraw(g0, p, ns) {
-  if (!instOnHere()) return;
+  if (!instOnHere()) { const kb = $("instKey"); if (kb && !kb.hidden) kb.hidden = true; return; }
   const bidOn = instBidOn(), ptsAttr = pts => pts.map(q => q.join(",")).join(" ");
   if (bidOn) instBidRuns(p).forEach(r => {
     if (!inAlt(r) || hideIds.has(r.typeId) || !r.pts || r.pts.length < 2) return;
@@ -16267,7 +16350,7 @@ function instDraw(g0, p, ns) {
     gp.appendChild(lbl(m.v.x + 10 / k, m.v.y - 9 / k, c, c === "x" ? "✕" : c === "t" ? "T" : "R"));
     gp.appendChild(svgEl("title", {}, `${nameOf(d)}: ${INST_TXT[r.s]}${when(r)}`));
     g0.appendChild(gp);
-  });
+  });  clearTimeout(instDraw.t); instDraw.t = setTimeout(instKeyShow, 120);
 }
 // category of a count type, for the percent bars
 const instCat = t => { const d = devInfo(t), c = countsList().find(x => x.id === t), cg = catOf((d && d.group) || (c && c.cat)); return cg ? cg.name : "Other"; };
@@ -17462,18 +17545,15 @@ const HELP = [
   { s: "Mark-ups & notes", t: "Turn a pin green when it's laid out", k: "pin green done marked field layout", ok: () => can("pins"), steps: [
     "Tap the pin on the drawing (with no tool picked).",
     "Tap **✓ Marked in the field (turn it green)**."] },
-  { s: "Mark-ups & notes", t: "Mark counts roughed in (green) or trimmed out (blue)", k: "rough in trim out installed green blue done progress left", ok: () => helpShown("instBtn"), steps: [
+  { s: "Mark-ups & notes", t: "Mark work done (rough-in, trim-out, conduit, wire)", k: "mark work done rough in trim out installed green blue progress conduit wire pulled terminated percent left", ok: () => helpShown("instBtn"), steps: [
     "Open the job's **🦺 Field side**.",
-    "{tools:✓ Rough / Trim}",
-    "Tap a light, receptacle or any count. 1st tap = **roughed in** (green **R**). 2nd tap = **trimmed out** (blue **T**). 3rd tap = back to not started.",
-    "Tap a conduit run. 1st tap = **conduit in** (green). 2nd tap = **wire pulled and terminated** (purple **W**).",
-    "Our bid's counts and runs show faded so you can check them off too. **Bid counts: shown** hides them.",
-    "To see the percent done for each category and the whole job, open the Count sheet and tap the **Rough / Trim** tab."] },
-  { s: "Mark-ups & notes", t: "Mark work red when it's not good enough", k: "not good enough red problem fix redo punch photo", ok: () => helpShown("instBadBtn"), steps: [
-    "On the job's **🦺 Field side**: {tools:✕ Not good enough}",
-    "Tap the count or conduit run with the problem. It turns **red**.",
-    "Take a picture, circle the problem, pick who fixes it and tap **Send**.",
-    "Once it's fixed, they tap it with **✓ Rough / Trim** and it goes back to how it was."] },
+    "Tap **✓ Mark work done** (in the color key at the bottom of the drawing, or in {tools:✓ Mark work done}).",
+    "Tap anything you worked on, then tap what's done: **Roughed in** (green), **Trimmed out** (blue), **Conduit in** (green), **Wire pulled & terminated** (purple).",
+    "The bar at the bottom shows how much of the job is done. Tap **See what's left** for every category."] },
+  { s: "Mark-ups & notes", t: "Mark work red when it's not good enough", k: "not good enough red problem fix redo punch photo", ok: () => instBadCan(), steps: [
+    "Tap **✓ Mark work done**, tap the item, then **Not good enough**.",
+    "Take a picture, circle the problem, pick who fixes it and tap **Send**. It turns **red**.",
+    "They get a message. Once it's fixed they tap **✓ It's fixed** in the message (or tap the item and pick **Fixed**)."] },
   { s: "Mark-ups & notes", t: "Fade or hide the office mark-ups", k: "office markups faded hide", ok: () => helpShown("officeMkBtn"), steps: [
     "{tools:Office mark-ups: faded}",
     "Each tap switches between faded and hidden. Nothing changes in the estimate."] },
