@@ -120,7 +120,7 @@ $("f").addEventListener("submit", async e => {
   function show(msg) {
     close();
     var d = document.createElement("div"); d.id = "tcBox";
-    var html = "<b class='t'>This is the TEST app</b><p>Nothing you do here changes the real app. Leadership app links, AI and the Drive helper are off here.</p>";
+    var html = "<b class='t'>This is the TEST app</b><p>Nothing you do here changes the real app. Leadership app links, AI and the live Drive helper are off here.</p>";
     if (st && st.done) html += "<p>Jobs, people and settings were copied from the live app <b>" + esc(when(st.at)) + "</b>" + (st.by ? " by " + esc(st.by) : "") + ".</p>";
     else html += "<p><b>The live app's jobs haven't been copied here yet.</b> Press <b>Copy from the live app</b>. It takes a few minutes. After that, sign in with your normal name and password.</p>";
     if (prs && prs.prs) {

@@ -17567,7 +17567,7 @@ const HELP = [
     "Open the test app link (bookmark it): **aj-commercial-takeoff-git-test-app-aj-ele.vercel.app**. Sign in to Vercel first if it asks.",
     "Sign in with your normal name and password. It has a copy of the live jobs, people and settings, plus the new features waiting for your OK.",
     "Tap the red **TEST APP** pill at the bottom to see which new features are in it.",
-    "Try anything. Nothing you do there changes the real app. Leadership links, AI and the Drive helper are off there.",
+    "Try anything. Nothing you do there changes the real app. Leadership links, AI and the live Drive helper are off there.",
     "To start fresh with today's live jobs, tap **TEST APP**, then **Refresh from the live app** (Admin only)."] },
   { s: "Start here", t: "Switch to the Leadership app", k: "leadership la switch other app", ok: () => helpShown("appSwitch"), steps: [
     "{top:⇄ Leadership}",
@@ -18153,7 +18153,7 @@ $("helpAllBox").onchange = e => { helpAll = e.target.checked; helpRender(); };
   function show(msg) {
     close();
     var d = document.createElement("div"); d.id = "tcBox";
-    var html = "<b class='t'>This is the TEST app</b><p>Nothing you do here changes the real app. Leadership app links, AI and the Drive helper are off here.</p>";
+    var html = "<b class='t'>This is the TEST app</b><p>Nothing you do here changes the real app. Leadership app links, AI and the live Drive helper are off here.</p>";
     if (st && st.done) html += "<p>Jobs, people and settings were copied from the live app <b>" + esc(when(st.at)) + "</b>" + (st.by ? " by " + esc(st.by) : "") + ".</p>";
     else html += "<p><b>The live app's jobs haven't been copied here yet.</b> Press <b>Copy from the live app</b>. It takes a few minutes. After that, sign in with your normal name and password.</p>";
     if (prs && prs.prs) {
