@@ -372,8 +372,36 @@ tr.cm-qrow td { padding-top: 0; }
 .help-all { font-size: 13px; color: var(--muted); }
 #helpModal { z-index: 40; }
 @media print { #helpModal { display: none !important; } }
+/* v266 Schedule tab */
+.sch-set td { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.sch-set label, .sch-with, .sch-splitk label { display: inline-flex; gap: 6px; align-items: center; }
+.sch-line td { font-weight: 700; }
+.sch-line .btn { margin-left: 8px; font-weight: 400; }
+.sch-sub td { background: color-mix(in srgb, #9c36b5 14%, transparent); }
+.sch-in { width: 64px; }
+.sch-in.over { outline: 2px solid var(--accent); font-weight: 700; }
+td.n .sch-in + small { display: block; }
+.sch-nm { max-width: 220px; }
+.sch-at { margin-left: 8px; }
+.sch-gap td { border-top: 2px dashed var(--muted); }
+.sch-covs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 6px; }
+.sch-cov.sch-other { opacity: .55; }
+.sch-money td { font-size: 13px; }
+.sch-done { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sch-done.behind { color: #c92a2a; font-weight: 700; }
+.sch-splitk, .sch-addsub { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0; }
+.sch-gantt { display: grid; gap: 4px; padding: 4px 0; }
+.sch-bar-row { display: grid; grid-template-columns: minmax(110px, 26%) 1fr; gap: 8px; align-items: center; font-size: 12px; }
+.sch-bar-row > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sch-track, .sch-ticks { position: relative; height: 22px; background: color-mix(in srgb, var(--muted) 12%, transparent); border-radius: 4px; }
+.sch-ticks { background: none; height: 16px; }
+.sch-ticks span { position: absolute; top: 0; font-size: 11px; color: var(--muted); white-space: nowrap; border-left: 1px solid var(--muted); padding-left: 3px; }
+.sch-track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; font-style: normal; font-size: 11px; color: #fff; display: flex; align-items: center; padding: 0 5px; overflow: hidden; white-space: nowrap; min-width: 4px; }
+.sch-track i.ours { background: #2f9e44; }
+.sch-track i.sub { background: #9c36b5; }
+@media print { .sch-track i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* what each position can do (Admin page, Positions) */
-.no-cost :is(#bidBtn, #tsBidTab, #tsPropTab, #tsCoTab, #tsCmTab, #tsSavedTab, #prSaved), .no-tracker #trkBtn, .no-lists :is(#tsAsmTab, #tsRateTab), .no-hours #tsHoursTab,
+.no-cost :is(#bidBtn, #tsBidTab, #tsPropTab, #tsCoTab, #tsCmTab, #tsSavedTab, #prSaved), .no-tracker #trkBtn, .no-lists :is(#tsAsmTab, #tsRateTab), .no-hours :is(#tsHoursTab, #tsSchedTab),
 .no-counts :is(#tsCountTab, #tsSupTab, #tsUgTab), .no-order #tsOrderTab, .no-scale :is(#measureBtn, #scaleBtn) { display: none !important; }
 .role-field.can-scale:not(.no-scale) #scaleBtn { display: inline-flex !important; }
 .role-field .mk-office { opacity: .3; }
@@ -1379,7 +1407,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v265<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v266<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -2377,6 +2405,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsAsmTab" aria-pressed="false">Parts lists</button>
       <button class="btn" type="button" id="tsBidTab" aria-pressed="false">Bid sheet</button>
       <button class="btn" type="button" id="tsHoursTab" aria-pressed="false">Man hours</button>
+      <button class="btn" type="button" id="tsSchedTab" aria-pressed="false">Schedule</button>
       <button class="btn" type="button" id="tsRateTab" aria-pressed="false">Labor rates</button>
       <button class="btn" type="button" id="tsCmTab" aria-pressed="false">Material prices</button>
       <button class="btn" type="button" id="tsPropTab" aria-pressed="false">Proposal</button>
@@ -6135,6 +6164,258 @@ function renderHours() {
     + [...by].map(([sec, h]) => `<tr><td>${esc(sec)}</td><td class="n">${fmtH(h)}</td><td class="n">${tot ? Math.round(h / tot * 100) : 0}%</td></tr>`).join("")
     + `<tr class="bid-tot grand"><td>Total man hours</td><td class="n"><b>${fmtH(tot)}</b></td><td></td></tr></tbody>`;
 }
+/* ---------- Schedule (v266, Jonathan 2026-12-25: "a schedule that auto builds based on the hours the job has but if we put a sub
+   on it it adjusted based on what categories the sub contract covers" ... "the super has to talk the subs and he needs to set the
+   schedule so if it calls for 2 week rough in and it is 300 hours of work it tells the sub how many guys the sub will need on site"
+   ... "make sure we can split the days up if only part of the rough in is ready at a time or trim out").
+   The bid's man hours (base bid, the proposal picked for the Bid tracker) are grouped by kind of work and put in four steps:
+   Underground, Rough-in, Panels & gear, Trim-out. Lights, switching, receptacles, low voltage and fire alarm hours are part rough-in,
+   part trim-out (SCH_ROUGH). Each sub with a price on the proposal (or added here) takes the kinds of work its contract covers
+   (guessed from its name, change it with the check boxes): those hours come off our crew and the sub gets its own line.
+   The super types how many weeks a step should take and gets how many guys (or types guys and gets the days). Any line can be split
+   into parts (an area and its %), each with its own weeks or guys and its own start date, so a gap between parts is fine.
+   Dollars (crew cost, the most a sub can charge and keep our price) only show with the "cost" permission.
+   job.sched = { start: "YYYY-MM-DD", hpd: 8, rows: { <row id>: { parts: [{ nm, pct, w, n, at }] , with } }, cov: { <sub id>: [kinds] },
+   split: { <kind>: rough % }, extra: [{ name }] }
+   The estimate saves its hours in job.hrsBid every time it goes online, so the field side (whose count starts at zero) has them.
+   A field side started before that works them out from the estimate's marks kept in job.estSnap. ---------- */
+const SCH_STAGES = [["ug", "Underground"], ["rough", "Rough-in"], ["gear", "Panels & gear"], ["trim", "Trim-out"]];
+const SCH_ROUGH = { lights: 40, switching: 60, recept: 60, lowv: 80, fire: 80 }; // % of the hours that is rough-in, the rest trim-out
+const SCH_KINDS = [["ug", "Underground"], ["cw", "Conduit and wire"], ["lights", "Lights"], ["switching", "Switching"], ["recept", "Receptacles"],
+  ["lowv", "Low voltage"], ["fire", "Fire alarm"], ["gear", "Panels & gear"], ["misc", "Misc and other lines"]];
+const schKindName = k => (SCH_KINDS.find(x => x[0] === k) || [k, k])[1];
+const SCH_CREW = 4; // guys on a line until someone types weeks or guys
+// what a sub's contract covers, guessed from its name on the proposal
+const SCH_SUB_AUTO = [[/fire|alarm|\bfa\b/i, "fire"], [/low.?volt|\blv\b|data|secur|camera|access|card|phone|cabl|audio|\bav\b|intercom|nurse|sound|paging|\btv\b|comm/i, "lowv"],
+  [/under.?ground|\bug\b|trench|ditch|bor(e|ing)\b|site/i, "ug"]];
+const schKindOf = title => {
+  const k = (CATS.find(c => c.name === title) || {}).key || (GROUPS.find(g => (SECTION[g.key] || g.name) === title) || {}).key || (/^Breakers/.test(title) ? "gear" : "misc");
+  const f = famOf(k); return SCH_KINDS.some(x => x[0] === f) ? f : "misc";
+};
+// the bid's man hours by kind of work, the labor numbers and the subs on the proposal (always the base bid)
+function schHrsCalc() {
+  const was = coScope, wasA = altScope; coScope = null; altScope = (job && job.altMain) || null; if (!altCur()) altScope = null;
+  try {
+    const rows = bidRows(), b = bidOf(), by = {}, all = {}, ug = {};
+    takeoffRows().foot.forEach(f => { if (!f.sup) return; all[f.sup] = (all[f.sup] || 0) + f.total; if (f.ug) ug[f.sup] = (ug[f.sup] || 0) + f.total; });
+    const add = (k, h) => { if (h) by[k] = (by[k] || 0) + h; };
+    rows.forEach(r => {
+      if (!r.key.startsWith("m:")) return add(schKindOf(r.sec), r.hrs);
+      const n = r.key.slice(2), sh = all[n] ? (ug[n] || 0) / all[n] : 0; // underground conduit is its own step
+      add("ug", r.hrs * sh); add("cw", r.hrs * (1 - sh));
+    });
+    add("misc", (b.lines || []).reduce((t, l) => t + (+l.qty || 0) * (+l.h || 0), 0));
+    const p = propOf(), t = propTotals();
+    return { at: new Date().toISOString(), kinds: Object.fromEntries(Object.entries(by).map(([k, h]) => [k, Math.round(h * 100) / 100])),
+      rate: +t.rate || 0, prod: +t.prod || 0, mkL: +p.mk.labor || 0, mkS: +p.mk.sub || 0,
+      subs: p.subs.map(s => ({ name: (s.vendor ? `${s.name} (${s.vendor})` : s.name) || "Sub", amt: +(s.useVe && +s.ve ? s.ve : s.amt) || 0 })).filter(s => s.amt > 0) };
+  } finally { coScope = was; altScope = wasA; }
+}
+// a field side started before v266: the estimate's marks as bid stand in for the field's own while the hours are worked out
+function schHrsFromSnap() {
+  const snap = (job.estSnap && job.estSnap.pages) || {}, keep = pages.map(pg => [pg, pg.devices, pg.runs]);
+  try { pages.forEach(pg => { const s = snap[pg.id]; pg.devices = (s && s.devices) || []; pg.runs = (s && s.runs) || []; }); return schHrsCalc(); }
+  finally { keep.forEach(([pg, d, r]) => { pg.devices = d; pg.runs = r; }); }
+}
+function schHrs() {
+  if (!job) return null;
+  if (!isFldId(job.id)) return { ...schHrsCalc(), from: "est" };
+  if (job.hrsBid && job.hrsBid.kinds) return { ...job.hrsBid, from: "bid" };
+  return job.estSnap ? { ...schHrsFromSnap(), from: "snap" } : null;
+}
+const schSt = () => { const s = job.sched || (job.sched = {}); s.rows = s.rows || {}; s.cov = s.cov || {}; s.split = s.split || {}; s.extra = s.extra || []; return s; };
+const schSubId = name => "s:" + String(name).trim().toLowerCase().slice(0, 80);
+const schCovAuto = name => [...new Set(SCH_SUB_AUTO.filter(([re]) => re.test(name)).map(x => x[1]))];
+// work days (Monday to Friday)
+const schD = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+const schWk = d => { d = new Date(d); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; };
+function schAdd(d, n) { d = schWk(d); for (let i = 0; i < n; i++) { d.setDate(d.getDate() + 1); d = schWk(d); } return d; }
+function schBetween(a, b) { let n = 0, d = schWk(a); const e = schWk(b); while (d < e) { d.setDate(d.getDate() + 1); d = schWk(d); n++; } return n; }
+const schFmt = d => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const schIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// one part: weeks typed -> guys; guys typed -> days; neither -> SCH_CREW guys
+function schPart(hrs, pt, hpd, defW) {
+  const w = +pt.w > 0 ? +pt.w : 0, n = +pt.n > 0 ? Math.round(+pt.n) : 0;
+  if (!hrs) return { days: 0, guys: 0, how: "none" };
+  if (w) { const days = Math.max(1, Math.round(w * 5)); return { days, guys: Math.ceil(hrs / (days * hpd) - 1e-9), how: "w" }; }
+  if (n) return { days: Math.max(1, Math.ceil(hrs / (n * hpd) - 1e-9)), guys: n, how: "n" };
+  if (defW) { const days = Math.max(1, Math.round(defW * 5)); return { days, guys: Math.ceil(hrs / (days * hpd) - 1e-9), how: "dw" }; }
+  return { days: Math.max(1, Math.ceil(hrs / (SCH_CREW * hpd) - 1e-9)), guys: SCH_CREW, how: "d" };
+}
+function schPlan() {
+  const H = schHrs(); if (!H) return null;
+  const S = schSt(), hpd = Math.max(1, +S.hpd || 8), start = schD(S.start);
+  const subs = [...H.subs, ...S.extra.filter(x => x && x.name).map(x => ({ name: x.name, amt: 0, extra: true }))]
+    .filter((s, i, a) => a.findIndex(o => schSubId(o.name) === schSubId(s.name)) === i)
+    .map(s => { const id = schSubId(s.name); return { ...s, id, cov: S.cov[id] || schCovAuto(s.name), hrs: 0, kinds: [] }; });
+  const taken = {}; subs.forEach(s => s.cov.forEach(k => { if (!taken[k]) taken[k] = s; }));
+  const st = Object.fromEntries(SCH_STAGES.map(([k]) => [k, { hrs: 0, kinds: [] }]));
+  Object.entries(H.kinds || {}).forEach(([k, h]) => {
+    if (!h) return;
+    if (taken[k]) { taken[k].hrs += h; taken[k].kinds.push([k, h]); return; }
+    if (k === "ug") { st.ug.hrs += h; st.ug.kinds.push([k, h]); return; }
+    if (k === "gear") { st.gear.hrs += h; st.gear.kinds.push([k, h]); return; }
+    const r = S.split[k] != null && S.split[k] !== "" ? Math.min(100, Math.max(0, +S.split[k])) : SCH_ROUGH[k] != null ? SCH_ROUGH[k] : 100;
+    if (r) { st.rough.hrs += h * r / 100; st.rough.kinds.push([k, h * r / 100, r]); }
+    if (r < 100) { st.trim.hrs += h * (100 - r) / 100; st.trim.kinds.push([k, h * (100 - r) / 100, 100 - r]); }
+  });
+  // our steps one after another; each part right after the one before it unless it has its own start date
+  const lines = [];
+  let day = 0;
+  const partsOf = (id, hrs, defW) => {
+    const row = S.rows[id] || {}, list = (row.parts && row.parts.length ? row.parts : [{}]).map(p => ({ ...p }));
+    const more = list.slice(1).reduce((t, p) => t + Math.max(0, +p.pct || 0), 0);
+    list[0].pct = Math.max(0, 100 - more); // the first part is the rest
+    return list.map((p, i) => ({ ...p, i, hrs: hrs * (i ? Math.max(0, +p.pct || 0) : list[0].pct) / 100, ...schPart(hrs * (i ? Math.max(0, +p.pct || 0) : list[0].pct) / 100, p, hpd, i ? 0 : defW) }));
+  };
+  const place = (parts, from) => {
+    let d = from;
+    parts.forEach(p => { const own = start && schD(p.at); p.off = own ? schBetween(start, own) : d; p.gap = own && p.off > d; d = p.off + p.days; });
+    return d;
+  };
+  // a step done only by a sub (say the underground sub took all the underground) still holds its place before the next step
+  const subLines = subs.map(s => { const row = S.rows[s.id] || {}; return { s, row, w: row.with || (s.cov.includes("ug") ? "ug" : "rough") }; });
+  const subAt = (x, from, defW) => {
+    const parts = partsOf(x.s.id, x.s.hrs, defW && !(x.row.parts && x.row.parts[0] && (+x.row.parts[0].w || +x.row.parts[0].n)) ? defW : 0);
+    const end = place(parts, from);
+    lines.push({ id: x.s.id, name: x.s.name, who: "Sub", sub: x.s, hrs: x.s.hrs, kinds: x.s.kinds, parts, with: x.w });
+    return end;
+  };
+  const ourLines = [];
+  SCH_STAGES.forEach(([k, name]) => {
+    const s = st[k], from = day; let stEnd = day, w0 = 0;
+    if (s.hrs) {
+      const parts = partsOf(k, s.hrs, 0);
+      stEnd = place(parts, from); w0 = parts[0].days / 5;
+      ourLines.push({ id: k, name, who: "Our crew", hrs: s.hrs, kinds: s.kinds, parts, stage: k });
+    }
+    const mine = subLines.filter(x => x.w === k).map(x => subAt(x, from, w0));
+    if (!s.hrs && mine.length) stEnd = Math.max(from, ...mine);
+    day = stEnd;
+  });
+  lines.unshift(...ourLines);
+  const end = Math.max(0, ...lines.flatMap(l => l.parts.map(p => p.off + p.days)));
+  return { H, S, hpd, start, lines, end, kinds: H.kinds || {}, taken };
+}
+// how far along rough-in and trim-out are, from ✓ Mark work done (v265)
+function schDone() {
+  if (!job || !isFldId(job.id) || !ffOn("inst")) return null;
+  try {
+    const rows = instRows(), runs = instRunRows(), n = rows.reduce((t, r) => t + r.all, 0) + runs.reduce((t, r) => t + r.n, 0);
+    if (!n) return null;
+    return { rough: (rows.reduce((t, r) => t + r.r, 0) + runs.reduce((t, r) => t + r.cN, 0)) / n * 100, trim: (rows.reduce((t, r) => t + r.t, 0) + runs.reduce((t, r) => t + r.wN, 0)) / n * 100 };
+  } catch (e) { return null; }
+}
+function renderSched() {
+  const t = $("tsTable"), P = schPlan();
+  if (!P) { $("tsEmpty").hidden = false; t.innerHTML = ""; return; }
+  $("tsEmpty").hidden = true;
+  const { S, hpd, start, lines, end, kinds } = P, money = can("cost") && P.H.rate > 0, done = schDone();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const when = (off, days) => start ? `${schFmt(schAdd(start, off))} – ${schFmt(schAdd(start, off + days - 1))}` : `Day ${off + 1}${days > 1 ? ` – ${off + days}` : ""}`;
+  const usd = v => fmt$(Math.round(v));
+  const sell = h => h * P.H.rate * (1 + P.H.mkL / 100), most = h => sell(h) / (1 + P.H.mkS / 100), crew = h => h * P.H.prod;
+  const total = Object.values(kinds).reduce((a, h) => a + h, 0);
+  let h = `<thead><tr><th>Step</th><th class="n">Man hours</th><th class="n">Weeks</th><th class="n">Guys</th><th>Dates</th></tr></thead><tbody>
+    <tr class="no-print sch-set"><td colspan="5"><label>Start date <input type="date" id="schStart" value="${esc(S.start || "")}"></label>
+      <label>Hours a day <input type="number" id="schHpd" class="ts-pct" min="1" max="16" step="0.5" value="${hpd}"></label>
+      <small>Type <b>weeks</b> and it works out how many guys, or type <b>guys</b> and it works out the days. Monday to Friday.</small></td></tr>`;
+  if (P.H.from === "snap") h += `<tr class="no-print"><td colspan="5"><small>Hours worked out from the bid's marks on these drawings. Open the estimate once and they'll match the bid sheet exactly.</small></td></tr>`;
+  lines.forEach(l => {
+    const sub = !!l.sub, kindTxt = l.kinds.map(([k, hh, pct]) => `${schKindName(k)} ${fmtH(hh)}${pct != null && pct < 100 ? ` (${pct}%)` : ""}`).join(" · ");
+    let pr = "";
+    if (done && (l.id === "rough" || l.id === "trim")) {
+      const got = Math.round(done[l.id]), p0 = l.parts[0], days = l.parts.reduce((a, p) => Math.max(a, p.off + p.days), 0) - Math.min(...l.parts.map(p => p.off));
+      const exp = start ? Math.round(Math.min(100, Math.max(0, schBetween(schAdd(start, p0.off), today) / Math.max(1, days) * 100))) : null;
+      pr = `<div class="sch-done${exp != null && got + 10 < exp ? " behind" : ""}"><span class="inst-hbar" aria-hidden="true"><i style="width:${got}%"></i></span> ${got}% done${exp != null && schAdd(start, p0.off) <= today ? ` · should be about ${exp}% by today` : ""}</div>`;
+    }
+    h += `<tr class="sec sch-line${sub ? " sch-sub" : ""}"><td colspan="5">${esc(l.name)} <small>${sub ? "Sub" : "Our crew"}</small>
+      ${l.parts.length < 6 ? `<button class="btn sm no-print" type="button" data-schsplit="${esc(l.id)}" title="Only part of it is ready? Split it, give each part its share and its own dates">✂ Split into parts</button>` : ""}
+      ${sub && l.sub.extra ? `<button class="btn sm no-print" type="button" data-schdelsub="${esc(l.id)}">Remove</button>` : ""}</td></tr>`;
+    if (sub) {
+      const opts = SCH_KINDS.filter(([k]) => kinds[k] || l.sub.cov.includes(k)).map(([k, nm]) => {
+        const other = P.taken[k] && P.taken[k].id !== l.id ? P.taken[k] : null;
+        return `<label class="check sch-cov${other ? " sch-other" : ""}"${other ? ` title="${esc(other.name)} has this one"` : ""}><input type="checkbox" data-schcov="${esc(l.id)}" data-k="${k}"${l.sub.cov.includes(k) ? " checked" : ""}> ${esc(nm)}${kinds[k] ? ` <small>${fmtH(kinds[k])} h</small>` : ""}</label>`;
+      }).join("");
+      h += `<tr class="no-print"><td colspan="5"><small>Their contract covers (these hours come off our crew):</small><div class="sch-covs">${opts || "<small>No hours in our bid to take off.</small>"}</div>
+        <label class="sch-with">Starts with <select data-schwith="${esc(l.id)}">${SCH_STAGES.map(([k, nm]) => `<option value="${k}"${l.with === k ? " selected" : ""}>${nm}</option>`).join("")}</select></label></td></tr>`;
+    }
+    l.parts.forEach(p => {
+      const nm = l.parts.length > 1 ? `<input class="bid-ln sch-nm" data-schrow="${esc(l.id)}" data-i="${p.i}" data-f="nm" value="${esc(p.nm || "")}" placeholder="${p.i ? `Part ${p.i + 1} (area or floor)` : "Part 1 (area or floor)"}" aria-label="Part name">
+        ${p.i ? `<input type="number" class="ts-pct" data-schrow="${esc(l.id)}" data-i="${p.i}" data-f="pct" min="0" max="100" step="5" value="${+p.pct || ""}" aria-label="Share of the hours"> %` : `<small>${Math.round(p.pct)}% (the rest)</small>`}
+        <button class="btn sm no-print" type="button" data-schdel="${esc(l.id)}" data-i="${p.i}" title="Put this part back into the others">✕</button>` : (sub ? "" : `<small>${esc(kindTxt)}</small>`);
+      // both boxes always show a number: the one typed is outlined, the other is worked out from it
+      const ph = f => `<input type="number" class="ts-pct sch-in${p.how === f ? " over" : ""}" data-schrow="${esc(l.id)}" data-i="${p.i}" data-f="${f}" min="0" step="${f === "w" ? 0.5 : 1}" value="${f === "w" ? (p.how === "w" ? +p.w : fmtH(p.days / 5)) : p.guys}" aria-label="${f === "w" ? "Weeks" : "Guys"} for ${esc(l.name)}">`;
+      const date = start && l.parts.length > 1 ? `<input type="date" class="sch-at no-print" data-schrow="${esc(l.id)}" data-i="${p.i}" data-f="at" value="${esc(p.at || "")}" title="Leave empty to start right after the part before it" aria-label="Start date of this part">` : "";
+      h += `<tr${p.gap ? ' class="sch-gap"' : ""}><td>${nm}${sub && l.parts.length === 1 ? `<small>${l.hrs ? `${esc(kindTxt)}. Based on our bid's hours for this work.` : "No hours in our bid for this. Ask the sub how many guys."}</small>` : ""}</td>
+        <td class="n">${fmtH(p.hrs)}</td><td class="n">${p.hrs ? ph("w") + `<small>${p.days} day${p.days === 1 ? "" : "s"}</small>` : ""}</td>
+        <td class="n">${p.hrs ? ph("n") : ""}</td>
+        <td>${p.hrs ? when(p.off, p.days) : ""}${date}${p.gap ? ` <small>waits for this area to be ready</small>` : ""}</td></tr>`;
+    });
+    if (pr) h += `<tr><td colspan="5">${pr}</td></tr>`;
+    if (money && sub && l.hrs) h += `<tr class="sch-money"><td colspan="5">💲 Our crew would cost about <b>${usd(crew(l.hrs))}</b> for this work (${fmtH(l.hrs)} h at $${P.H.prod}). Most the sub can charge and keep our price the same: <b>${usd(most(l.hrs))}</b>.${l.sub.amt ? ` Their price on the proposal: <b>${usd(l.sub.amt)}</b>.` : ""}</td></tr>`;
+  });
+  // the bars: one row per part, on a line of weeks
+  if (end) {
+    const wk = Math.max(1, Math.ceil(end / 5)), cols = wk * 5, ticks = Array.from({ length: wk }, (_, i) => `<span style="left:${i * 5 / cols * 100}%">${start ? schFmt(schAdd(start, i * 5)).replace(/^\w+,? /, "") : `Wk ${i + 1}`}</span>`).join("");
+    const bars = lines.flatMap(l => l.parts.filter(p => p.hrs).map(p => `<div class="sch-bar-row"><b>${esc(l.parts.length > 1 ? `${l.name}: ${p.nm || `part ${p.i + 1}`}` : l.name)}</b><div class="sch-track"><i class="${l.sub ? "sub" : "ours"}" style="left:${p.off / cols * 100}%;width:${p.days / cols * 100}%">${p.guys} guy${p.guys === 1 ? "" : "s"}</i></div></div>`)).join("");
+    h += `<tr class="sec"><td colspan="5">The schedule${start ? `: ${schFmt(start)} to ${schFmt(schAdd(start, end - 1))}` : `: about ${fmtH(end / 5)} weeks`}</td></tr>
+      <tr><td colspan="5"><div class="sch-gantt"><div class="sch-bar-row"><b></b><div class="sch-ticks">${ticks}</div></div>${bars}</div></td></tr>`;
+  }
+  // rough-in / trim-out split per kind of work, and adding a sub that isn't on the proposal
+  const sp = SCH_KINDS.filter(([k]) => SCH_ROUGH[k] != null && kinds[k] && !P.taken[k]).map(([k, nm]) => `<label>${esc(nm)} <input type="number" class="ts-pct" data-schsplitk="${k}" min="0" max="100" step="5" value="${S.split[k] != null && S.split[k] !== "" ? S.split[k] : ""}" placeholder="${SCH_ROUGH[k]}" aria-label="Rough-in percent for ${esc(nm)}">%</label>`).join(" ");
+  h += `<tr class="sec no-print"><td colspan="5">Settings</td></tr><tr class="no-print"><td colspan="5">
+    ${sp ? `<div class="sch-splitk"><small>How much of each is rough-in (the rest is trim-out):</small> ${sp}</div>` : ""}
+    <div class="sch-addsub"><input class="bid-ln" id="schSubName" placeholder="Sub's name (like Fire alarm - Twin Lakes)" aria-label="Sub's name"> <button class="btn sm" type="button" id="schSubAdd">+ Add a sub</button>
+    <small>Subs with a price on the proposal are already here.</small></div></td></tr>`;
+  if (money && total) {
+    h += `<tr class="sec"><td colspan="5">Labor budget by kind of work 💲 <small>(only people who can see costs see this)</small></td></tr>
+      <tr><td><b>Kind of work</b></td><td class="n"><b>Man hours</b></td><td class="n" colspan="2"><b>Our crew cost</b></td><td><b>Most a sub can charge (same price to the customer)</b></td></tr>`
+      + SCH_KINDS.filter(([k]) => kinds[k]).map(([k, nm]) => `<tr><td>${esc(nm)}${P.taken[k] ? ` <small>${esc(P.taken[k].name)}</small>` : ""}</td><td class="n">${fmtH(kinds[k])}</td><td class="n" colspan="2">${usd(crew(kinds[k]))}</td><td>${usd(most(kinds[k]))}</td></tr>`).join("")
+      + `<tr class="bid-tot grand"><td>Whole job</td><td class="n"><b>${fmtH(total)}</b></td><td class="n" colspan="2"><b>${usd(crew(total))}</b></td><td><b>${usd(most(total))}</b></td></tr>
+      <tr><td colspan="5"><small>Crew cost = man hours × your production cost ($${P.H.prod} an hour). Most a sub can charge = the labor we bid (man hours × $${P.H.rate}${P.H.mkL ? ` + ${P.H.mkL}% labor markup` : ""})${P.H.mkS ? ` less your ${P.H.mkS}% sub markup` : ""}. We supply the material.</small></td></tr>`;
+  }
+  t.innerHTML = h + "</tbody>";
+  const save = () => { touchJob(); renderTakeoff(); };
+  const part = (id, i) => { const r = S.rows[id] || (S.rows[id] = {}); r.parts = r.parts && r.parts.length ? r.parts : [{}]; return r.parts[i] || (r.parts[i] = {}); };
+  $("schStart").onchange = e => { S.start = e.target.value || ""; save(); };
+  $("schHpd").onchange = e => { S.hpd = Math.max(1, +e.target.value || 8); save(); };
+  t.querySelectorAll("[data-schrow]").forEach(el => el.onchange = () => {
+    const p = part(el.dataset.schrow, +el.dataset.i), f = el.dataset.f, v = el.value;
+    if (f === "nm" || f === "at") p[f] = v.trim();
+    else if (f === "pct") p.pct = Math.max(0, Math.min(100, +v || 0));
+    else { delete p.w; delete p.n; if (+v > 0) p[f] = +v; } // weeks or guys: the one typed last wins
+    save();
+  });
+  t.querySelectorAll("[data-schsplit]").forEach(b => b.onclick = () => {
+    const r = S.rows[b.dataset.schsplit] || (S.rows[b.dataset.schsplit] = {}); r.parts = r.parts && r.parts.length ? r.parts : [{}];
+    r.parts.push({ pct: r.parts.length === 1 ? 50 : 25 }); save();
+  });
+  t.querySelectorAll("[data-schdel]").forEach(b => b.onclick = () => { const r = S.rows[b.dataset.schdel]; if (r && r.parts) { r.parts.splice(+b.dataset.i, 1); if (r.parts.length < 2) r.parts = r.parts.slice(0, 1); } save(); });
+  t.querySelectorAll("[data-schcov]").forEach(c => c.onchange = () => {
+    const l = lines.find(x => x.id === c.dataset.schcov); if (!l) return;
+    const set = new Set(l.sub.cov); if (c.checked) set.add(c.dataset.k); else set.delete(c.dataset.k);
+    if (c.checked) Object.keys(S.cov).forEach(id => { if (id !== l.id) S.cov[id] = S.cov[id].filter(k => k !== c.dataset.k); }); // one sub per kind of work
+    if (c.checked) lines.filter(x => x.sub && x.id !== l.id && !S.cov[x.id] && x.sub.cov.includes(c.dataset.k)).forEach(x => { S.cov[x.id] = x.sub.cov.filter(k => k !== c.dataset.k); });
+    S.cov[l.id] = [...set]; save();
+  });
+  t.querySelectorAll("[data-schwith]").forEach(s => s.onchange = () => { (S.rows[s.dataset.schwith] || (S.rows[s.dataset.schwith] = {})).with = s.value; save(); });
+  t.querySelectorAll("[data-schsplitk]").forEach(i => i.onchange = () => { if (i.value === "") delete S.split[i.dataset.schsplitk]; else S.split[i.dataset.schsplitk] = Math.max(0, Math.min(100, +i.value || 0)); save(); });
+  t.querySelectorAll("[data-schdelsub]").forEach(b => b.onclick = () => { const id = b.dataset.schdelsub; S.extra = S.extra.filter(x => schSubId(x.name) !== id); delete S.cov[id]; delete S.rows[id]; save(); });
+  $("schSubAdd").onclick = () => {
+    const nm = $("schSubName").value.trim(); if (!nm) return toast("Type the sub's name first, like Fire alarm - Twin Lakes.");
+    if (lines.some(l => l.id === schSubId(nm))) return toast("That sub is already on the schedule.");
+    S.extra.push({ name: nm }); const auto = schCovAuto(nm);
+    if (!auto.length) toast("Now check what their contract covers.", 5000);
+    save();
+  };
+}
+function schText() {
+  const P = schPlan(); if (!P) return "";
+  const out = [`SCHEDULE${P.start ? ` starting ${schFmt(P.start)}` : ""} (${P.hpd} hour days, Monday to Friday)`, ""];
+  P.lines.forEach(l => l.parts.filter(p => p.hrs).forEach(p => out.push(`${l.name}${l.parts.length > 1 ? `: ${p.nm || `part ${p.i + 1}`}` : ""}${l.sub ? " (sub)" : ""}  ${fmtH(p.hrs)} man hours  ${p.days} days  ${p.guys} guys  ${P.start ? `${schFmt(schAdd(P.start, p.off))} - ${schFmt(schAdd(P.start, p.off + p.days - 1))}` : `day ${p.off + 1} - ${p.off + p.days}`}`)));
+  return out.join("\n");
+}
 function renderBid() {
   const t = $("tsTable"), rows = bidRows(), b = bidOf(), tot = bidTotals(rows);
   $("tsEmpty").hidden = true;
@@ -8441,7 +8722,7 @@ function renderTakeoffView() {
   const t = $("tsTable"), sup = tsView === "sup", notes = tsView === "notes";
   $("tsCountTab").setAttribute("aria-pressed", tsView === "count"); $("tsSupTab").setAttribute("aria-pressed", sup); $("tsNotesTab").setAttribute("aria-pressed", notes); $("tsAsmTab").setAttribute("aria-pressed", tsView === "asm");
   $("tsBidTab").setAttribute("aria-pressed", tsView === "bid"); $("tsRateTab").setAttribute("aria-pressed", tsView === "rate"); $("tsPropTab").setAttribute("aria-pressed", tsView === "prop"); $("tsDbo").setAttribute("aria-pressed", dboOn()); $("tsRomex").setAttribute("aria-pressed", romexOn()); $("tsRomex").textContent = romexOn() ? "Back to MC" : "All Romex"; $("tsRomex").hidden = tsView !== "count";
-  $("tsOrderTab").setAttribute("aria-pressed", tsView === "order"); $("tsHoursTab").setAttribute("aria-pressed", tsView === "hours");
+  $("tsOrderTab").setAttribute("aria-pressed", tsView === "order"); $("tsHoursTab").setAttribute("aria-pressed", tsView === "hours"); $("tsSchedTab").setAttribute("aria-pressed", tsView === "sched");
   $("tsCoTab").setAttribute("aria-pressed", tsView === "cos"); $("tsCopy").hidden = $("tsEmail").hidden = tsView === "cos" || tsView === "cm" || tsView === "saved";
   $("tsSavedTab").setAttribute("aria-pressed", tsView === "saved");
   $("tsCmTab").setAttribute("aria-pressed", tsView === "cm");
@@ -8470,6 +8751,12 @@ function renderTakeoffView() {
     $("tsHint").textContent = "Every light, receptacle and other count on this job's drawings (our bid's counts plus what the field marked), how many are roughed in (green R), trimmed out (blue T) and still left.";
     $("tsEmail").hidden = true;
     return renderInst();
+  }
+  if (tsView === "sched") {
+    $("tsTitle").textContent = "Schedule"; $("tsAllBox").hidden = true;
+    $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
+    $("tsHint").textContent = "Built from the bid's man hours. Type how many weeks a step should take and it shows how many guys it needs (or type guys and it shows the days). A sub takes the work its contract covers off our crew. Only part ready? Tap ✂ Split into parts.";
+    return renderSched();
   }
   if (tsView === "hours") {
     $("tsTitle").textContent = "Man hours"; $("tsAllBox").hidden = true;
@@ -9000,6 +9287,7 @@ $("tsNotesTab").onclick = () => { tsView = "notes"; renderTakeoff(); };
 $("tsAsmTab").onclick = () => { tsView = "asm"; renderTakeoff(); };
 $("tsBidTab").onclick = () => { tsView = "bid"; renderTakeoff(); };
 $("tsHoursTab").onclick = () => { tsView = "hours"; renderTakeoff(); };
+$("tsSchedTab").onclick = () => { tsView = "sched"; renderTakeoff(); };
 $("tsRateTab").onclick = () => { tsView = "rate"; renderTakeoff(); };
 $("tsCmTab").onclick = () => { tsView = "cm"; renderTakeoff(); };
 $("tsPropTab").onclick = () => { tsView = "prop"; renderTakeoff(); };
@@ -9068,13 +9356,13 @@ const tsTop = () => { const c = $("takeoffModal").querySelector(".modal-card"); 
 ["tsCountTab", "tsSupTab", "tsUgTab", "tsNotesTab", "tsAsmTab", "tsBidTab", "tsRateTab", "tsCmTab", "tsPropTab", "tsCoTab", "tsSavedTab"].forEach(id => $(id).addEventListener("click", tsTop));
 $("takeoffModal").addEventListener("keydown", e => { if (e.key === "Escape") $("takeoffModal").hidden = true; });
 $("tsCopy").onclick = async () => {
-  try { await navigator.clipboard.writeText(tsView === "inst" ? instText() : tsView === "order" ? orderText() : tsView === "bid" ? bidText() : tsView === "ug" ? ugText() : takeoffText()); toast(tsView === "bid" ? "Bid sheet copied." : tsView === "ug" ? "Underground sheet copied. Paste it into an email or text." : "Material list copied. Paste it into an email or text."); }
+  try { await navigator.clipboard.writeText(tsView === "inst" ? instText() : tsView === "sched" ? schText() : tsView === "order" ? orderText() : tsView === "bid" ? bidText() : tsView === "ug" ? ugText() : takeoffText()); toast(tsView === "sched" ? "Schedule copied. Paste it into an email or text." : tsView === "bid" ? "Bid sheet copied." : tsView === "ug" ? "Underground sheet copied. Paste it into an email or text." : "Material list copied. Paste it into an email or text."); }
   catch (e) { toast("Couldn't copy here. Use Email or Print instead."); }
 };
 $("tsEmail").onclick = () => {
   const bid = tsView === "bid";
   const ug = tsView === "ug";
-  $("tsEmail").href = `mailto:?subject=${encodeURIComponent(`${tsView === "order" ? "Order" : bid ? "Bid sheet" : ug ? "Underground for pricing" : "Material list"}: ${job ? job.name : "Example job"}`)}&body=${encodeURIComponent(tsView === "order" ? orderText() : bid ? bidText() : ug ? ugText() : takeoffText())}`;
+  $("tsEmail").href = tsView === "sched" ? `mailto:?subject=${encodeURIComponent(`Schedule: ${job ? job.name : "Example job"}`)}&body=${encodeURIComponent(schText())}` : `mailto:?subject=${encodeURIComponent(`${tsView === "order" ? "Order" : bid ? "Bid sheet" : ug ? "Underground for pricing" : "Material list"}: ${job ? job.name : "Example job"}`)}&body=${encodeURIComponent(tsView === "order" ? orderText() : bid ? bidText() : ug ? ugText() : takeoffText())}`;
 };
 // the underground sub gets the drawings too: each sheet with underground runs, marked with only those runs (Jonathan 2026-10-29)
 async function ugSheetImgs() {
@@ -13121,7 +13409,7 @@ $("labelForm").addEventListener("submit", e => {
 /* Quick search (Jonathan 2026-10-29: "easy to use like Amazon"): one box at the top of the right panel finds anything.
    This job's counts and run types (click to place or draw), every toolbox type (opens its pop-up with that type picked),
    the tools, the sheets (count, bid, proposal…) and the plan sheets by name. "/" jumps to it from anywhere. */
-const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
+const QS_TABS = [["order", "Order", "supplier order approve field"], ["hours", "Man hours", "labor hours category super"], ["sched", "Schedule", "schedule crew guys weeks days sub manpower"], ["count", "Count sheet", "quantities count"], ["sup", "Supplier sheet", "material list order quote vendor"], ["bid", "Bid sheet", "labor hours price money estimate"],
   ["prop", "Proposal", "quote send customer price"], ["rate", "Labor rates", "hours table"], ["asm", "Parts lists", "assemblies boxes rings"], ["ug", "Underground sub", "trench ditch"], ["notes", "Notes list", "highlights"]];
 const QS_BTNS = [["uploadBtn", "pdf plans add sheets"], ["fileBtn", "save open file email drive"], ["newJobBtn", "start"], ["jobBtn", "jobs open switch"], ["notesBtn", "highlights rfi rfis notes"], ["docBtn", "documents scope letter addendum addenda specs search"], ["altBtn", "proposals new proposal alternate rebid fresh count"], ["coBtn", "co extra"], ["trkBtn", "tracker won lost"],
   ["cmpBtn", "compare"], ["rsBtn", "second screen monitor"], ["tabPin", "pin tab"], ["measureBtn", "distance ruler"], ["runBtn", "conduit wire footage draw"], ["scaleBtn", "scale"], ["eraseBtn", "delete remove"], ["pinBtn", "pin point dot location label spot"], ["pinFindBtn", "find pins marked field list"], ["instBtn", "mark work done rough in trim out installed green blue progress conduit wire pulled terminated percent not good enough red fix"], 
@@ -14648,6 +14936,8 @@ async function teamPush(j, list, { force, progress } = {}) {
     if (cur && cur.url !== (j.teamUrl || null)) return { conflict: cur };
   }
   await teamSheets(j, list, progress);
+  // v266: the bid's man hours go with the job, so the field side's Schedule has them (its own count starts at zero)
+  if (j === job && !isFldId(j.id) && !j.example) { try { j.hrsBid = schHrsCalc(); } catch (e) {} }
   const { driveJsonId, driveSheetsId, teamUrl, teamForce, folderAt, ...keep } = j;
   const data = { app: "aj-takeoff", v: 1, kind: "team-job", savedAt: new Date().toISOString(), by: teamWho, job: keep,
     pages: list.map(p => { const { fileId, ...m } = meta(p); return { id: p.id, ...m }; }) };
@@ -14938,7 +15228,7 @@ var teamOffline = false, isAdmin = false, signedIn = false, aiOk = lsGet("aj-aio
 var myPerms = null, posName = "";
 const PERM_KEYS = ["edit", "cost", "hours", "tracker", "lists", "counts", "order", "marks", "scale", "precon"];
 function isPc() { return fieldMode && !!myPerms && myPerms.has("precon"); }
-const TAB_NEEDS = { bid: "cost", prop: "cost", saved: "cost", cm: "cost", rate: "lists", asm: "lists", count: "counts", sup: "counts", ug: "counts", order: "order", hours: "hours" };
+const TAB_NEEDS = { bid: "cost", prop: "cost", saved: "cost", cm: "cost", rate: "lists", asm: "lists", count: "counts", sup: "counts", ug: "counts", order: "order", hours: "hours", sched: "hours" };
 function can(k) { return !myPerms || myPerms.has(k); }
 function tabOk(v) { const n = TAB_NEEDS[v]; return !n || can(n); }
 function applyPerms() {
@@ -15081,6 +15371,7 @@ async function admCall(body) {
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
+  { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
@@ -17347,6 +17638,13 @@ const HELP = [
     "Tap **🦺 Field side** on that row to open it. Same sheets, and the Count sheet starts at zero. Our highlights and RFIs come over on the sheets and in **Notes & RFIs** (marked **From the bid**). The estimate stays as bid.",
     "Our counts as bid are in **Documents** > **📐 Estimate as bid** (a PDF).",
     "To flip back, tap **📐 Estimate** at the top. Only positions with the **Estimating side** box (Admin > Positions) see that button."] },
+  { s: "Jobs", t: "Set the job schedule (how many guys, subs, parts)", k: "schedule crew guys manpower weeks days start date sub subcontractor rough in trim out underground split parts area gantt", ok: () => can("hours") && ffOn("sched"), steps: [
+    "{top:Count sheet}, then tap the **Schedule** tab.",
+    "Pick the **Start date**. Each step (Underground, Rough-in, Panels & gear, Trim-out) already has its man hours from the bid.",
+    "Type how many **Weeks** a step should take. The **Guys** box shows how many guys it needs (or type guys and it shows the days).",
+    "Subs with a price on the proposal get their own purple line. Check what their contract covers; those hours come off our crew, so you can tell the sub how many guys to bring.",
+    "Only part ready? Tap **✂ Split into parts**, name each area, give it its %, and give a later part its own start date.",
+    "Sub not on the proposal? Type its name under **Settings** and tap **+ Add a sub**."] },
   { s: "Jobs", t: "Check the drawings on the field side", k: "field side check drawings revision addendum current", ok: () => !fieldMode, steps: [
     "Open the job's field side (the job name starts with 🦺 Field).",
     "The bar at the bottom asks to check the drawings. Tap **Replace sheets** and pick the new PDF for any sheet that changed.",
