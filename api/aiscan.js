@@ -1,7 +1,7 @@
 import { put } from "@vercel/blob";
 import { whoIs, has } from "../lib/session.js";
 import { jobOk, jobKey, isFld } from "../lib/team-store.js";
-import { H, bad, status, askJson, canAi, AI_WHO } from "../lib/ai.js";
+import { H, bad, status, askJson, canAi, AI_WHO, noKey } from "../lib/ai.js";
 
 // Read one sheet with Claude and save the words with the job (team/ai/<job>/<sheet>.json), once per sheet.
 // The app cuts the sheet into a few overlapping tiles (JPEG, each small enough for Claude to see at full size):
@@ -48,7 +48,7 @@ export async function POST(request) {
     if (!(await jobOk(who, b.job))) return bad("That job isn't shared with you.", 403);
     if (isFld(b.job)) return bad("AI is off on the field side.", 403); // v260
     const st = await status();
-    if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+    if (!st.key) return bad(noKey(), 400);
     if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
     const W = num(b.w, 1, 1e6), Hh = num(b.h, 1, 1e6);
     const tiles = b.tiles.map(t => ({ x: num(t.x, 0, W), y: num(t.y, 0, Hh), w: num(t.w, 1, W), h: num(t.h, 1, Hh), iw: num(t.iw, 1, 8000), ih: num(t.ih, 1, 8000), data: String(t.data || "") }));

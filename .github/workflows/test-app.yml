@@ -1,0 +1,56 @@
+# The test app (v268, Jonathan 2026-12-25: "we need to have the test app so it has everything the main app has so i can
+# actually test it before it goes live"). Whenever main or an open pull request changes, this rebuilds the branch
+# "test-app" = main + every open pull request from the last 3 weeks that fits on top of it. Vercel turns that branch into
+# one test link that never changes: https://aj-commercial-takeoff-git-test-app-aj-ele.vercel.app
+# test-app.json in that build lists which changes are in it, for the red TEST APP pill. Nothing here touches main.
+name: Test app
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+concurrency:
+  group: test-app
+  cancel-in-progress: true
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Put main and the waiting changes together
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          git config user.name "AJ test app"
+          git config user.email "test-app@users.noreply.github.com"
+          git checkout -B test-app origin/main
+          since=$(date -u -d '21 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$REPO/pulls?state=open&base=main&per_page=100&sort=created&direction=asc" \
+            --jq ".[] | select(.draft == false and .head.repo.full_name == \"$REPO\" and .updated_at >= \"$since\") | [.number, .head.ref, .title] | @tsv" > prs.tsv || true
+          echo '[]' > in.json; echo '[]' > out.json
+          while IFS=$'\t' read -r num ref title; do
+            [ -z "$num" ] && continue
+            git fetch -q origin "refs/heads/$ref:refs/remotes/origin/$ref" || { echo "skip #$num (can't fetch)"; continue; }
+            if git merge --no-edit -q "origin/$ref" -m "test app: add #$num $title"; then ok=1
+            elif node .github/scripts/version-only-merge.mjs && git -c core.editor=true commit --no-edit -q; then ok=1
+            else git merge --abort; ok=0; fi
+            list=$([ $ok = 1 ] && echo in.json || echo out.json)
+            jq --arg n "$num" --arg t "$title" '. + [{n: ($n|tonumber), title: $t}]' "$list" > tmp.json && mv tmp.json "$list"
+            echo "#$num $title -> $([ $ok = 1 ] && echo included || echo left out)"
+          done < prs.tsv
+          jq -n --slurpfile a in.json --slurpfile b out.json --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg main "$(git rev-parse --short origin/main)" \
+            '{built: $at, main: $main, prs: $a[0], skipped: $b[0]}' > test-app.json
+          rm -f prs.tsv in.json out.json tmp.json
+          cat test-app.json
+          git add test-app.json
+          git commit -q -m "test app: list of changes in it" || true
+          git push -f origin test-app

@@ -1,7 +1,7 @@
 import { list, put } from "@vercel/blob";
 import { whoIs, has } from "../lib/session.js";
 import { jobOk, jobKey, isFld } from "../lib/team-store.js";
-import { MODELS, H, bad, status, loadConf, saveConf, askJson, canAi, AI_WHO } from "../lib/ai.js";
+import { MODELS, H, bad, status, loadConf, saveConf, askJson, canAi, AI_WHO, noKey } from "../lib/ai.js";
 
 // AI plan reading: settings, what's been read on a job, and "find what I mean".
 // GET              -> { key, on, ready, model, models, phrases }
@@ -60,7 +60,7 @@ export async function POST(request) {
     if (b.op === "ask") {
       if (!canAi(who)) return bad(ADMIN_ONLY, 403);
       const st = await status();
-      if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+      if (!st.key) return bad(noKey(), 400);
       if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
       const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 120); if (!q) return bad("What should it look for?");
       const r = await askJson(st.model, {
@@ -116,7 +116,7 @@ export async function POST(request) {
       if (isFld(b.job)) return bad("AI is off on the field side.", 403); // v260
       if (b.op === "decide") return Response.json(await decide(who, b.job, String(b.id || ""), ["r", "y", "q", "n", "w"].includes(b.d) ? b.d : null, b.note), { headers: H });
       const st = await status();
-      if (!st.key) return bad("The AI isn't set up (no ANTHROPIC_API_KEY in Vercel).", 400);
+      if (!st.key) return bad(noKey(), 400);
       if (!st.on) return bad("The AI is turned off on the Admin page.", 400);
       return Response.json(await review(who, st, b.job, b.sheets), { headers: H });
     }
