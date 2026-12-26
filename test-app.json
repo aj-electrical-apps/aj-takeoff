@@ -1,0 +1,20 @@
+{
+  "built": "2026-12-26T02:58:16Z",
+  "main": "40bb581",
+  "prs": [
+    {
+      "n": 94,
+      "title": "v269: phone popups stay on screen and above the bottom bar"
+    }
+  ],
+  "skipped": [
+    {
+      "n": 70,
+      "title": "v244: AI Setup + AI Check (schedule/legend count types, panel schedules, count check, wire sizes)"
+    },
+    {
+      "n": 71,
+      "title": "v244: change orders show % of contract, flag over 10% for CEO approval"
+    }
+  ]
+}
