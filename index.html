@@ -733,6 +733,53 @@ html.role-field.can-sheets :is(#uploadBtn, #blankBtn, #photoBtn, #replBtn, #repl
 .inst-key .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .inst-key .k i { width: 13px; height: 13px; border-radius: 50%; border: 3px solid; display: inline-block; } .inst-key .k i.ln { width: 20px; height: 6px; border-radius: 3px; border: 0; }
 .inst-key .pc { font-weight: 800; white-space: nowrap; } .inst-key .btn { font-weight: 700; }
 html.ph-lay .inst-key { bottom: 74px; font-size: .85rem; }
+/* v273 Daily work + repairs */
+.modal-card.dw-card { width: min(860px, 100%); }
+.dw-card h2 small { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.dw-tabs { display: flex; gap: 6px; flex-wrap: wrap; } .dw-tabs .btn[aria-pressed="true"], .dw-filt .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.dw-filt { display: flex; gap: 6px; flex-wrap: wrap; }
+.dw-wait { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--fg); border: 1px solid var(--warn); font-weight: 600; }
+.dw-body { display: grid; gap: 12px; }
+.dw-date { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .dw-date input { font-size: 1rem; padding: 6px 8px; }
+.dw-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .dw-acts select { padding: 6px 8px; font-size: .95rem; }
+.dw-person { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.dw-person header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .dw-person header b { font-size: 1.05rem; }
+.dw-cnt { color: var(--muted); font-size: .9rem; }
+.dw-ok { color: var(--ok); font-weight: 700; } .dw-no { color: var(--warn); font-weight: 600; } .dw-why { color: #c92a2a; }
+.dw-task { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--line); }
+.dw-task.done .dw-tx > div { text-decoration: line-through; color: var(--muted); } .dw-task.moved { opacity: .55; }
+.dw-chk input { width: 26px; height: 26px; margin: 2px 0 0; } .dw-mv { width: 26px; text-align: center; font-weight: 700; }
+.dw-tx { flex: 1; min-width: 0; } .dw-tx small { display: block; color: var(--muted); }
+.dw-tb { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dw-fin { font-size: 1.1rem; min-height: 48px; }
+.dw-thumbs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dw-th { position: relative; display: inline-grid; gap: 2px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); overflow: hidden; cursor: pointer; }
+.dw-th img { width: 96px; height: 72px; object-fit: cover; display: block; } .dw-th small { font-size: .7rem; padding: 0 4px 3px; max-width: 96px; }
+.dw-th .btn { position: absolute; top: 2px; right: 2px; padding: 0 6px; min-height: 0; }
+.dw-dayrep p { margin: 0 0 6px; }
+.dw-past { display: grid; gap: 6px; }
+.dw-pd { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; font: inherit; }
+.dw-rep { border: 1px solid var(--line); border-left: 6px solid #e03131; border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+.dw-rep.f { border-left-color: #f08c00; } .dw-rep.c { border-left-color: var(--ok); opacity: .8; } .dw-rep.focus { box-shadow: 0 0 0 3px var(--accent); }
+.dw-rep header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .dw-rep p { margin: 0; } .dw-rep > small { color: var(--muted); }
+.dw-pill { font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: #fff; background: #e03131; } .dw-pill.f { background: #e67700; } .dw-pill.c { background: #2b8a3e; }
+.dw-fix { border-top: 1px dashed var(--line); padding-top: 6px; display: grid; gap: 4px; }
+.dw-to { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+.modal-card.dw-fin-card { width: min(620px, 100%); } .dw-fin-card h3 { margin: 4px 0 0; font-size: 1rem; }
+.dwf-item { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); } .dwf-t { font-weight: 600; }
+.dwf-yn { display: flex; gap: 8px; } .dwf-yn .btn { flex: 1; min-height: 44px; font-size: 1rem; } .dwf-item input { font-size: 1rem; padding: 8px; }
+.btn.danger-soft { background: #c92a2a; border-color: #c92a2a; color: #fff; }
+.dwf-pics { display: grid; gap: 8px; }
+.dwf-pic { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 64px; padding: 8px 12px; text-align: left; border-radius: 12px; border: 2px dashed var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font: inherit; }
+.dwf-pic.got { border-style: solid; border-color: var(--ok); } .dwf-pic img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; } .dwf-pic .cam { font-size: 2rem; width: 72px; text-align: center; }
+.dwf-pic small { display: block; color: var(--muted); }
+.dw-view { z-index: 40; grid-template-rows: 1fr auto; gap: 10px; background: rgb(0 0 0 / .85); } .dw-view img { max-width: 100%; max-height: 100%; object-fit: contain; align-self: center; justify-self: center; }
+.dw-bar { position: absolute; top: 8px; right: 10px; z-index: 6; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; max-width: calc(100% - 20px); padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.96); color: #1d2731; box-shadow: 0 2px 10px rgba(0,0,0,.25); font-size: .9rem; }
+.dw-bar[hidden], .dw-pick[hidden] { display: none; } .dw-bar .dw-ok { color: #2b8a3e; }
+.dw-pick { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 14px; border-radius: 12px; background: #1c7ed6; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.ver-bar.dw-mine { border-color: #1c7ed6; flex-wrap: wrap; z-index: 30; }
+.mk-dw .mk-dw-c { fill: #fff; stroke: #e03131; stroke-width: 3px; } .mk-dw.f .mk-dw-c { stroke: #f08c00; } .mk-dw.w .mk-dw-c { stroke: #1c7ed6; }
+.mk-dw .mk-dw-t { pointer-events: none; }
 @media (max-width: 760px) { .inst-key { bottom: 74px; font-size: .85rem; } }
 .inst-steps { font-weight: 700; color: #c92a2a; }
 .ts-table td.inst-w { color: #862e9c; font-weight: 700; }
@@ -1454,10 +1501,11 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v272<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v273<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
+    <button class="app-switch side-btn dw-btn" id="dwBtn" type="button" hidden title="Today's work for each foreman and sub, Finish my day with pictures, and the job's repairs">📋 Daily work</button>
     <a class="app-switch" id="subsBtn" href="https://aj-pricing-bonuses.vercel.app/" hidden title="This job's submittal PDFs in the AJ Leadership app">&#128196; Submittals</a>
     <button class="btn sm look-btn help-btn" id="helpBtn" type="button" title="How to do each thing in the app, step by step">❓ How to</button>
     <button class="btn sm look-btn" id="layBtn" type="button" hidden title="Tablets: switch between the phone layout (drawing fills the screen) and the full layout with every panel showing">🖥 Full layout</button>
@@ -1579,7 +1627,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       </span>
     </div>
     <section class="viewer" id="viewer">
-      <div class="stage" id="stage"><div class="old-tint" aria-hidden="true"></div><div class="pix-wait no-print" id="pixWait" hidden><img alt="" id="pixWaitImg"><span id="pixWaitText"></span><button class="btn sm" type="button" id="pixWaitTry" hidden>Try again</button></div><div class="inst-key no-print" id="instKey" hidden></div><div class="old-bar no-print" id="oldBar" hidden role="status"><span id="oldText"></span><button class="btn sm" type="button" id="oldNext">Older ›</button><button class="btn sm old-back" type="button" id="oldBack">Back to newest</button></div><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
+      <div class="stage" id="stage"><div class="old-tint" aria-hidden="true"></div><div class="pix-wait no-print" id="pixWait" hidden><img alt="" id="pixWaitImg"><span id="pixWaitText"></span><button class="btn sm" type="button" id="pixWaitTry" hidden>Try again</button></div><div class="inst-key no-print" id="instKey" hidden></div><div class="dw-bar no-print" id="dwBar" hidden role="status"></div><div class="dw-pick no-print" id="dwPickBar" hidden role="status"></div><div class="old-bar no-print" id="oldBar" hidden role="status"><span id="oldText"></span><button class="btn sm" type="button" id="oldNext">Older ›</button><button class="btn sm old-back" type="button" id="oldBack">Back to newest</button></div><canvas id="viewCv" class="view-cv" aria-hidden="true" hidden></canvas><div class="sheet" id="sheet"><img id="sheetImg" alt="" draggable="false"><canvas id="cmpCanvas" hidden></canvas><svg id="overlay" aria-hidden="true"></svg></div></div>
       <div class="selbar pnl-wiz" id="pnlWiz" hidden role="status">
         <span id="pnlWizT"></span>
         <button class="btn sm" id="pnlWizSkip" type="button">Skip</button>
@@ -2591,6 +2639,67 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="instCancel">Close</button></div>
   </div>
 </div>
+<div class="modal" id="dwModal" hidden role="dialog" aria-modal="true" aria-labelledby="dwH">
+  <div class="modal-card dw-card">
+    <h2 id="dwH">📋 Daily work <small id="dwJob"></small></h2>
+    <div class="seg dw-tabs"><button class="btn" type="button" id="dwTabToday" aria-pressed="true">Today</button><button class="btn" type="button" id="dwTabRep" aria-pressed="false">🔧 Repairs</button><button class="btn" type="button" id="dwTabPast" aria-pressed="false" hidden>Past days</button></div>
+    <p class="dw-wait" id="dwWait" hidden role="status"></p>
+    <p class="hint err" id="dwMsg" role="status"></p>
+    <div class="dw-body" id="dwBody"></div>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="dwClose">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="dwTaskModal" hidden role="dialog" aria-modal="true" aria-labelledby="dwtTitle">
+  <form class="modal-card" id="dwtForm" autocomplete="off">
+    <h2 id="dwtTitle">Give someone work</h2>
+    <div class="opt"><label for="dwtWho">Who</label><select id="dwtWho"></select></div>
+    <div class="opt"><label for="dwtText">What needs done</label><textarea id="dwtText" rows="3" maxlength="600" placeholder="e.g. Rough in the receptacles in rooms 101 to 108"></textarea></div>
+    <div class="opt"><label for="dwtDate">Day</label><input type="date" id="dwtDate"></div>
+    <div class="opt" id="dwtRepRow"><label for="dwtRep">Repair (optional)</label><select id="dwtRep"></select></div>
+    <div class="opt" id="dwtSpot"></div>
+    <p class="hint err" id="dwtMsg" role="status"></p>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="dwtCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</div>
+<div class="modal" id="dwFinModal" hidden role="dialog" aria-modal="true" aria-labelledby="dwfH">
+  <div class="modal-card dw-fin-card">
+    <h2 id="dwfH">✓ Finish my day</h2>
+    <div id="dwfStep1"><h3>1. What got done today?</h3><div id="dwfWork"></div></div>
+    <h3>2. Take the pictures</h3>
+    <div class="dwf-pics" id="dwfPics"></div>
+    <div class="opt"><label for="dwfNote">Anything else? (optional)</label><textarea id="dwfNote" rows="2" maxlength="1000" placeholder="e.g. Need more 3/4 EMT tomorrow"></textarea></div>
+    <p class="hint err" id="dwfNeed" role="status"></p>
+    <p class="hint err" id="dwfMsg" role="status"></p>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="dwfCancel">Cancel</button><button class="btn primary" type="button" id="dwfGo" disabled>✓ Finish my day</button></div>
+  </div>
+</div>
+<div class="modal" id="dwRepModal" hidden role="dialog" aria-modal="true" aria-labelledby="dwrH">
+  <form class="modal-card" id="dwrForm" autocomplete="off">
+    <h2 id="dwrH">New repair</h2>
+    <div class="opt"><label for="dwrTitle">What needs fixing</label><input id="dwrTitle" maxlength="160" placeholder="e.g. Box in room 104 set too low"></div>
+    <div class="opt"><label>Picture of the problem</label><div class="dw-thumbs" id="dwrPics"></div></div>
+    <div class="opt"><label>Who fixes it</label><div class="dw-to" id="dwrTo"></div></div>
+    <div class="opt" id="dwrSpot"></div>
+    <div class="opt"><label for="dwrNote">More details (optional)</label><textarea id="dwrNote" rows="2" maxlength="2000"></textarea></div>
+    <p class="hint err" id="dwrMsg" role="status"></p>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="dwrCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</div>
+<div class="modal" id="dwFixModal" hidden role="dialog" aria-modal="true" aria-labelledby="dwxH">
+  <div class="modal-card">
+    <h2 id="dwxH">✓ I fixed it</h2>
+    <p class="hint" id="dwxWhat"></p>
+    <div class="dw-thumbs" id="dwxPics"></div>
+    <div class="opt"><label for="dwxNote">What you did (optional)</label><input id="dwxNote" maxlength="1000"></div>
+    <p class="hint err" id="dwxMsg" role="status"></p>
+    <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="dwxCancel">Cancel</button><button class="btn primary" type="button" id="dwxGo" disabled>Send</button></div>
+  </div>
+</div>
+<div class="modal dw-view" id="dwView" hidden role="dialog" aria-modal="true" aria-label="Picture">
+  <img id="dwViewImg" alt="Picture">
+  <button class="btn" type="button" id="dwViewClose">Close</button>
+</div>
+<input type="file" id="dwCamIn" accept="image/*" capture="environment" hidden>
 <div class="modal" id="pinModal" hidden role="dialog" aria-modal="true" aria-labelledby="pinTitle">
   <form class="modal-card" id="pinForm" autocomplete="off">
     <h2 id="pinTitle">Location pin</h2>
@@ -9788,6 +9897,7 @@ function setTool(t, dev) {
   renderCounts(); renderWires();
   $("sheet").classList.toggle("tooling", !!tool);
   updateHint(); drawOverlay();
+  try { dwBar(); } catch (e) {}
 }
 function updateHint() {
   const h = $("toolHint"), t = $("toolHintText"), p = pages[current];
@@ -9901,6 +10011,7 @@ function drawOverlay() {
   drawGhost(g, p, ns, ptsAttr);
   try { instDraw(g, p, ns); } catch (e) {} // v265 rough-in / trim-out
   drawNotes(g, p, ns);
+  try { dwDraw(g, p, ns); } catch (e) {} // v273 repairs + today's work on the drawing
   drawPins(g, p);
   if (tool === "place" && hover) {
     const e = shapeEl(devInfo(placeType), hover[0], hover[1], 8 / k, "mk-dev");
@@ -15609,6 +15720,7 @@ function sideShow() {
   }
   if ($("fqBtn")) $("fqBtn").hidden = !fld || !teamOn;
   instVis();
+  try { dwVis(); } catch (e) {} // v273 daily work + repairs
   if ($("docEst")) $("docEst").hidden = !fld || !job.estSnap;
   fldChkBar();
 }
@@ -16446,6 +16558,8 @@ const FIELD_FEATS = [
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
   { key: "subq", v: 272, name: "Sub quotes: every sub's quote side by side per category, pick one, nothing missed on the proposal", sel: "#tsSqTab, #prSqGo" },
   { key: "offline", v: 270, name: "📴 Work offline: save every sheet of a job on the phone or tablet so it works with no service", sel: "#offGroup" },
+  { key: "daily", v: 273, name: "📋 Daily work: hand out each day's work to a foreman or sub, Finish my day with 3 pictures (work, site clean, material put away)", sel: "" },
+  { key: "repairs", v: 273, name: "🔧 Repairs list: picture of the problem, who fixes it, picture of the fix, super or foreman closes it, PDF for the sub", sel: "" },
   { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
@@ -16744,6 +16858,7 @@ function msgBadge() {
   b.hidden = !teamOn; b.textContent = L("Messages");
   const n = notes.filter(noteNew).length;
   if (n) { const d = document.createElement("span"); d.className = "me-dot"; d.textContent = n; b.appendChild(d); }
+  try { dwVis(); } catch (e) {} // v273: runs once the job is online
 }
 async function notesLoad() {
   if (!teamOn || teamOffline) return;
@@ -16810,7 +16925,7 @@ $("sendForm").addEventListener("submit", async e => {
       body: JSON.stringify({ op: "new", job: jobKey(), jobName: job.name, page: sendPage, pageName: pg ? pg.name || String(pages.indexOf(pg) + 1) : "", rect: sendDraft, to, text, lang: myLang(), ...(sendPhoto ? { photo: sendPhoto.data, photoAt: sendPhoto.at } : {}) }) });
     const o = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(o.error || L("No internet right now. Messages send once WiFi is back."));
-    noteFocus = o.id; sendPhoto = null; const bad = instBadPend && instBadSent(o.id, to); sendClose(); toast(bad ? "Marked red and sent to fix." : L("Sent.")); notesLoad();
+    noteFocus = o.id; const ph0 = sendPhoto; sendPhoto = null; const bad = instBadPend && instBadSent(o.id, to, ph0); sendClose(); toast(bad ? "Marked red and sent to fix." : L("Sent.")); notesLoad();
   } catch (err) { $("sendMsg").textContent = err.message; }
   finally { $("sendGo").disabled = false; }
 });
@@ -17626,6 +17741,7 @@ function instPick(s, fixed) {
   const was = instOf(h.key);
   instSet(h.key, { s, by: teamWho || "", at: Date.now(), ...(fixed ? { fixed: 1 } : {}) });
   if (fixed && was.note) instFixReply(was.note);
+  if (fixed) try { const rp = dwData && dwData.repairs.find(x => x.inst === h.key && x.s !== "closed"); if (rp && dwCloser()) dwRepState(rp.id, "close"); } catch (e) {} // v273
   updateHint();
   toast(fixed ? `${instName(h)}: fixed.` : `${instName(h)}: ${T[s].toLowerCase()}.`);
 }
@@ -17644,7 +17760,7 @@ function instBadStart(p, h) {
   if (tool) setTool(null);
   sendDraft = rect;
   const pr = openSend(p, rect);
-  instBadPend = { key: h.key, prev: cur.s || 0, name, page: p.id, last: cur.by || "" };
+  instBadPend = { key: h.key, prev: cur.s || 0, name, page: p.id, last: cur.by || "", rect };
   instStep(1);
   sendPrev.pick(); // straight to the camera, like Ask with a photo
   pr.then(() => {
@@ -17655,9 +17771,10 @@ function instBadStart(p, h) {
     instStep(sendPhoto ? 3 : 1);
   });
 }
-function instBadSent(noteId, to) {
+function instBadSent(noteId, to, ph) {
   const b = instBadPend; if (!b) return false;
   instSet(b.key, { s: 3, prev: b.prev, by: teamWho || "", at: Date.now(), note: noteId || "", to: (to || []).slice(0, 10) });
+  try { dwFromRed(b, noteId, to, ph); } catch (e) {} // v273: it goes on the job's Repairs list too
   return true;
 }
 // the message the fixer gets: "✓ It's fixed" opens the job and puts the red one back
@@ -17792,6 +17909,611 @@ function instText() {
     ...rows.map(r => `${r.name}: ${r.all} on drawings, ${r.r} roughed in, ${r.t} trimmed out, ${r.all - r.r} left to rough in, ${r.all - r.t} left to trim out`),
     ...runs.map(r => `${r.name}: ${fmtLF(r.ft)} on drawings, ${fmtLF(r.c)} conduit in, ${fmtLF(r.w)} wire pulled and terminated`)].join("\n");
 }
+/* ---------- Daily work + repairs (v273, Jonathan 2026-12-27) ----------
+   "there needs to be a couple pictures at the end of the day to complete their day like site is clean ... how would you make it
+   ... assign work for that day to a foreman or sub?" + repair tracking that holds up with 100 jobs x 200 pictures.
+   On a won job's field side, 📋 Daily work opens one window:
+   - Today: the super / PM (perm "assign") picks a day, a person (foreman or sub with the job shared) and types the work, with an
+     optional spot on the drawing or a repair. Unfinished work moves to another day with one tap. Everyone sees their own list.
+   - ✓ Finish my day: check what got done, say why for the rest, then 3 pictures (work done today, site clean, material and tools
+     put away). It won't go through without them. The super sees who finished and their pictures, day by day (Past days).
+   - Repairs: a picture of the problem (circled), who fixes it, the spot. The fixer taps "I fixed it" with a picture of the fix;
+     the super or foreman (perm "fixok") closes it or sends it back. A PDF of someone's open repairs to text the sub.
+     Marking work red (Mark work done > Not good enough) makes a repair too.
+   Kept per job in api/daily.js, only fetched for the job that's open (never all jobs every minute), pictures only when looked at.
+   With no service, everything waits on the phone (IndexedDB "aj-daily-out") and goes when there's signal.
+   FIELD_FEATS "daily" + "repairs": off on the field side until an Admin turns them on. ---------- */
+const DW_PICS = [["work", "Work done today", "Show what you got done"], ["clean", "Site clean", "Trash picked up, floor swept"], ["stored", "Material and tools put away", "Locked up and out of the way"]];
+const dwToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dwAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number), t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+const dwNice = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); };
+const dwTime = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+const dwDay = iso => iso ? new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+const dwFld = () => !!job && isFldId(job.id) && !job.example && teamOn;
+const dwOn = () => dwFld() && ffOn("daily");
+const dwRepOn = () => dwFld() && ffOn("repairs");
+let dwData = null, dwDate = dwToday(), dwTab = "today", dwMe = null, dwPick = null, dwRepF = "open", dwRepWho = "", dwFocus = null, dwLoadT = 0, dwBusy = false;
+const dwBoss = () => !!(dwData && dwData.boss), dwCloser = () => !!(dwData && dwData.closer), dwFlag = () => !!(dwData && dwData.flag);
+/* the outbox: every change goes in here first, so nothing is lost with no service */
+let dwDbP = null;
+function dwDb() {
+  return dwDbP || (dwDbP = new Promise((res, rej) => { const r = indexedDB.open("aj-daily-out", 1); r.onupgradeneeded = () => r.result.createObjectStore("q", { keyPath: "k", autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => { dwDbP = null; rej(r.error); }; }));
+}
+const dwTx = async (mode, fn) => { const db = await dwDb(); return new Promise((res, rej) => { const t = db.transaction("q", mode), s = t.objectStore("q"), out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
+const dwQAll = () => dwTx("readonly", s => s.getAll()).catch(() => []);
+const dwQPut = it => dwTx("readwrite", s => s.add(it));
+const dwQDel = k => dwTx("readwrite", s => s.delete(k));
+async function dwApi(body) {
+  const r = await fetch("/api/daily", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const o = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(o.error || "Couldn't save."); e.hard = r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 408 && r.status !== 429; throw e; }
+  return o;
+}
+// it = { body, pics: [{ k?, data, thumb, at }], into: "photos" | "repair.photos", label }
+async function dwSend(it) {
+  await dwQPut({ ...it, t: Date.now() });
+  return dwFlush();
+}
+let dwFlushing = null, dwFlushT = null;
+function dwFlush() {
+  if (dwFlushing) return dwFlushing;
+  dwFlushing = (async () => {
+    let sent = 0, err = null;
+    for (const it of await dwQAll()) {
+      try {
+        if (it.pics && it.pics.length) {
+          const done = it.done || [];
+          for (let i = done.length; i < it.pics.length; i++) {
+            const p = it.pics[i], o = await dwApi({ op: "photo", job: it.body.job, date: it.body.date || dwToday(), data: p.data, thumb: p.thumb });
+            done.push({ k: p.k, url: o.url, thumb: o.thumb, at: p.at });
+            it.done = done; await dwTx("readwrite", s => s.put(it)); // a photo that went up doesn't go again
+          }
+          const parts = it.into.split("."), tgt = parts.length > 1 ? it.body[parts[0]] : it.body;
+          tgt[parts[parts.length - 1]] = [...(tgt[parts[parts.length - 1]] || []), ...done];
+        }
+        await dwApi(it.body);
+        await dwQDel(it.k); sent++;
+      } catch (e) {
+        if (e.hard) { await dwQDel(it.k); toast((it.label ? it.label + ": " : "") + e.message); err = e; continue; }
+        err = e; break; // no service: try again later, in order
+      }
+    }
+    const left = (await dwQAll()).length;
+    clearTimeout(dwFlushT); if (left) dwFlushT = setTimeout(dwFlush, 60000);
+    dwWaitShow(left);
+    if (sent && dwOn()) dwLoad(true);
+    return { sent, left, err };
+  })().finally(() => { dwFlushing = null; });
+  return dwFlushing;
+}
+addEventListener("online", () => dwFlush());
+function dwWaitShow(n) {
+  const b = $("dwWait"); if (!b) return;
+  b.hidden = !n; b.textContent = n ? `📴 ${n} thing${n === 1 ? "" : "s"} saved on this device, waiting for service to send. Nothing is lost.` : "";
+}
+/* loading one job's day */
+async function dwLoad(quiet) {
+  if (!dwFld() || teamOffline) return;
+  const jk = jobKey(), d = dwDate;
+  try {
+    const r = await fetch(`/api/daily?job=${encodeURIComponent(jk)}&date=${d}${dwRepF === "closed" || dwRepF === "all" ? "&closed=1" : ""}`, { cache: "no-store" });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok) { if (!quiet) dwMsg(o.error || "Couldn't load the day's work."); return; }
+    if (jobKey() !== jk || dwDate !== d) return;
+    dwData = o; dwMe = o.me; dwLoadT = Date.now();
+    dwVis(); drawOverlay();
+    if (!$("dwModal").hidden) dwRender();
+  } catch (e) { if (!quiet) dwMsg("No service right now. Your list shows again once there's signal."); }
+}
+const dwMsg = t => { const m = $("dwMsg"); if (m) m.textContent = t || ""; };
+const dwMine = () => (dwData ? dwData.tasks : []).filter(t => t.to === dwMe && !t.moved);
+const dwMyDay = () => (dwData ? dwData.days : []).find(x => x.who === dwMe);
+const dwOpenReps = () => (dwData ? dwData.repairs : []).filter(r => r.s !== "closed");
+const dwMyReps = () => dwOpenReps().filter(r => (r.to || []).includes(dwMe) && r.s === "open");
+// the top-bar button and the bar on the drawing
+let dwJobLast = null;
+function dwVis() {
+  const jk = job ? jobKey() : null;
+  if (jk !== dwJobLast) { dwJobLast = jk; dwData = null; dwDate = dwToday(); dwLoadT = 0; dwFocus = null; if ($("dwModal")) $("dwModal").hidden = true; }
+  const on = dwOn() || dwRepOn(), b = $("dwBtn");
+  if (b) {
+    b.hidden = !on;
+    const left = dwOn() && dwDate === dwToday() ? dwMine().filter(t => !t.done).length : 0, reps = dwRepOn() ? dwMyReps().length : 0;
+    b.innerHTML = (dwOn() ? "📋 Daily work" : "🔧 Repairs") + (left + reps ? ` <span class="me-dot">${left + reps}</span>` : "");
+  }
+  dwBar();
+  if (on && Date.now() - dwLoadT > 300000 && !dwBusy && !teamOffline) {
+    dwBusy = true; dwLoadT = Date.now();
+    dwLoad(true).then(() => { if (lsGet("aj-dw-open") === "1" && dwData) { lsSet("aj-dw-open", null); dwOpen("today"); } }).finally(() => { dwBusy = false; });
+  }
+  if (teamOn) dwMineCheck();
+}
+function dwBar() {
+  const bar = $("dwBar"); if (!bar) return;
+  if (!dwOn() || !dwData || dwDate !== dwToday() || !pages[current] || tool) { bar.hidden = true; return; }
+  const mine = dwMine(), left = mine.filter(t => !t.done).length, day = dwMyDay(), boss = dwBoss();
+  let h = "";
+  if (mine.length) h = `<b>📋 Your work today:</b> ${left ? `${left} of ${mine.length} left` : "all done ✓"}`;
+  else if (boss) { const ppl = new Set(dwData.tasks.filter(t => !t.moved).map(t => t.to)), fin = dwData.days.filter(d => ppl.has(d.who)).length; h = ppl.size ? `<b>📋 Today:</b> ${fin} of ${ppl.size} finished their day` : `<b>📋 Today:</b> no work handed out yet`; }
+  else if (!day) h = `<b>📋 Today</b>`;
+  if (!h && day) { bar.hidden = true; return; }
+  h += `<button class="btn sm" type="button" data-dwb="open">Open</button>`;
+  if (!day && (mine.length || !boss)) h += `<button class="btn sm primary" type="button" data-dwb="fin">✓ Finish my day</button>`;
+  else if (day) h += `<span class="dw-ok">✓ Day finished ${dwTime(day.at)}</span>`;
+  bar.innerHTML = h; bar.hidden = false;
+  bar.querySelectorAll("[data-dwb]").forEach(x => x.onclick = () => x.dataset.dwb === "fin" ? dwFinish() : dwOpen("today"));
+}
+// at sign-in: "you have work today" on any job
+let dwMineT = 0;
+async function dwMineCheck() {
+  if (!teamOn || teamOffline || !signedIn || Date.now() - dwMineT < 600000) return;
+  dwMineT = Date.now();
+  try {
+    const o = await (await fetch(`/api/daily?mine=1&date=${dwToday()}`, { cache: "no-store" })).json();
+    const list = (o.jobs || []).filter(x => x.left > 0 && (!job || x.job !== jobKey()));
+    if (!list.length || lsGet("aj-dw-told") === dwToday() + list.map(x => x.job).join()) return;
+    const nm = id => { const f = teamIndex[id] || teamIndex[estIdOf(id)]; return (f && (f.name || f.n)) || "a job"; };
+    let bar = $("dwMineBar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "dwMineBar"; bar.className = "ver-bar dw-mine"; bar.setAttribute("role", "status"); document.body.appendChild(bar); }
+    bar.innerHTML = `<span>📋 <b>You have work today:</b> ${list.map(x => `${escH(nm(x.job))} (${x.left})`).join(", ")}</span>`
+      + list.slice(0, 3).map((x, i) => `<button class="btn sm primary" type="button" data-dwj="${i}">Open ${list.length > 1 ? escH(nm(x.job)) : "it"}</button>`).join("") + `<button class="btn sm" type="button" data-dwj="x">Later</button>`;
+    bar.querySelectorAll("[data-dwj]").forEach(b => b.onclick = () => {
+      lsSet("aj-dw-told", dwToday() + list.map(x => x.job).join()); bar.remove();
+      if (b.dataset.dwj === "x") return;
+      $("startModal").hidden = true;
+      lsSet("aj-dw-open", "1"); sideOpen(list[+b.dataset.dwj].job);
+    });
+  } catch (e) {}
+}
+/* the window */
+function dwOpen(tab) {
+  if (!dwOn() && !dwRepOn()) return;
+  dwTab = tab || (dwOn() ? "today" : "repairs");
+  if (!dwOn()) dwTab = "repairs";
+  $("dwJob").textContent = job ? job.name : "";
+  $("startModal").hidden = true; $("dwModal").hidden = false; dwMsg("");
+  dwRender(); dwLoad(); dwFlush();
+}
+function dwRender() {
+  const box = $("dwBody"); if (!box) return;
+  $("dwTabToday").hidden = !dwOn(); $("dwTabPast").hidden = !dwOn() || !dwBoss(); $("dwTabRep").hidden = !dwRepOn();
+  const nOpen = dwOpenReps().length;
+  $("dwTabRep").textContent = `🔧 Repairs${nOpen ? ` (${nOpen})` : ""}`;
+  [["today", "dwTabToday"], ["repairs", "dwTabRep"], ["past", "dwTabPast"]].forEach(([k, id]) => $(id).setAttribute("aria-pressed", dwTab === k));
+  if (!dwData) { box.innerHTML = `<p class="hint">Loading…</p>`; return; }
+  if (dwTab === "repairs") return dwRenderReps(box);
+  if (dwTab === "past") return dwRenderPast(box);
+  dwRenderToday(box);
+}
+const dwThumbs = list => (list || []).length ? `<div class="dw-thumbs">${list.map(p => `<button type="button" class="dw-th" data-dwview="${escH(p.url)}" title="${escH((DW_PICS.find(x => x[0] === p.k) || [])[1] || "Picture")}"><img loading="lazy" alt="" src="${escH(p.thumb || p.url)}">${p.k ? `<small>${escH((DW_PICS.find(x => x[0] === p.k) || [])[1] || "")}</small>` : ""}</button>`).join("")}</div>` : "";
+const dwSpot = (o, extra) => o.page ? `<button class="btn sm" type="button" data-dwgo="${escH(o.page)}|${o.x}|${o.y}">📍 Sheet ${escH(o.pageName || "")}</button>` : (extra || "");
+function dwRenderToday(box) {
+  const boss = dwBoss(), d = dwData, tasks = d.tasks, isToday = dwDate === dwToday();
+  let h = `<div class="dw-date"><button class="btn sm" type="button" data-dwd="-1" aria-label="Day before">◀</button><input type="date" id="dwDateIn" value="${dwDate}"><button class="btn sm" type="button" data-dwd="1" aria-label="Next day">▶</button>`
+    + (isToday ? `<b>Today</b>` : `<button class="btn sm" type="button" data-dwd="0">Back to today</button>`) + `</div>`;
+  if (boss) h += `<div class="dw-acts"><button class="btn primary" type="button" id="dwAdd">+ Give someone work</button>${tasks.some(t => !t.done && !t.moved) ? `<button class="btn" type="button" id="dwMove">Move unfinished work to ${escH(dwNice(dwAddDays(dwDate, 1)))}</button>` : ""}</div>`;
+  // one group per person (bosses see everyone, everyone else only themselves)
+  const by = new Map();
+  tasks.forEach(t => { if (!by.has(t.to)) by.set(t.to, { id: t.to, name: t.toName, tasks: [] }); by.get(t.to).tasks.push(t); });
+  d.days.forEach(x => { if (!by.has(x.who)) by.set(x.who, { id: x.who, name: x.whoName, tasks: [] }); });
+  if (!boss && !by.has(dwMe)) by.set(dwMe, { id: dwMe, name: teamWho || "You", tasks: [] });
+  const groups = [...by.values()].sort((a, b) => (a.id === dwMe ? -1 : b.id === dwMe ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
+  if (!groups.length) h += `<p class="hint">No work handed out for ${escH(dwNice(dwDate))} yet.${boss ? " Tap <b>+ Give someone work</b>." : ""}</p>`;
+  groups.forEach(g => {
+    const day = d.days.find(x => x.who === g.id), mine = g.id === dwMe, live = g.tasks.filter(t => !t.moved), left = live.filter(t => !t.done).length;
+    const role = boss ? ((d.team || []).find(u => u.id === g.id) || {}).role : "";
+    h += `<section class="dw-person"><header><b>${escH(mine ? "Your work" : g.name)}</b>${role ? ` <small>${escH(role === "sub" ? "Sub" : role === "foreman" ? "Foreman" : "")}</small>` : ""}`
+      + (live.length ? `<span class="dw-cnt">${live.length - left} of ${live.length} done</span>` : "")
+      + (day ? `<span class="dw-ok">✓ Finished ${dwTime(day.at)}</span>` : `<span class="dw-no">Day not finished</span>`) + `</header>`;
+    g.tasks.forEach(t => {
+      const may = boss || mine;
+      h += `<div class="dw-task${t.done ? " done" : ""}${t.moved ? " moved" : ""}">`
+        + (t.moved ? `<span class="dw-mv">→</span>` : `<label class="dw-chk"><input type="checkbox" data-dwchk="${escH(t.id)}"${t.done ? " checked" : ""}${may ? "" : " disabled"} aria-label="Done"></label>`)
+        + `<div class="dw-tx"><div>${escH(t.text)}</div><small>${t.moved ? `Moved to ${escH(dwNice(t.moved))}` : ""}${t.movedFrom ? `Moved from ${escH(dwNice(t.movedFrom))} · ` : ""}${t.done ? `Done${t.done.by ? " by " + escH(t.done.by) : ""} ${dwTime(t.done.at)}` : t.why ? `<span class="dw-why">Not done: ${escH(t.why)}</span>` : ""}${t.repair ? " · 🔧 repair" : ""}</small></div>`
+        + `<div class="dw-tb">${dwSpot(t)}${boss && !t.moved ? `<button class="btn sm" type="button" data-dwed="${escH(t.id)}" aria-label="Change">✎</button><button class="btn sm" type="button" data-dwdel="${escH(t.id)}" aria-label="Remove">✕</button>` : ""}</div></div>`;
+    });
+    if (day) {
+      h += `<div class="dw-dayrep">${day.notDone && day.notDone.length ? `<small class="dw-why">${day.notDone.length} not done</small>` : ""}${day.note ? `<p>${escH(day.note)}</p>` : ""}${dwThumbs(day.photos)}</div>`;
+    }
+    if (mine && isToday) h += day ? `<button class="btn sm" type="button" id="dwFinAgain">Change my finished day</button>` : `<button class="btn primary dw-fin" type="button" id="dwFin">✓ Finish my day</button>`;
+    h += `</section>`;
+  });
+  box.innerHTML = h;
+  dwWire(box);
+  box.querySelectorAll("[data-dwd]").forEach(b => b.onclick = () => { dwDate = +b.dataset.dwd ? dwAddDays(dwDate, +b.dataset.dwd) : dwToday(); dwData = { ...dwData, tasks: [], days: [] }; dwRender(); dwLoad(); });
+  $("dwDateIn").onchange = e => { if (e.target.value) { dwDate = e.target.value; dwLoad(); } };
+  if ($("dwAdd")) $("dwAdd").onclick = () => dwTaskForm(null);
+  if ($("dwMove")) $("dwMove").onclick = async () => {
+    const to = dwAddDays(dwDate, 1);
+    $("dwMove").disabled = true;
+    await dwSend({ body: { op: "move", job: jobKey(), from: dwDate, to }, label: "Moving work" });
+    toast(`Unfinished work moved to ${dwNice(to)}.`);
+  };
+  if ($("dwFin")) $("dwFin").onclick = dwFinish;
+  if ($("dwFinAgain")) $("dwFinAgain").onclick = dwFinish;
+  box.querySelectorAll("[data-dwchk]").forEach(c => c.onchange = async () => {
+    const t = dwData.tasks.find(x => x.id === c.dataset.dwchk); if (!t) return;
+    t.done = c.checked ? { by: teamWho, at: new Date().toISOString() } : null; dwRender(); dwVis();
+    await dwSend({ body: { op: "check", job: jobKey(), id: t.id, date: dwDate, done: c.checked }, label: "Checking off work" });
+  });
+  box.querySelectorAll("[data-dwed]").forEach(b => b.onclick = () => dwTaskForm(dwData.tasks.find(t => t.id === b.dataset.dwed)));
+  box.querySelectorAll("[data-dwdel]").forEach(b => b.onclick = async () => {
+    const t = dwData.tasks.find(x => x.id === b.dataset.dwdel); if (!t || !confirm(`Remove "${t.text}" from ${t.toName}'s day?`)) return;
+    dwData.tasks = dwData.tasks.filter(x => x !== t); dwRender();
+    await dwSend({ body: { op: "taskdel", job: jobKey(), id: t.id, date: dwDate }, label: "Removing work" });
+  });
+}
+// buttons every tab shares: go to the spot, see a picture
+function dwWire(box) {
+  box.querySelectorAll("[data-dwgo]").forEach(b => b.onclick = () => { const [pid, x, y] = b.dataset.dwgo.split("|"); dwGo(pid, +x, +y); });
+  box.querySelectorAll("[data-dwview]").forEach(b => b.onclick = () => dwView(b.dataset.dwview));
+}
+function dwView(url) { $("dwViewImg").src = url; $("dwView").hidden = false; }
+$("dwViewClose").onclick = () => { $("dwView").hidden = true; $("dwViewImg").removeAttribute("src"); };
+function dwGo(pid, x, y) {
+  const i = pages.findIndex(p => p.id === pid);
+  if (i < 0) return toast("That sheet isn't in this job anymore.");
+  $("dwModal").hidden = true;
+  pinGo(i, { id: "dw-" + pid + x + y, x, y });
+}
+/* give someone work */
+let dwTEd = null;
+function dwTaskForm(t, preset) {
+  dwTEd = { t, spot: t && t.page ? { page: t.page, pageName: t.pageName, x: t.x, y: t.y } : preset && preset.spot || null, repair: t ? t.repair : preset && preset.repair || null };
+  const team = (dwData.team || []).slice().sort((a, b) => ({ foreman: 0, sub: 1, super: 2 }[a.role] ?? 3) - ({ foreman: 0, sub: 1, super: 2 }[b.role] ?? 3) || a.name.localeCompare(b.name));
+  const lab = r => r === "sub" ? "Subs" : r === "foreman" ? "Foremen" : r === "super" ? "Superintendents" : "Others";
+  let og = "", last = null;
+  team.forEach(u => { const g = lab(u.role); if (g !== last) { og += (last ? "</optgroup>" : "") + `<optgroup label="${g}">`; last = g; } og += `<option value="${escH(u.id)}">${escH(u.name)}${u.company ? " · " + escH(u.company) : ""}</option>`; });
+  $("dwtWho").innerHTML = `<option value="">Pick who…</option>` + og + (last ? "</optgroup>" : "");
+  $("dwtWho").value = t ? t.to : preset && preset.to || "";
+  $("dwtText").value = t ? t.text : preset && preset.text || "";
+  $("dwtDate").value = t ? t.date : dwDate;
+  const reps = dwOpenReps();
+  $("dwtRep").innerHTML = `<option value="">No repair</option>` + reps.map(r => `<option value="${escH(r.id)}">🔧 ${escH(r.title)}</option>`).join("");
+  $("dwtRep").value = dwTEd.repair || ""; $("dwtRepRow").hidden = !reps.length;
+  $("dwtTitle").textContent = t ? "Change this work" : "Give someone work";
+  $("dwtMsg").textContent = ""; dwSpotShow();
+  $("dwTaskModal").hidden = false;
+  setTimeout(() => (t ? $("dwtText") : $("dwtWho")).focus(), 50);
+}
+function dwSpotShow() {
+  const s = dwTEd && dwTEd.spot;
+  $("dwtSpot").innerHTML = s ? `📍 Sheet ${escH(s.pageName || "")} <button class="btn sm" type="button" id="dwtSpotX">Remove spot</button>` : `<button class="btn sm" type="button" id="dwtSpotPick">📍 Tap the spot on the drawing</button> <small>(optional)</small>`;
+  if ($("dwtSpotX")) $("dwtSpotX").onclick = () => { dwTEd.spot = null; dwSpotShow(); };
+  if ($("dwtSpotPick")) $("dwtSpotPick").onclick = () => dwPickSpot("dwTaskModal", s2 => { dwTEd.spot = s2; dwSpotShow(); });
+}
+$("dwtRep").onchange = e => {
+  const r = dwOpenReps().find(x => x.id === e.target.value); dwTEd.repair = r ? r.id : null;
+  if (r) { if (!$("dwtText").value.trim()) $("dwtText").value = "Fix: " + r.title; if (!dwTEd.spot && r.page) { dwTEd.spot = { page: r.page, pageName: r.pageName, x: r.x, y: r.y }; dwSpotShow(); } if (!$("dwtWho").value && r.to && r.to[0]) $("dwtWho").value = r.to[0]; }
+};
+$("dwtCancel").onclick = () => { $("dwTaskModal").hidden = true; dwTEd = null; };
+$("dwtForm").onsubmit = async e => {
+  e.preventDefault();
+  const to = $("dwtWho").value, text = $("dwtText").value.trim(), date = $("dwtDate").value || dwDate, t = dwTEd.t, s = dwTEd.spot;
+  if (!to) return $("dwtMsg").textContent = "Pick who does it.";
+  if (!text) return $("dwtMsg").textContent = "Type the work.";
+  const u = (dwData.team || []).find(x => x.id === to);
+  const task = { id: t ? t.id : undefined, oldDate: t ? t.date : undefined, date, to, text, repair: dwTEd.repair || undefined, ...(s ? { page: s.page, pageName: s.pageName, x: Math.round(s.x), y: Math.round(s.y) } : {}) };
+  $("dwTaskModal").hidden = true;
+  if (date === dwDate) { // shows right away; the server copy replaces it
+    const loc = { ...task, toName: u ? u.name : "", done: t ? t.done : null, id: task.id || "new" + Date.now(), at: new Date().toISOString() };
+    dwData.tasks = [...dwData.tasks.filter(x => !t || x.id !== t.id), loc];
+  } else if (t) dwData.tasks = dwData.tasks.filter(x => x.id !== t.id);
+  dwRender();
+  const r = await dwSend({ body: { op: "task", job: jobKey(), task }, label: "Handing out work" });
+  toast(r && r.left ? "Saved on this device. It sends once there's service." : `Work given to ${u ? u.name : "them"} for ${dwNice(date)}.`);
+};
+// pick a spot: the window steps aside, one tap on the drawing, then it comes back
+function dwPickSpot(modalId, done) {
+  if (!pages[current]) return toast("Open a sheet first.");
+  $(modalId).hidden = true; $("dwModal").hidden = true;
+  if (tool) setTool(null);
+  dwPick = { done, modalId };
+  const b = $("dwPickBar"); b.hidden = false;
+  b.innerHTML = `<b>📍 Tap the spot on the drawing.</b> Go to another sheet first if you need to. <button class="btn sm" type="button" id="dwPickX">Cancel</button>`;
+  $("dwPickX").onclick = () => dwPickEnd(null);
+}
+function dwPickEnd(spot) {
+  const p = dwPick; dwPick = null; $("dwPickBar").hidden = true;
+  if (!p) return;
+  if (spot) p.done(spot);
+  $("dwModal").hidden = false; $(p.modalId).hidden = false;
+}
+$("sheet").addEventListener("click", e => {
+  if (dwPick && pages[current]) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    const q = imgPoint(e), pg = pages[current];
+    return dwPickEnd({ page: pg.id, pageName: sheetName(pg, current), x: Math.round(q[0]), y: Math.round(q[1]) });
+  }
+  if (tool || hlMode || !pages[current] || !dwData) return;
+  const hit = dwHit(pages[current], imgPoint(e));
+  if (hit) { e.stopImmediatePropagation(); dwFocus = hit.id; dwOpen(hit.rep ? "repairs" : "today"); }
+}, true);
+/* ✓ Finish my day */
+let dwFin = null;
+function dwFinish() {
+  if (!dwData) return;
+  const day = dwMyDay();
+  dwFin = { done: new Set(dwMine().filter(t => t.done).map(t => t.id)), why: {}, pics: {}, note: day && day.note || "" };
+  dwMine().forEach(t => { if (t.why) dwFin.why[t.id] = t.why; });
+  $("dwfNote").value = dwFin.note; $("dwfMsg").textContent = "";
+  $("dwFinModal").hidden = false;
+  dwFinRender();
+}
+function dwFinRender() {
+  const f = dwFin, mine = dwMine();
+  $("dwfWork").innerHTML = mine.length ? mine.map(t => `<div class="dwf-item${f.done.has(t.id) ? " done" : ""}"><div class="dwf-t">${escH(t.text)}</div>
+      <div class="dwf-yn"><button type="button" class="btn${f.done.has(t.id) ? " primary" : ""}" data-dwy="${escH(t.id)}">✓ Done</button><button type="button" class="btn${!f.done.has(t.id) ? " danger-soft" : ""}" data-dwn="${escH(t.id)}">✕ Not done</button></div>
+      ${f.done.has(t.id) ? "" : `<input type="text" maxlength="400" data-dwwhy="${escH(t.id)}" placeholder="Why not? (waiting on material, other trade in the way…)" value="${escH(f.why[t.id] || "")}">`}</div>`).join("")
+    : `<p class="hint">No work was handed out to you today. Just take the pictures.</p>`;
+  $("dwfStep1").hidden = !mine.length;
+  $("dwfPics").innerHTML = DW_PICS.map(([k, t, sub]) => { const p = f.pics[k]; return `<button type="button" class="dwf-pic${p ? " got" : ""}" data-dwpic="${k}">${p ? `<img alt="" src="${p.thumb}">` : `<span class="cam">📷</span>`}<span><b>${escH(t)}</b><small>${p ? "Tap to take it again" : escH(sub)}</small></span></button>`; }).join("");
+  $("dwfWork").querySelectorAll("[data-dwy]").forEach(b => b.onclick = () => { f.done.add(b.dataset.dwy); dwFinRender(); });
+  $("dwfWork").querySelectorAll("[data-dwn]").forEach(b => b.onclick = () => { f.done.delete(b.dataset.dwn); dwFinRender(); const i = $("dwfWork").querySelector(`[data-dwwhy="${CSS.escape(b.dataset.dwn)}"]`); if (i) i.focus(); });
+  $("dwfWork").querySelectorAll("[data-dwwhy]").forEach(i => i.oninput = () => { f.why[i.dataset.dwwhy] = i.value; dwFinCheck(); });
+  $("dwfPics").querySelectorAll("[data-dwpic]").forEach(b => b.onclick = () => dwCam(async file => { f.pics[b.dataset.dwpic] = await dwPhoto(file, false); dwFinRender(); }));
+  dwFinCheck();
+}
+function dwFinCheck() {
+  const f = dwFin, mine = dwMine(), miss = DW_PICS.filter(([k]) => !f.pics[k]).map(x => x[1].toLowerCase()), noWhy = mine.filter(t => !f.done.has(t.id) && !String(f.why[t.id] || "").trim());
+  const ok = !miss.length && !noWhy.length;
+  $("dwfGo").disabled = !ok;
+  $("dwfNeed").textContent = ok ? "" : [noWhy.length ? `Say why for ${noWhy.length} piece${noWhy.length === 1 ? "" : "s"} of work not done.` : "", miss.length ? `Still need: ${miss.join(", ")}.` : ""].filter(Boolean).join(" ");
+  return ok;
+}
+$("dwfCancel").onclick = () => { $("dwFinModal").hidden = true; dwFin = null; };
+$("dwfGo").onclick = async () => {
+  if (!dwFin || !dwFinCheck()) return;
+  const f = dwFin, mine = dwMine(), date = dwDate;
+  const body = { op: "finish", job: jobKey(), date, done: mine.filter(t => f.done.has(t.id)).map(t => t.id), why: Object.fromEntries(mine.filter(t => !f.done.has(t.id)).map(t => [t.id, String(f.why[t.id] || "").trim()])), note: $("dwfNote").value.trim(), photos: [] };
+  const pics = DW_PICS.map(([k]) => ({ k, data: f.pics[k].data, thumb: f.pics[k].thumb, at: f.pics[k].at }));
+  $("dwFinModal").hidden = true; dwFin = null;
+  // shows as finished right away
+  mine.forEach(t => { t.done = body.done.includes(t.id) ? t.done || { by: teamWho, at: new Date().toISOString() } : null; t.why = body.why[t.id]; });
+  dwData.days = [...dwData.days.filter(x => x.who !== dwMe), { who: dwMe, whoName: teamWho, at: new Date().toISOString(), photos: pics.map(p => ({ k: p.k, url: p.data, thumb: p.thumb })), note: body.note, notDone: Object.keys(body.why).map(id => ({ id })) }];
+  dwRender(); dwVis();
+  toast("Sending your day…");
+  const r = await dwSend({ body, pics, into: "photos", label: "Finish my day" });
+  toast(r && r.left ? "📴 Your day is saved on this device. It sends by itself once there's service." : "✓ Your day is finished. Thanks!");
+};
+/* camera + pictures */
+let dwCamCb = null;
+function dwCam(cb) { dwCamCb = cb; const i = $("dwCamIn"); i.value = ""; i.click(); }
+$("dwCamIn").onchange = async e => {
+  const f = e.target.files[0], cb = dwCamCb; e.target.value = ""; dwCamCb = null;
+  if (!f || !cb) return;
+  try { await cb(f); } catch (err) { toast("That picture couldn't be opened. Try again."); }
+};
+// stamped with the date, time, who and the job like message photos; circle = draw on it first. Also a small copy for lists.
+async function dwPhoto(file, circle) {
+  const ph = await loadPhoto(file);
+  const done = circle ? await markupPhoto(ph) : finishPhoto(ph);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = done.data; });
+  const s = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { data: done.data, thumb: c.toDataURL("image/jpeg", .7), at: done.at };
+}
+/* past days (bosses): who finished, their pictures */
+async function dwRenderPast(box) {
+  box.innerHTML = `<p class="hint">Loading…</p>`;
+  try {
+    const o = await (await fetch(`/api/daily?job=${encodeURIComponent(jobKey())}&hist=1`, { cache: "no-store" })).json();
+    const list = o.dates || [];
+    if (dwTab !== "past") return;
+    box.innerHTML = list.length ? `<p class="hint">Tap a day to see the work, who finished and their pictures.</p><div class="dw-past">${list.map(x => `<button type="button" class="dw-pd" data-dwpd="${x.date}"><b>${escH(dwNice(x.date))}</b><span>${x.tasks} piece${x.tasks === 1 ? "" : "s"} of work</span><span class="${x.done.length ? "dw-ok" : "dw-no"}">${x.done.length} finished their day</span></button>`).join("")}</div>`
+      : `<p class="hint">No days yet. Hand out work on the Today tab.</p>`;
+    box.querySelectorAll("[data-dwpd]").forEach(b => b.onclick = () => { dwDate = b.dataset.dwpd; dwTab = "today"; dwRender(); dwLoad(); });
+  } catch (e) { box.innerHTML = `<p class="hint">No service right now.</p>`; }
+}
+/* repairs */
+const DW_RS = { open: ["Needs fixing", "x"], fixed: ["Fixed, check it", "f"], closed: ["Closed", "c"] };
+function dwRenderReps(box) {
+  const all = dwData.repairs, boss = dwBoss(), closer = dwCloser();
+  const who = new Map(); all.forEach(r => (r.to || []).forEach((id, i) => who.set(id, (r.toNames || [])[i] || "")));
+  const list = all.filter(r => (dwRepF === "all" || r.s === dwRepF) && (!dwRepWho || (r.to || []).includes(dwRepWho)));
+  const n = s => s === "closed" && !dwData.withClosed ? dwData.closedN || 0 : all.filter(r => r.s === s && (!dwRepWho || (r.to || []).includes(dwRepWho))).length;
+  let h = `<div class="dw-acts">${dwFlag() ? `<button class="btn primary" type="button" id="dwRepNew">+ New repair</button>` : ""}`
+    + ((boss || closer) && who.size ? `<select id="dwRepWho" aria-label="Whose repairs"><option value="">Everyone</option>${[...who].map(([id, nm]) => `<option value="${escH(id)}"${id === dwRepWho ? " selected" : ""}>${escH(nm)}</option>`).join("")}</select>` : "")
+    + `<button class="btn" type="button" id="dwRepPdf" title="A PDF of these repairs, with the pictures and where they are on the drawings, to text or email the sub">📄 PDF${dwRepWho ? " for " + escH(who.get(dwRepWho) || "") : ""}</button></div>`
+    + `<div class="seg dw-filt">${[["open", "Needs fixing"], ["fixed", "Fixed, check it"], ["closed", "Closed"], ["all", "All"]].map(([k, t]) => `<button class="btn sm" type="button" data-dwrf="${k}" aria-pressed="${dwRepF === k}">${t}${k !== "all" ? ` (${n(k)})` : ""}</button>`).join("")}</div>`;
+  if (!list.length) h += `<p class="hint">${dwRepF === "open" ? "Nothing needs fixing. 👍" : "None here."}</p>`;
+  list.forEach(r => {
+    const [st, cls] = DW_RS[r.s] || DW_RS.open, mine = (r.to || []).includes(dwMe);
+    h += `<article class="dw-rep ${cls}${dwFocus === r.id ? " focus" : ""}" data-dwrep="${escH(r.id)}"><header><span class="dw-pill ${cls}">${st}</span><b>${escH(r.title)}</b></header>`
+      + `<small>For ${escH((r.toNames || []).join(", "))} · by ${escH(r.by)} ${dwDay(r.at)}</small>${r.note ? `<p>${escH(r.note)}</p>` : ""}${dwThumbs(r.photos)}`
+      + (r.fix ? `<div class="dw-fix"><small>✓ Fixed by ${escH(r.fix.by)} ${dwDay(r.fix.at)} ${dwTime(r.fix.at)}</small>${r.fix.note ? `<p>${escH(r.fix.note)}</p>` : ""}${dwThumbs(r.fix.photos)}</div>` : "")
+      + (r.closed ? `<small class="dw-ok">Closed by ${escH(r.closed.by)} ${dwDay(r.closed.at)}</small>` : "")
+      + `<div class="dw-tb">${dwSpot(r)}`
+      + (r.s === "open" && (mine || boss || closer) ? `<button class="btn sm primary" type="button" data-dwfixd="${escH(r.id)}">✓ I fixed it</button>` : "")
+      + (r.s === "fixed" && closer ? `<button class="btn sm primary" type="button" data-dwclose="${escH(r.id)}">✓ Looks good, close it</button><button class="btn sm" type="button" data-dwback="${escH(r.id)}">✕ Not fixed, send back</button>` : "")
+      + (r.s === "open" && closer && !mine ? `<button class="btn sm" type="button" data-dwclose="${escH(r.id)}">Close it</button>` : "")
+      + (r.s === "closed" && closer ? `<button class="btn sm" type="button" data-dwback="${escH(r.id)}">Open it again</button>` : "")
+      + (boss && r.s !== "closed" && dwOn() ? `<button class="btn sm" type="button" data-dwday="${escH(r.id)}">📋 Put on someone's day</button>` : "")
+      + (boss || (r.byId === dwMe && r.s === "open") ? `<button class="btn sm" type="button" data-dwred="${escH(r.id)}" aria-label="Change">✎</button>` : "")
+      + `</div></article>`;
+  });
+  box.innerHTML = h;
+  dwWire(box);
+  if (dwFocus) { const el = box.querySelector(`[data-dwrep="${CSS.escape(dwFocus)}"]`); if (el) el.scrollIntoView({ block: "center" }); dwFocus = null; }
+  box.querySelectorAll("[data-dwrf]").forEach(b => b.onclick = () => { dwRepF = b.dataset.dwrf; dwRender(); if ((dwRepF === "closed" || dwRepF === "all") && !dwData.withClosed) dwLoad(); });
+  if ($("dwRepWho")) $("dwRepWho").onchange = e => { dwRepWho = e.target.value; dwRender(); };
+  if ($("dwRepNew")) $("dwRepNew").onclick = () => dwRepForm(null);
+  $("dwRepPdf").onclick = () => dwRepPdf(list.length ? list : all.filter(r => r.s !== "closed"), dwRepWho ? who.get(dwRepWho) : "");
+  box.querySelectorAll("[data-dwfixd]").forEach(b => b.onclick = () => dwFixForm(dwData.repairs.find(r => r.id === b.dataset.dwfixd)));
+  box.querySelectorAll("[data-dwclose]").forEach(b => b.onclick = () => dwRepState(b.dataset.dwclose, "close"));
+  box.querySelectorAll("[data-dwback]").forEach(b => b.onclick = () => { const note = prompt("What's still wrong? (they see this)") ; if (note === null) return; dwRepState(b.dataset.dwback, "reopen", note); });
+  box.querySelectorAll("[data-dwday]").forEach(b => b.onclick = () => { const r = dwData.repairs.find(x => x.id === b.dataset.dwday); if (!r) return; dwTab = "today"; dwRender(); dwTaskForm(null, { to: (r.to || [])[0], text: "Fix: " + r.title, repair: r.id, spot: r.page ? { page: r.page, pageName: r.pageName, x: r.x, y: r.y } : null }); });
+  box.querySelectorAll("[data-dwred]").forEach(b => b.onclick = () => dwRepForm(dwData.repairs.find(r => r.id === b.dataset.dwred)));
+}
+async function dwRepState(id, op, note) {
+  const r = dwData.repairs.find(x => x.id === id); if (!r) return;
+  const by = teamWho, at = new Date().toISOString();
+  if (op === "close") { r.s = "closed"; r.closed = { by, at }; } else { r.s = "open"; r.closed = r.fix = undefined; }
+  dwRender(); dwVis(); drawOverlay();
+  if (op === "close") dwInstBack(r);
+  await dwSend({ body: { op, job: jobKey(), id, note: note || undefined }, label: op === "close" ? "Closing a repair" : "Sending a repair back" });
+  toast(op === "close" ? "Repair closed. ✓" : "Sent back. It shows as needs fixing again.");
+}
+// a repair made from a red mark: closing it puts the mark back the way it was (green / blue)
+function dwInstBack(r) {
+  if (!r.inst || typeof instOf !== "function") return;
+  const cur = instOf(r.inst); if (cur.s !== 3) return;
+  instSet(r.inst, { s: cur.prev || 0, by: teamWho || "", at: Date.now(), fixed: 1 });
+  if (cur.note) instFixReply(cur.note);
+}
+// new repair or change one
+let dwREd = null;
+function dwRepForm(r, preset) {
+  dwREd = { r, pics: [], spot: r && r.page ? { page: r.page, pageName: r.pageName, x: r.x, y: r.y } : preset && preset.spot || null };
+  $("dwrTitle").value = r ? r.title : preset && preset.title || ""; $("dwrNote").value = r ? r.note || "" : "";
+  const team = dwData.team || [], on = new Set(r ? r.to : preset && preset.to || []);
+  $("dwrTo").innerHTML = team.length ? team.slice().sort((a, b) => ({ sub: 0, foreman: 1 }[a.role] ?? 2) - ({ sub: 0, foreman: 1 }[b.role] ?? 2) || a.name.localeCompare(b.name))
+    .map(u => `<label class="check"><input type="checkbox" value="${escH(u.id)}"${on.has(u.id) ? " checked" : ""}> ${escH(u.name)}${u.company ? ` <small>${escH(u.company)}</small>` : ""}${u.role === "sub" ? " <small>(sub)</small>" : ""}</label>`).join("") : `<p class="hint">No one to pick. Check the internet.</p>`;
+  $("dwrH").textContent = r ? "Change this repair" : "New repair";
+  $("dwrMsg").textContent = ""; dwRepPicsShow(); dwRepSpotShow();
+  $("dwRepModal").hidden = false;
+}
+function dwRepPicsShow() {
+  const e = dwREd, old = e.r ? e.r.photos || [] : [];
+  $("dwrPics").innerHTML = [...e.pics.map((p, i) => `<span class="dw-th"><img alt="" src="${p.thumb}"><button class="btn sm" type="button" data-dwrx="${i}">✕</button></span>`), ...(!e.pics.length ? old.map(p => `<span class="dw-th"><img alt="" src="${escH(p.thumb || p.url)}"></span>`) : [])].join("")
+    + `<button class="btn" type="button" id="dwrCam">📷 ${e.pics.length || old.length ? "Add a picture" : "Take a picture of the problem"}</button>`;
+  $("dwrPics").querySelectorAll("[data-dwrx]").forEach(b => b.onclick = () => { e.pics.splice(+b.dataset.dwrx, 1); dwRepPicsShow(); });
+  $("dwrCam").onclick = () => dwCam(async f => { $("dwrMsg").textContent = "Circle the problem, then tap Done."; e.pics.push(await dwPhoto(f, true)); $("dwrMsg").textContent = ""; dwRepPicsShow(); });
+}
+function dwRepSpotShow() {
+  const s = dwREd.spot;
+  $("dwrSpot").innerHTML = s ? `📍 Sheet ${escH(s.pageName || "")} <button class="btn sm" type="button" id="dwrSpotX">Remove spot</button>` : `<button class="btn sm" type="button" id="dwrSpotPick">📍 Tap the spot on the drawing</button> <small>(so they can find it)</small>`;
+  if ($("dwrSpotX")) $("dwrSpotX").onclick = () => { dwREd.spot = null; dwRepSpotShow(); };
+  if ($("dwrSpotPick")) $("dwrSpotPick").onclick = () => dwPickSpot("dwRepModal", s2 => { dwREd.spot = s2; dwRepSpotShow(); });
+}
+$("dwrCancel").onclick = () => { $("dwRepModal").hidden = true; dwREd = null; };
+$("dwrForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const e = dwREd, title = $("dwrTitle").value.trim(), to = [...$("dwrTo").querySelectorAll("input:checked")].map(c => c.value), s = e.spot;
+  if (!title) return $("dwrMsg").textContent = "Say what needs fixing.";
+  if (!to.length) return $("dwrMsg").textContent = "Pick who fixes it.";
+  if (!e.r && !e.pics.length) return $("dwrMsg").textContent = "Take a picture of the problem first.";
+  const repair = { id: e.r ? e.r.id : undefined, title, note: $("dwrNote").value.trim(), to, ...(s ? { page: s.page, pageName: s.pageName, x: s.x, y: s.y } : {}), photos: e.pics.length ? [] : (e.r ? e.r.photos : []) };
+  $("dwRepModal").hidden = true; dwREd = null;
+  const team = dwData.team || [], loc = { ...(e.r || {}), ...repair, id: repair.id || "new" + Date.now(), toNames: to.map(id => (team.find(u => u.id === id) || {}).name || ""), s: e.r ? e.r.s : "open", by: e.r ? e.r.by : teamWho, byId: e.r ? e.r.byId : dwMe, at: e.r ? e.r.at : new Date().toISOString(), photos: e.pics.length ? e.pics.map(p => ({ url: p.data, thumb: p.thumb })) : repair.photos };
+  dwData.repairs = [loc, ...dwData.repairs.filter(x => x.id !== loc.id)]; dwRepF = "open"; dwRender(); dwVis(); drawOverlay();
+  const r = await dwSend({ body: { op: "repair", job: jobKey(), date: dwToday(), repair }, pics: e.pics, into: "repair.photos", label: "Saving the repair" });
+  toast(r && r.left ? "📴 Saved on this device. It sends once there's service." : e.r ? "Repair changed." : "Repair added. They see it in their Repairs list.");
+};
+// "I fixed it": a picture of the fix is required
+let dwXEd = null;
+function dwFixForm(r) {
+  if (!r) return;
+  dwXEd = { r, pics: [] }; $("dwxWhat").textContent = r.title; $("dwxNote").value = ""; $("dwxMsg").textContent = ""; dwFixPics();
+  $("dwFixModal").hidden = false;
+}
+function dwFixPics() {
+  const e = dwXEd;
+  $("dwxPics").innerHTML = e.pics.map(p => `<span class="dw-th"><img alt="" src="${p.thumb}"></span>`).join("") + `<button class="btn${e.pics.length ? "" : " primary"}" type="button" id="dwxCam">📷 ${e.pics.length ? "Add another" : "Take a picture of the fix"}</button>`;
+  $("dwxCam").onclick = () => dwCam(async f => { e.pics.push(await dwPhoto(f, false)); dwFixPics(); });
+  $("dwxGo").disabled = !e.pics.length;
+}
+$("dwxCancel").onclick = () => { $("dwFixModal").hidden = true; dwXEd = null; };
+$("dwxGo").onclick = async () => {
+  const e = dwXEd; if (!e || !e.pics.length) return $("dwxMsg").textContent = "Take a picture of the fix first.";
+  const note = $("dwxNote").value.trim(), r = e.r;
+  $("dwFixModal").hidden = true; dwXEd = null;
+  r.s = "fixed"; r.fix = { by: teamWho, at: new Date().toISOString(), note, photos: e.pics.map(p => ({ url: p.data, thumb: p.thumb })) };
+  dwRender(); dwVis(); drawOverlay();
+  const res = await dwSend({ body: { op: "fixed", job: jobKey(), date: dwToday(), id: r.id, note: note || undefined }, pics: e.pics, into: "photos", label: "Marking it fixed" });
+  toast(res && res.left ? "📴 Saved on this device. It sends once there's service." : "Marked fixed. The super or foreman checks it and closes it.");
+};
+// a red "not good enough" mark becomes a repair too (same picture, same people)
+function dwFromRed(b, noteId, to, ph) {
+  if (!dwRepOn() || !ph || !b) return;
+  const pg = pages.find(x => x.id === b.page), r = b.rect || {};
+  (async () => {
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = ph.data; });
+      const s = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const pic = { data: ph.data, thumb: c.toDataURL("image/jpeg", .7), at: ph.at };
+      const repair = { title: `${b.name} not good enough`, note: "", to, inst: b.key, noteId, ...(pg ? { page: pg.id, pageName: sheetName(pg, pages.indexOf(pg)), x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) } : {}), photos: [] };
+      await dwSend({ body: { op: "repair", job: jobKey(), date: dwToday(), repair }, pics: [pic], into: "repair.photos", label: "Adding the repair" });
+    } catch (e) {}
+  })();
+}
+// repairs (red / orange) and today's work with a spot (blue) on the drawing
+function dwDraw(g, p, ns) {
+  if (!dwData || !p) return;
+  const mark = (o, cls, label, tip) => {
+    const gp = svgEl("g", { class: "mk-dw " + cls });
+    gp.appendChild(svgEl("circle", { cx: o.x, cy: o.y, r: 13 / k, class: "mk-dw-c", ...ns }));
+    gp.appendChild(svgEl("text", { x: o.x, y: o.y + 5 / k, "font-size": 14 / k, "text-anchor": "middle", class: "mk-dw-t" }, label));
+    gp.appendChild(svgEl("title", {}, tip)); g.appendChild(gp);
+  };
+  if (dwRepOn()) dwOpenReps().forEach(r => { if (r.page === p.id && r.x != null) mark(r, r.s === "fixed" ? "f" : "x", "🔧", `Repair: ${r.title} (${(DW_RS[r.s] || DW_RS.open)[0]}) for ${(r.toNames || []).join(", ")}`); });
+  if (dwOn()) dwData.tasks.forEach(t => { if (t.page === p.id && t.x != null && !t.moved && !t.done) mark(t, "w", "📋", `${t.toName}: ${t.text}`); });
+}
+function dwHit(p, q) {
+  let best = null, bd = 18 / k;
+  const chk = (o, rep) => { if (o.page !== p.id || o.x == null) return; const d = Math.hypot(o.x - q[0], o.y - q[1]); if (d < bd) { bd = d; best = { id: o.id, rep }; } };
+  if (dwRepOn()) dwOpenReps().forEach(r => chk(r, true));
+  if (dwOn()) dwData.tasks.forEach(t => { if (!t.moved && !t.done) chk(t, false); });
+  return best;
+}
+/* the PDF for a sub: each repair with its pictures and a close-up of where it is */
+async function dwRepPdf(list, forName) {
+  if (!list.length) return toast("No repairs to put in a PDF.");
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch (e) { return toast("Couldn't make the PDF. Check your internet and try again."); }
+  const doc = new JsPDF({ orientation: "p", unit: "pt", format: "letter", compress: true }), c = company(), no = jobNoOf(job), W = 612, M = 40;
+  const pic = async u => { try { if (u.startsWith("data:")) return u; const b = await (await fetch(u)).blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch (e) { return null; } };
+  const dims = u => new Promise(res => { const i = new Image(); i.onload = () => res([i.width, i.height]); i.onerror = () => res([4, 3]); i.src = u; });
+  busy("Making the repair list…", 0, "");
+  try {
+    const head = () => {
+      try { doc.addImage(AJ_LOGO, "PNG", M, 24, 150, 150 * AJ_LOGO_R); } catch (e) {}
+      doc.setTextColor(0); doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("REPAIR LIST", W - M, 40, { align: "right" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      doc.text([`${job ? job.name : ""}${no ? "  (#" + no + ")" : ""}`, forName ? `For: ${forName}` : "", `${new Date().toLocaleDateString()} · ${list.length} item${list.length === 1 ? "" : "s"}`].filter(Boolean), W - M, 56, { align: "right" });
+      doc.setDrawColor(224, 49, 49); doc.setLineWidth(1.5); doc.line(M, 92, W - M, 92);
+      return 110;
+    };
+    let y = head();
+    for (let n = 0; n < list.length; n++) {
+      const r = list[n]; busy("Making the repair list…", n / list.length, `${n + 1} of ${list.length}`);
+      const pg = r.page ? pages.find(p => p.id === r.page) : null;
+      const imgs = [];
+      for (const p of (r.photos || []).slice(0, 2)) { const d = await pic(p.url); if (d) imgs.push([d, await dims(d)]); }
+      let crop = null;
+      if (pg && r.x != null) { try { const w = Math.max(300, ((pg.dims && pg.dims[0]) || 3000) * .12), h0 = w * .66, cv = await cropOf(pg, { id: "dw" + r.id, x: Math.max(0, r.x - w / 2), y: Math.max(0, r.y - h0 / 2), w, h: h0 }, 900);
+        const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = cv; }), cc = document.createElement("canvas"); cc.width = im.width; cc.height = im.height;
+        const x2 = cc.getContext("2d"); x2.drawImage(im, 0, 0); const sx = im.width / w, px = (r.x - Math.max(0, r.x - w / 2)) * sx, py = (r.y - Math.max(0, r.y - h0 / 2)) * sx;
+        x2.strokeStyle = "#e03131"; x2.lineWidth = Math.max(4, im.width / 120); x2.beginPath(); x2.arc(px, py, im.width / 14, 0, Math.PI * 2); x2.stroke();
+        crop = [cc.toDataURL("image/jpeg", .85), [im.width, im.height]]; } catch (e) {} }
+      const need = 60 + (imgs.length || crop ? 190 : 0);
+      if (y + need > 760) { doc.addPage(); y = head(); }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor(r.s === "fixed" ? 230 : 201, r.s === "fixed" ? 119 : 42, r.s === "fixed" ? 0 : 42);
+      doc.text(`${n + 1}. ${(DW_RS[r.s] || DW_RS.open)[0].toUpperCase()}`, M, y); doc.setTextColor(0);
+      doc.text(doc.splitTextToSize(r.title, W - 2 * M - 120)[0], M + 120, y); y += 15;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(70);
+      doc.text(`For ${(r.toNames || []).join(", ")} · flagged by ${r.by} ${new Date(r.at).toLocaleDateString()}${pg ? " · Sheet " + sheetName(pg, pages.indexOf(pg)) : ""}`, M, y); y += 13; doc.setTextColor(0);
+      if (r.note) { const l = doc.splitTextToSize(r.note, W - 2 * M).slice(0, 4); doc.setFontSize(10); doc.text(l, M, y); y += l.length * 12 + 2; }
+      const row = [...imgs, ...(crop ? [crop] : [])];
+      if (row.length) {
+        const H = 170, gap = 10; let x = M;
+        row.forEach(([d, [w, h]], i) => { const iw = Math.min((W - 2 * M - gap * (row.length - 1)) / row.length, H * w / h), ih = iw * h / w; doc.addImage(d, "JPEG", x, y, iw, ih); doc.setDrawColor(i === row.length - 1 && crop ? 224 : 180, crop && i === row.length - 1 ? 49 : 180, crop && i === row.length - 1 ? 49 : 180); doc.setLineWidth(.8); doc.rect(x, y, iw, ih); x += iw + gap; });
+        y += H + 6; if (crop) { doc.setFontSize(8); doc.setTextColor(120); doc.text("Last picture: where it is on the drawing (red circle).", M, y); doc.setTextColor(0); y += 10; }
+      }
+      doc.setDrawColor(220); doc.setLineWidth(.5); doc.line(M, y + 4, W - M, y + 14 > 760 ? y + 4 : y + 4); y += 18;
+    }
+    busy(null, null);
+    const file = new File([doc.output("blob")], safeName(`${job ? job.name : "Job"} repairs${forName ? " - " + forName : ""} ${dwToday()}`) + ".pdf", { type: "application/pdf" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: file.name }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    downloadFile(file); toast(`Saved ${file.name}. Text or email it to the sub.`);
+  } catch (e) { busy(null, null); toast("Couldn't make the PDF. " + (e.message || "")); }
+}
+$("dwBtn").onclick = () => dwOpen();
+$("dwTabToday").onclick = () => { dwTab = "today"; dwRender(); };
+$("dwTabRep").onclick = () => { dwTab = "repairs"; dwRender(); };
+$("dwTabPast").onclick = () => { dwTab = "past"; dwRender(); };
+$("dwClose").onclick = () => { $("dwModal").hidden = true; };
+dwQAll().then(l => { dwWaitShow(l.length); if (l.length && navigator.onLine) dwFlush(); });
+setInterval(() => { if ((dwOn() || dwRepOn()) && !$("dwModal").hidden) dwLoad(true); }, 60000);
 /* Find pins (Jonathan 2026-11-02): every sheet with pins, how many aren't marked in the field yet, click to go to one */
 let pinFocus = null;
 function pinsOf(pg) { return [...(pg.pins || []).map(m => ({ m, ghost: false })), ...((fieldMode || showGhost) && pg.ghost ? pg.ghost.pins || [] : []).map(m => ({ m, ghost: true }))]; }
@@ -18706,6 +19428,10 @@ const HELP = [
     "An addendum or scope letter that comes later? Drop it in the same bid folder. About 10 minutes later it shows up in that job's **Documents**. (Revised drawings in it: open the job and use **Replace several sheets**.)",
     "That's it. About 10 minutes after the last file lands, the office computer makes the job: sheets named, scales set, on the Bid tracker, and the AI run if that's turned on.",
     "If a bar says **📥 new bid in your Drive Bid inbox**, tap **Start it**."] },
+  { s: "Admin", t: "Turn on Daily work and Repairs for the field", k: "daily work repairs turn on field side feature switch", ok: () => isAdmin, steps: [
+    "{top:Admin}, then **Company & settings**.",
+    "Under **New features on the field side**, check **📋 Daily work** and **🔧 Repairs list**.",
+    "Who can hand out work and close repairs: **Admin** > **Positions** (**Assign daily work**, **Close repairs**)."] },
   { s: "Admin", t: "Set up Google Drive folders (once)", k: "drive helper apps script setup google folder", ok: () => isAdmin, steps: [
     "On the office computer: tap **Admin** > **Company & settings**, scroll to **Google Drive folders**, tap **Set it up**.",
     "Follow the 7 steps it shows. You copy a script into script.google.com, deploy it as a web app, and paste its link back.",
@@ -18952,6 +19678,28 @@ const HELP = [
     "Tap **✓ Mark work done**, tap the item, then **Not good enough**.",
     "Take a picture, circle the problem, pick who fixes it and tap **Send**. It turns **red**.",
     "They get a message. Once it's fixed they tap **✓ It's fixed** in the message (or tap the item and pick **Fixed**)."] },
+  // v273 daily work + repairs (field side)
+  { s: "Mark-ups & notes", t: "Give a foreman or sub their work for the day", k: "daily work assign today foreman sub task schedule day list hand out", ok: () => helpShown("dwBtn") && dwBoss(), steps: [
+    "Open the job's **🦺 Field side**, then {top:📋 Daily work}.",
+    "Tap **+ Give someone work**. Pick who, type the work and the day.",
+    "Optional: tap **📍 Tap the spot on the drawing**, then tap the spot. They get a button that jumps right there.",
+    "Tap **Save**. They see it at the top when they sign in.",
+    "Didn't get done? Tap **Move unfinished work to** (next day)."] },
+  { s: "Mark-ups & notes", t: "Finish my day (the 3 end-of-day pictures)", k: "finish my day end of day pictures photos site clean material put away done", ok: () => helpShown("dwBtn") && dwOn(), steps: [
+    "Tap **✓ Finish my day** (top right of the drawing, or in {top:📋 Daily work}).",
+    "For each piece of work tap **✓ Done** or **✕ Not done** and say why.",
+    "Tap each of the 3 boxes and take the picture: **work done today**, **site clean**, **material and tools put away**.",
+    "Tap **✓ Finish my day**. No service? It saves on the phone and sends by itself later."] },
+  { s: "Mark-ups & notes", t: "See who finished their day and their pictures", k: "who finished day pictures past days report check crew", ok: () => helpShown("dwBtn") && dwBoss(), steps: [
+    "{top:📋 Daily work}. Each person shows **✓ Finished** with their pictures, or **Day not finished**.",
+    "Tap a picture to see it big.",
+    "For other days use the **◀ ▶** arrows, or tap **Past days**."] },
+  { s: "Mark-ups & notes", t: "Track a repair until it's fixed", k: "repair fix punch list sub broken redo close pdf picture", ok: () => helpShown("dwBtn") && dwRepOn(), steps: [
+    "{top:📋 Daily work}, then tap **🔧 Repairs** and **+ New repair**.",
+    "Say what needs fixing, tap **📷 Take a picture of the problem** and circle it, pick who fixes it, tap the spot, then **Save**.",
+    "The person fixing it taps **✓ I fixed it** and takes a picture of the fix.",
+    "The super or foreman taps **✓ Looks good, close it** (or **✕ Not fixed, send back**).",
+    "For the sub: pick their name in the list and tap **📄 PDF**. Text or email it."] },
   { s: "Mark-ups & notes", t: "Fade or hide the office mark-ups", k: "office markups faded hide", ok: () => helpShown("officeMkBtn"), steps: [
     "{tools:Office mark-ups: faded}",
     "Each tap switches between faded and hidden. Nothing changes in the estimate."] },
