@@ -12,6 +12,8 @@ const H = { "Cache-Control": "no-store" };
 const bad = (error, status = 400) => Response.json({ error }, { status, headers: H });
 const who0 = { id: "open", n: "Office", r: "admin", p: "admin" };
 const okBlob = u => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/team\/(out|props)\/[\w-]{1,80}\/[\w.-]{1,200}$/i.test(String(u || ""));
+// v272: a sub's quote saved in the job's Documents (its file, team/docs/<job>/f-...) can be copied to From App too
+const okDoc = u => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/team\/docs\/[\w-]{1,80}\/f-[\w-]{1,120}\.\w{1,5}$/i.test(String(u || ""));
 const clean = (s, n) => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/\s+/g, " ").trim().slice(0, n);
 
 export async function GET(request) {
@@ -31,7 +33,7 @@ export async function POST(request) {
     if (!name || /^\.+$/.test(name)) return bad("What's the file called?");
     const body = { op: "save", jobNo, jobName: clean(b.jobName, 90), name, mime: clean(b.mime, 80) || "application/octet-stream" };
     if (typeof b.text === "string") { if (b.text.length > 2e6) return bad("That text is too long."); body.text = b.text; }
-    else { if (!okBlob(b.url)) return bad("Which file?"); body.url = b.url; body.size = Math.max(0, Math.round(+b.size || 0)); if (!body.size) return bad("How big is the file?"); }
+    else { if (!okBlob(b.url) && !okDoc(b.url)) return bad("Which file?"); body.url = b.url; body.size = Math.max(0, Math.round(+b.size || 0)); if (!body.size) return bad("How big is the file?"); }
     const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, key: c.key }), redirect: "follow", cache: "no-store" });
     const t = await r.text(); let o;
     try { o = JSON.parse(t); } catch (e) { return bad("The Drive helper didn't answer right. Check its web address on the Admin page.", 502); }
