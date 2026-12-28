@@ -901,6 +901,9 @@ html.dark .sqp-bar { background: #3a2a12; border-color: #7a4a10; }
 .sqp-outbox { display: grid; }
 .sqp-part { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line); }
 .sqp-cats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; } .sqp-cats input { width: 18px; height: 18px; vertical-align: -3px; }
+.sqp-scan { font-size: 14px; display: grid; gap: 4px; } .sqp-scan.sc-need > span { color: #1f5f34; font-weight: 600; } .sqp-scan.sc-check > span { color: #8a4b00; font-weight: 600; } .sqp-scan.sc-none > span { color: var(--muted, #777); }
+.sqp-wheres { display: flex; flex-wrap: wrap; gap: 4px; } .sqp-where { font: inherit; font-size: 13px; text-align: left; border: 1px solid var(--line); background: var(--bg); color: inherit; border-radius: 6px; padding: 3px 8px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+html.dark .sqp-scan.sc-need > span { color: #b2f2bb; } html.dark .sqp-scan.sc-check > span { color: #ffd8a8; }
 .sqp-allrow { padding: 6px 0; border-top: 1px solid var(--line); }
 #tsSqTab.doc-dot { position: relative; } #tsSqTab.doc-dot::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #fa5252; }
 @media (prefers-color-scheme: dark) { .sqp-sum.bad, .sqp-cat.st-open .sqp-pill { background: #3a1616; color: #ffc9c9; } .sqp-sum.good, .sqp-pill { background: #14301f; color: #b2f2bb; } .sqp-flag, .sqp-also, .sqp-new { color: #ffd8a8; } }
@@ -1454,7 +1457,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v272<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v275<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -13850,7 +13853,7 @@ const SQ_DRIVE_NAME = (d, ext) => { const cats = [...new Set((d.parts || []).fla
 const sqOn = () => teamOn && !!job && !job.example && !docSub() && can("cost");
 const sqQuotes = () => sqOn() && docs && docsFor === estIdOf(job.id) ? docs.filter(d => (d.kind === "subquote" || d.kind === "subprice") && !d.gone) : [];
 const sqNew = () => sqQuotes().filter(d => !d.ok);
-let sqEditing = false, sqPasting = false, sqBusy = new Map(), sqOpenCats = new Set(); // sqBusy: doc key -> its reading
+let sqScanAuto = "", sqEditing = false, sqPasting = false, sqBusy = new Map(), sqOpenCats = new Set(); // sqBusy: doc key -> its reading
 // what one category is set to on this proposal: { st, label, d, i, part }; st "open" = still needs a mark
 function sqState(p, cat) {
   const k = sqKey(cat), m = (p.sq || {})[k];
@@ -14040,6 +14043,7 @@ function renderSubq() {
     return `<div class="sqp-cat st-${s.st}" id="sqc-${esc(k.replace(/[^a-z0-9]+/g, "-"))}">
       <div class="sqp-cath"><button type="button" class="sqp-tog" data-sqtog="${esc(k)}" aria-expanded="${!shut}">${shut ? "▸" : "▾"} <b>${esc(c)}</b></button>
         <span class="sqp-pill">${s.st === "open" ? "⚠ " : "✓ "}${esc(s.label)}</span>${list.length ? `<small class="hint">${list.length} quote${list.length === 1 ? "" : "s"}</small>` : ""}</div>
+      ${sqScanHtml(c)}
       ${fl && s.st !== "pick" && s.st !== "typed" ? `<p class="sqp-flag">📐 The drawings have ${fl} ${esc(c.toLowerCase())} item${fl === 1 ? "" : "s"} counted${s.st === "open" || s.st === "na" ? `, but there's no quote picked yet` : ""}.</p>` : ""}
       ${xh.length ? `<p class="sqp-flag">The proposal still excludes: ${xh.map(x => `“${esc(x)}” <button class="btn sm" type="button" data-sqxoff="${esc(x)}">Take it off</button>`).join(" ")}</p>` : ""}
       ${shut ? "" : `${list.length ? `<div class="sqp-qs">${list.map(([d, i, x]) => sqQuoteCard(d, i, x, p, c)).join("")}</div>` : `<p class="hint">No quote for ${esc(c.toLowerCase())} yet.</p>`}
@@ -14051,7 +14055,10 @@ function renderSubq() {
       <label class="btn primary" for="sqFile">📎 Add a quote (PDF or photo)</label><input type="file" id="sqFile" accept="application/pdf,image/*,.pdf,.txt,.eml,.docx" multiple hidden>
       <button class="btn" type="button" id="sqPasteT">📋 Paste an email</button>
       <button class="btn" type="button" id="sqCatsT">${sqEditing ? "Close the category list" : "✎ Edit the categories"}</button>
+      ${pages.length ? `<button class="btn" type="button" id="sqScanBtn" title="Free. Looks at sheet names, the words on each sheet, the counts and the job's documents">🔎 ${job.sqScan ? "Look through the drawings again" : "Look through the drawings"}</button>` : ""}
     </div>
+    ${job.sqScan ? `<p class="hint">🔎 Looked through ${job.sqScan.sheets} sheet${job.sqScan.sheets === 1 ? "" : "s"} ${esc(docWhen(job.sqScan.at))}${job.sqScan.words < job.sqScan.sheets ? ` (${job.sqScan.sheets - job.sqScan.words} had no words to read: scanned pictures. Find words or the AI Reader reads those)` : ""}.${pages.length !== job.sqScan.sheets ? ` <b>The sheets changed since: tap Look through the drawings again.</b>` : ""} It only suggests: you still mark every category.</p>` : ""}
+    ${job.sqScan && (job.sqScan.sug || []).filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).length ? `<div class="sqp-chk"><b>🔎 Other sub work found that isn't on your category list</b>${job.sqScan.sug.filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).map(x => `<div class="sqp-row"><b>${esc(x.name)}</b> <small class="hint">${esc(x.hits.slice(0, 2).map(h => `${h.sheet}: “${h.t}”`).join(" · "))}</small> <button class="btn sm primary" type="button" data-sqsug="${esc(x.name)}">+ Add to the list</button></div>`).join("")}</div>` : ""}
     ${sqPasting ? `<div class="sqp-paste"><textarea id="sqPasteBox" rows="7" placeholder="Paste the sub's whole email here (press and hold, then Paste)"></textarea><div class="sqp-btns"><button class="btn sm primary" type="button" id="sqPasteGo">Add this quote</button><button class="btn sm" type="button" id="sqPasteNo">Cancel</button></div></div>` : ""}
     ${sqEditing ? `<div class="sqp-paste"><label>Categories every bid needs, one per line (shared with everyone)<textarea id="sqCatsBox" rows="10">${esc(cats.join("\n"))}</textarea></label><div class="sqp-btns"><button class="btn sm primary" type="button" id="sqCatsSave">Save the list</button><button class="btn sm" type="button" id="sqCatsReset">Put back the starting list</button></div></div>` : ""}
     ${co ? `<p class="hint">This is ${esc(coLabel(co))}. Pick quotes for it here if it has sub work. Change orders don't need every category marked.</p>`
@@ -14066,6 +14073,10 @@ function renderSubq() {
   $("sqFile").onchange = e => { const f = [...e.target.files]; e.target.value = ""; sqAdd(f); };
   $("sqPasteT").onclick = () => { sqPasting = !sqPasting; renderSubq(); if (sqPasting) setTimeout(() => $("sqPasteBox") && $("sqPasteBox").focus(), 30); };
   $("sqCatsT").onclick = () => { sqEditing = !sqEditing; renderSubq(); };
+  if ($("sqScanBtn")) $("sqScanBtn").onclick = () => sqScan(false); // v275
+  t.querySelectorAll("[data-sqhit]").forEach(b => b.onclick = () => { const [k, i] = b.dataset.sqhit.split(":"); sqScanGo(cats.find(c => sqKey(c) === k) || k, +i); });
+  t.querySelectorAll("[data-sqsug]").forEach(b => b.onclick = () => { setSqCats(sqCats().concat(b.dataset.sqsug)); sqScan(true); toast(`Added ${b.dataset.sqsug} to the category list for every bid.`); });
+  if (!job.sqScan && pages.length && sqScanAuto !== job.id) { sqScanAuto = job.id; setTimeout(() => sqScan(true), 50); } // first visit: look by itself
   if ($("sqPasteGo")) { $("sqPasteGo").onclick = () => { const v = $("sqPasteBox").value.trim(); if (v.length < 10) return toast("Paste the sub's email in the box first.");
     const d = new Date(), z = n => String(n).padStart(2, "0");
     sqPasting = false; sqAdd([new File([v], `Pasted quote ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}.txt`, { type: "text/plain" })]); };
@@ -14117,6 +14128,89 @@ function sqGate(go) {
 function sqTabDot() { const b = $("tsSqTab"); if (!b) return; const n = sqNew().length; b.textContent = n ? `Sub quotes (${n} new)` : "Sub quotes"; b.classList.toggle("doc-dot", !!n); }
 // a To App file that's a sub's quote (its name or the folder it's in says so): read by itself, never swaps sheets
 const sqPathLike = f => /sub(contractor)?[\s_-]*(quote|pricing|proposal|bid)s?\b/i.test(`${f.path || ""} / ${f.name || ""}`);
+/* ---------- v275 Which sub categories this bid needs, read off the drawings (Jonathan 2026-12-28: "are you going to be able to say
+   what sub catagories are needed after you scane the drawings?" + yes to the plan). Free: no new AI reading. It looks through
+   what the app already has: each sheet's name, the words read off each sheet (pdf text / Find words), what the AI Reader saved
+   (when it ran), the counts on the drawings, and the words of the job's Documents (specs, scope letters). Each category gets
+   Needed (a sheet named for it, 2+ places on the drawings, or devices counted), Check this (one mention, only in Documents, or
+   "by others" / "owner furnished" next to it) or Not found on the drawings, with where it was found (tap to see that spot).
+   Work found that isn't on the category list (BDA radio, solar, EV chargers...) is offered as a new category. Nothing is marked
+   for you: every category still needs your tap. Kept on the job: job.sqScan = { at, sheets, res: { <cat>: { st, hits } }, sug }. */
+const SQ_EXTRA = [["Emergency radio (BDA / DAS)", /\bbda\b|\bdas\b|errcs|emergency responder radio|bi-?directional amplifier/i], ["Solar / PV", /photovoltaic|\bsolar\b|\bpv (array|panel|system|inverter)/i],
+  ["EV chargers", /\bev charg|electric vehicle charg|\bevse\b/i], ["Audio visual", /audio.?visual|\ba\/v\b/i], ["Clock system", /clock system|master clock|wireless clock/i],
+  ["Building automation", /building automation|\bbas\b|\bbms\b|energy management system/i], ["Elevator", /\belevator\b/i], ["Paging / intercom", /intercom/i],
+  ["Distributed antenna (cell boost)", /cellular (booster|enhancement)|cell booster/i], ["Fuel / tank monitoring", /tank monitor/i]];
+const SQ_OTHERS = /by others|by owner|owner furnished|owner provided|\bofoi\b|\bofci\b|\bn\.?i\.?c\.?\b|not in contract|by (the )?(gc|general contractor)|future\b/i;
+// the words of a sheet as one string, with where each word starts (to find the spot again)
+function sqSheetText(p) {
+  const ws = (p.words || []).filter(w => w && w[0]); let s = "";
+  const at = ws.map(w => { const i = s.length; s += String(w[0]) + " "; return i; });
+  return { s, at, ws };
+}
+async function sqScan(quiet) {
+  if (!job || job.example) return;
+  if (!quiet) busy("Looking through the drawings and documents…", .3);
+  try {
+    try { if (aiOk && teamOn) await aiLoad(); } catch (e) {}
+    try { await docLoad(); } catch (e) {} // the words of every document too
+    const cats = sqCats(), flags = sqFlags(), res = {}, sug = [];
+    const sheets = pages.map((p, i) => ({ p, i, name: sheetName(p, i), tx: sqSheetText(p), ai: (aiOf(p) || {}).notes || [] }));
+    // "by others" right next to the words (not a few words over, where it's about something else)
+    const near = (s, a, b) => SQ_OTHERS.test(s.slice(Math.max(0, a - 18), b + 22));
+    const snip = (s, a, b) => (a > 30 ? "…" : "") + s.slice(Math.max(0, a - 30), b + 40).replace(/\s+/g, " ").trim() + (b + 40 < s.length ? "…" : "");
+    const look = re => {
+      const hits = []; let others = 0;
+      sheets.forEach(({ p, name, tx, ai }) => {
+        const g = new RegExp(re.source, "gi");
+        if (g.test(name)) hits.push({ w: "sheet", pid: p.id, sheet: name, t: name, title: 1 });
+        g.lastIndex = 0; let m, n = 0;
+        while ((m = g.exec(tx.s)) && n < 3) { n++; const t = snip(tx.s, m.index, m.index + m[0].length); if (near(tx.s, m.index, m.index + m[0].length)) others++;
+          let k = 0; while (k + 1 < tx.at.length && tx.at[k + 1] <= m.index) k++; const w = tx.ws[k];
+          hits.push({ w: "sheet", pid: p.id, sheet: name, t, r: w ? [w[1], w[2], w[3], w[4]] : null, q: m[0] }); if (g.lastIndex === m.index) g.lastIndex++; }
+        ai.forEach(nt => { if (n < 3 && re.test(nt.t)) { n++; const t = nt.t.slice(0, 120); if (SQ_OTHERS.test(t)) others++; hits.push({ w: "sheet", pid: p.id, sheet: name, t: t + " (AI)", r: nt.r ? nt.r.slice() : null, q: (re.exec(nt.t) || [""])[0] }); } });
+      });
+      const dhits = [];
+      (docs || []).filter(d => !d.gone && d.kind !== "subquote" && d.kind !== "quote" && d.kind !== "subprice").forEach(d => {
+        const pg = docTxt.get(d.textUrl) || []; let n = 0;
+        pg.forEach(raw => { if (n >= 2) return; const g = new RegExp(re.source, "i"), m = g.exec(raw); if (m) { n++; const t = snip(raw, m.index, m.index + m[0].length); if (near(raw, m.index, m.index + m[0].length)) others++; dhits.push({ w: "doc", dk: d.key, sheet: docTitle(d), t, q: m[0] }); } });
+      });
+      return { hits, dhits, others };
+    };
+    cats.forEach(c => {
+      const h = sqHint(c); if (!h) return;
+      const { hits, dhits, others } = look(h), k = sqKey(c), counted = flags[k] || 0;
+      const onSheets = new Set(hits.map(x => x.pid)).size, titled = hits.some(x => x.title);
+      const st = titled || counted || hits.length >= 2 ? (others * 2 > hits.length + dhits.length && !titled && !counted ? "check" : "need") : hits.length || dhits.length ? "check" : "none";
+      res[k] = { st, counted, sheets: onSheets, others, hits: hits.filter(x => !x.title || true).slice(0, 6).concat(dhits.slice(0, 3)) };
+    });
+    SQ_EXTRA.forEach(([name, re]) => {
+      if (cats.some(c => sqKey(c) === sqKey(name) || (sqHint(c) && sqHint(c).test(name)))) return;
+      const { hits, dhits } = look(re);
+      if (hits.length || dhits.length) sug.push({ name, hits: hits.slice(0, 3).concat(dhits.slice(0, 2)) });
+    });
+    job.sqScan = { at: new Date().toISOString(), sheets: pages.length, words: pages.filter(p => (p.words || []).length || (aiOf(p) || {}).notes).length, res, sug };
+    saveJob(job);
+    if (!quiet) { busy(null, null); const n = Object.values(res).filter(r => r.st === "need").length; toast(`Looked through ${pages.length} sheet${pages.length === 1 ? "" : "s"}${(docs || []).length ? " and the documents" : ""}: ${n} categor${n === 1 ? "y" : "ies"} needed${sug.length ? `, ${sug.length} more kind${sug.length === 1 ? "" : "s"} of work to look at` : ""}.`); }
+  } catch (e) { if (!quiet) { busy(null, null); toast("Couldn't look through the drawings. Try again."); } }
+  if (!$("takeoffModal").hidden && tsView === "subq") renderSubq();
+}
+// what the scan says about one category, for its card on the Sub quotes tab
+function sqScanHtml(c) {
+  const sc = job && job.sqScan, r = sc && sc.res && sc.res[sqKey(c)]; if (!r) return "";
+  const where = r.hits.slice(0, 4).map((x, i) => `<button type="button" class="sqp-where" data-sqhit="${esc(sqKey(c))}:${i}" title="Show me">${x.w === "doc" ? "📄" : "📐"} <b>${esc(x.sheet)}</b>${x.title ? "" : `: “${esc(x.t)}”`}</button>`).join("");
+  const label = r.st === "need" ? `🔎 Needed: ${r.counted ? `${r.counted} counted on the drawings` : r.sheets ? `found on ${r.sheets} sheet${r.sheets === 1 ? "" : "s"}` : "on the drawings"}`
+    : r.st === "check" ? `🔎 Check this: ${r.others ? "the drawings say it may be by others or owner furnished" : r.hits.some(x => x.w === "sheet") ? "mentioned once on the drawings" : "only in the documents (specs or scope letter)"}`
+    : "🔎 Not found on the drawings. Check the specs and scope letter before you mark it.";
+  return `<div class="sqp-scan sc-${r.st}"><span>${label}</span>${where ? `<div class="sqp-wheres">${where}</div>` : ""}</div>`;
+}
+function sqScanGo(c, i) {
+  const r = job.sqScan.res[sqKey(c)], x = r && r.hits[i]; if (!x) return;
+  if (x.w === "doc") { const d = (docs || []).find(y => y.key === x.dk); if (d) { $("docModal").hidden = false; docOpenText(d, x.q || "", 0); } return; }
+  const pg = pages.find(p => p.id === x.pid); if (!pg) return toast("That sheet isn't in this job any more. Tap Look again.");
+  $("takeoffModal").hidden = true;
+  if (x.r) { fw = { q: x.q || c, typed: x.q || c, hits: [{ pg, r: x.r, txt: x.t }], at: -1 }; fwGo(0); }
+  else { go(pages.indexOf(pg)); toast(`${x.sheet}: the sheet's name says ${c.toLowerCase()}.`); }
+}
 // Admin > Company & settings, under the Bid inbox
 async function jfAdmin(box, st) {
   const jf = st.jf;
@@ -19047,6 +19141,7 @@ const HELP = [
   { s: "Bid & proposal", t: "Make sure no sub category is missed on the proposal", k: "sub category missed missing open fire alarm excluded not on this job doing it ourselves check proposal pdf", ok: () => helpShown("bidBtn") && ffOn("subq"), steps: [
     "{top:Bid & proposal}",
     "Tap the **Sub quotes** tab. Red categories are still open.",
+    "Each category says what the app found on the drawings: **🔎 Needed**, **Check this** or **Not found**. Tap a sheet name under it to see that spot. Tap **🔎 Look through the drawings again** after new sheets come in.",
     "For each red one: tap **Use this one** on a quote, or tap **We're doing it**, **Excluded** or **Not on this job**.",
     "**Excluded** adds it to the proposal's exclusions for you.",
     "When every category is set, the top says **✓ Every category is set**. If you tap **Make the proposal PDF** before that, the app lists what's still open first.",
