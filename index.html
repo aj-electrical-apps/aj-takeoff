@@ -14126,8 +14126,6 @@ function sqGate(go) {
 }
 // the tab says when quotes are waiting to be checked
 function sqTabDot() { const b = $("tsSqTab"); if (!b) return; const n = sqNew().length; b.textContent = n ? `Sub quotes (${n} new)` : "Sub quotes"; b.classList.toggle("doc-dot", !!n); }
-// a To App file that's a sub's quote (its name or the folder it's in says so): read by itself, never swaps sheets
-const sqPathLike = f => /sub(contractor)?[\s_-]*(quote|pricing|proposal|bid)s?\b/i.test(`${f.path || ""} / ${f.name || ""}`);
 /* ---------- v275 Which sub categories this bid needs, read off the drawings (Jonathan 2026-12-28: "are you going to be able to say
    what sub catagories are needed after you scane the drawings?" + yes to the plan). Free: no new AI reading. It looks through
    what the app already has: each sheet's name, the words read off each sheet (pdf text / Find words), what the AI Reader saved
@@ -14211,6 +14209,8 @@ function sqScanGo(c, i) {
   if (x.r) { fw = { q: x.q || c, typed: x.q || c, hits: [{ pg, r: x.r, txt: x.t }], at: -1 }; fwGo(0); }
   else { go(pages.indexOf(pg)); toast(`${x.sheet}: the sheet's name says ${c.toLowerCase()}.`); }
 }
+// a To App file that's a sub's quote (its name or the folder it's in says so): read by itself, never swaps sheets
+const sqPathLike = f => /sub(contractor)?[\s_-]*(quote|pricing|proposal|bid)s?\b/i.test(`${f.path || ""} / ${f.name || ""}`);
 // Admin > Company & settings, under the Bid inbox
 async function jfAdmin(box, st) {
   const jf = st.jf;
