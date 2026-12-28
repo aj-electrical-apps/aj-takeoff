@@ -14,7 +14,7 @@ import { jobOk as mayOpen, fldExists } from "../lib/team-store.js";
 const notSub = who => !(who && roleKey(who.r) === "sub"); // scope letters can carry our price: not for subcontractor logins
 const okId = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
 const okKey = k => typeof k === "string" && /^[\w-]{1,120}$/.test(k);
-export const KINDS = ["scope", "addendum", "spec", "rfi", "quote", "subprice", "invite", "report", "email", "other"];
+export const KINDS = ["scope", "addendum", "spec", "rfi", "quote", "subquote", "subprice", "invite", "report", "email", "other"];
 async function blobs(job) {
   const out = [];
   let cursor;
@@ -49,6 +49,15 @@ const fields = (b, rec) => {
   // v267 sub pricing files from the To App Drive folder: when (and who) added it to the proposal, or "no" = left off
   if (b.applied != null) rec.applied = str(b.applied, 40);
   if (b.appliedBy != null) rec.appliedBy = str(b.appliedBy, 80);
+  // v272 sub quotes: each price { n: what it's for, amt, c: [categories it covers], desc, items [{q,t}] }, what's not included,
+  // how it was read (free / ai / csv / typed), who checked it, when it was saved in the From App Drive folder
+  if (Array.isArray(b.parts)) rec.parts = b.parts.slice(0, 30).map(x => ({ n: str(x && x.n, 160).trim(), amt: Number.isFinite(+(x && x.amt)) && +x.amt > 0 ? Math.round(+x.amt * 100) / 100 : 0,
+    c: Array.isArray(x && x.c) ? [...new Set(x.c.slice(0, 20).map(y => str(y, 60).trim()).filter(Boolean))] : [], desc: str(x && x.desc, 3000),
+    items: Array.isArray(x && x.items) ? x.items.slice(0, 200).map(i => ({ q: Number.isFinite(+(i && i.q)) ? Math.max(0, Math.round(+i.q)) : 0, t: str(i && i.t, 200) })) : [] }));
+  if (Array.isArray(b.out)) rec.out = b.out.slice(0, 60).map(x => str(x, 400).trim()).filter(Boolean);
+  if (b.rd != null) rec.rd = ["free", "ai", "csv", "typed"].includes(b.rd) ? b.rd : "free";
+  if (b.ok !== undefined) rec.ok = b.ok && typeof b.ok === "object" ? { by: str(b.ok.by, 80), at: str(b.ok.at, 40) } : null;
+  if (b.onDrive != null) rec.onDrive = str(b.onDrive, 40);
   if (b.subtotal != null) rec.subtotal = Number.isFinite(+b.subtotal) && +b.subtotal > 0 ? Math.round(+b.subtotal * 100) / 100 : 0;
 };
 
@@ -72,7 +81,7 @@ export async function GET(request) {
     // supplier quotes carry our material prices: only logins that can see prices get them (v254), and (v260) everyone working
     // a won job's field side (Jonathan 2026-12-23: "the suppliers and their pricing should carry over")
     const seeCost = has(who, "cost") || has(who, "admin") || (q.get("fld") === "1" && await fldExists(id));
-    return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote" && d.kind !== "subprice") }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ docs: seeCost ? docs : docs.filter(d => d.kind !== "quote" && d.kind !== "subprice" && d.kind !== "subquote") }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }
