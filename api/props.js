@@ -64,7 +64,8 @@ export async function POST(request) {
       made: new Date(Number.isFinite(made) && made <= now.getTime() + 6e4 && made > now.getTime() - 30 * 864e5 ? made : now.getTime()).toISOString(),
       at: now.toISOString(), by: who ? str(who.n, 60) : "", pos: who ? str(who.r, 40) : "",
       kind: co ? "co" : "base",
-      co: co ? { n: +co.n || 0, name: str(co.name, 120), deduct: !!co.deduct } : null,
+      co: co ? { n: +co.n || 0, ...(+co.rev > 0 ? { rev: Math.min(999, Math.floor(+co.rev)) } : {}), name: str(co.name, 120), deduct: !!co.deduct } : null, // v276 keeps the revision number
+      ...(body.why === "rev" ? { why: "rev" } : {}), // v276: saved by ↻ Update (new rev), the old revision's copy
       alt: alt ? { n: +alt.n || 0, name: str(alt.name, 120) } : null,
       total: Number.isFinite(+body.total) ? Math.round(+body.total * 100) / 100 : null,
       number: str(body.number, 40),
