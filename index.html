@@ -9403,10 +9403,10 @@ function renderAsm() {
 function renderTakeoff() {
   renderTakeoffView();
   $("tsAskBtn").hidden = !job || job.example || fieldMode || !can("cost") || !["prop", "supq", "subq", "sup", "bid"].includes(tsView); // v278
-  altBar();
+  altBar(); queueMicrotask(() => { const b = $("tsCoBar"); b.classList.remove("ba"); if (!coCur()) bAltTsBar(b); }); // v284 alternates bar
   const c = coCur(), bar = $("tsCoBar");
-  bar.hidden = !c || tsView === "cos"; bar.classList.toggle("ded", !!(c && c.deduct)); bar.classList.remove("ba");
-  if (!c) return bAltTsBar(bar);
+  bar.hidden = !c || tsView === "cos"; bar.classList.toggle("ded", !!(c && c.deduct));
+  if (!c) return;
   const ded = c.deduct ? " (deduct: the work being taken off, priced as a credit)" : "";
   $("tsJob").insertAdjacentHTML("beforeend", `<br><b>${esc(coLabel(c))}</b>${c.deduct ? " · credit" : ""}`);
   if (bar.hidden) return;
@@ -17304,6 +17304,7 @@ async function admCall(body) {
    On the estimating side ffOn is always true. Older features (before v263) are on everywhere and aren't listed. ---------- */
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
+  { key: "balt", v: 284, name: "Bid alternates: mark a sheet or drag an Alternate area box, its counts leave the base bid and get their own price on the proposal", sel: "#bAltBtn, #baBar, .ba-sec, .ba-row" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
@@ -17313,7 +17314,6 @@ const FIELD_FEATS = [
   { key: "prshow", v: 281, name: "Proposal tab: Show on proposal box on each sub line (hide it from the customer, price still in the total)", sel: ".pr-show" },
   { key: "supq", v: 274, name: "Supplies page on the Quotes tab: every supplier's whole quote side by side, pick one (v277)", sel: "#tsSupqTab, #prSupqGo, .qp-chip[data-qp=sup]" },
   { key: "offline", v: 270, name: "📴 Work offline: save every sheet of a job on the phone or tablet so it works with no service", sel: "#offGroup" },
-  { key: "balt", v: 284, name: "Bid alternates: mark a sheet or drag an Alternate area box, its counts leave the base bid and get their own price on the proposal", sel: "#bAltBtn, #baBar, .ba-sec, .ba-row" },
   { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
 const FIELD_LOCKED = [["AI (Reader, Counter, Setup, Run all the AI, AI search)", "Off on the field side for now"]];
