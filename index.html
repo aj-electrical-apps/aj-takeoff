@@ -7478,7 +7478,7 @@ async function sqRead(useAi) {
   const p = propOf(), l = vendors("falv"), blob = (out.company + "\n" + text).toLowerCase();
   // the sub company: one on the Fire alarm and low voltage list whose name (or the person in brackets) is in the email
   const ven = l.find(v => [v, ...(/\(([^)]+)\)/.exec(v) || []).slice(1)].some(x => x && x.length > 3 && blob.includes(x.toLowerCase().replace(/\s*\(.*\)/, "")))) || "";
-  sqOut = { systems: out.systems.map(s => ({ on: true, name: s.name, amt: s.amt, desc: s.summary || "", items: (s.items || []).map(i => ({ q: i.q != null ? i.q : i.qty, t: i.t || i.text })) })),
+  sqOut = { systems: out.systems.map(s => ({ on: true, name: s.name, amt: s.amt, desc: subDescClean(s.summary), items: (s.items || []).map(i => ({ q: i.q != null ? i.q : i.qty, t: i.t || i.text })) })),
     notes: out.notes.map(n => ({ text: n.text, sys: n.sys || "", go: n.kind === "excl" ? "excl" : n.kind === "clar" && n.sys ? "sys" : "off" })), total: out.total || 0, ai: !out.free, cost: out.cost };
   sqOpts = { vendor: ven, showAmt: true, dropEmpty: true, unExcl: true, mk: p.mk.sub || "" };
   sqShow();
@@ -7533,7 +7533,7 @@ function sqApply() {
   const o = sqOut, p = propOf(), on = o.systems.filter(s => s.on && (s.name.trim() || +s.amt));
   if (!on.length) return toast("Check at least one system to add.");
   if (sqOpts.dropEmpty && $("sqDrop")) p.subs = p.subs.filter(s => !(!+s.amt && !(s.desc || "").trim() && !(s.items || []).length && subList(s.name) === "falv"));
-  const rows = on.map(s => ({ name: s.name.trim() || "Sub", amt: +s.amt || 0, ve: 0, useVe: false, vendor: sqOpts.vendor || "", desc: s.desc.trim(), items: s.items.filter(i => String(i.t).trim()).map(i => ({ q: +i.q || 0, t: String(i.t).trim() })), showAmt: !!sqOpts.showAmt, pasted: 1, src: s }));
+  const rows = on.map(s => ({ name: s.name.trim() || "Sub", amt: +s.amt || 0, ve: 0, useVe: false, vendor: sqOpts.vendor || "", desc: subDescClean(s.desc), items: s.items.filter(i => String(i.t).trim()).map(i => ({ q: +i.q || 0, t: String(i.t).trim() })), showAmt: !!sqOpts.showAmt, pasted: 1, src: s }));
   o.notes.forEach(n => { const t = n.text.trim(); if (!t) return;
     if (n.go === "excl") { if (!p.excl.includes(t)) p.excl.push(t); }
     else if (n.go === "incl") { if (!p.incl.includes(t)) p.incl.push(t); }
@@ -7554,6 +7554,10 @@ $("sqAdd").onclick = sqApply;
 $("sqClose").onclick = () => { $("sqModal").hidden = true; };
 $("sqModal").addEventListener("keydown", e => { if (e.key === "Escape") $("sqModal").hidden = true; });
 // what prints under "Systems included": sub lines with a description or counts
+// v279 (Jonathan's trench sub: "priced at $10.00 per linear foot for 1,567 linear feet" printed on the customer's proposal):
+// a sub's prices / unit rates never go in the words under "Systems included"
+const subDescClean = t => String(t || "").replace(/[,;]?\s*(?:(?:which is |and is |is )?(?:priced|charged|billed|quoted)\s+)?(?:at\s+(?:a\s+(?:unit\s+)?(?:price|rate|cost)\s+of\s+)?)?\$\s?[\d,]+(?:\.\d+)?[^.;\n]*/gi, "")
+  .replace(/\s+([.,;])/g, "$1").replace(/([.,;])\1+/g, "$1").replace(/,\./g, ".").replace(/[ \t]{2,}/g, " ").trim();
 const sysPrinted = p => p.subs.filter(s => !s.off && (+s.amt || (s.desc || "").trim() || (s.items || []).length) && ((s.desc || "").trim() || (s.items || []).some(i => String(i.t).trim())));
 function subDescRow(s, i) {
   if (s.desc == null && !s.items) return "";
@@ -7671,7 +7675,7 @@ async function makeProposal() {
       const amt = sAmt(s) * (1 + (+p.mk.sub || 0) / 100);
       if (s.showAmt && amt && !p.showBreak) { doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(money(amt * sg), W - M, y, { align: "right" }); }
       doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.splitTextToSize(s.name, W - 2 * M - 120).forEach(ln => { need(14); doc.text(ln, M + 6, y); y += 14; });
-      if ((s.desc || "").trim()) { doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.splitTextToSize(s.desc.trim(), W - 2 * M - 12).forEach(ln => { need(14); doc.text(ln, M + 6, y); y += 14; }); y += 2; }
+      if (subDescClean(s.desc)) { doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.splitTextToSize(subDescClean(s.desc), W - 2 * M - 12).forEach(ln => { need(14); doc.text(ln, M + 6, y); y += 14; }); y += 2; }
       const items = (s.items || []).filter(it => String(it.t).trim());
       if (items.length) { need(28); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Qty", M + 44, y, { align: "right" }); doc.setTextColor(0); y += 12;
         items.forEach(it => { need(14); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text((+it.q || 0).toLocaleString(), M + 44, y, { align: "right" }); doc.setFont("helvetica", "normal");
@@ -13964,7 +13968,7 @@ async function sqReadNow(d, useAi) {
     if (d.kind === "subprice") {
       const r = await fetch(d.url, { cache: "no-store" }); if (!r.ok) throw new Error("get");
       const sp = spParse(await r.text(), "");
-      parts = sp.systems.map(x => ({ n: x.name, amt: x.amt, c: sqCatsIn(x.name), desc: x.desc || "", items: x.items }));
+      parts = sp.systems.map(x => ({ n: x.name, amt: x.amt, c: sqCatsIn(x.name), desc: subDescClean(x.desc), items: x.items }));
       out = sp.notes.filter(n => n.kind === "EXCLUDE").map(n => n.text); vendor = vendor || venOf(sp.company, ""); total = sp.total; rd = "csv";
     } else {
       let pages = docTxt.get(d.textUrl);
@@ -13976,7 +13980,7 @@ async function sqReadNow(d, useAi) {
         catch (e) { toast((e.message || "The AI didn't answer.") + " Read it for free instead."); }
       }
       if (!o) o = sqFree(text);
-      parts = (o.systems || []).map(s => ({ n: s.name, amt: +s.amt || 0, c: sqCatsIn(s.name).length ? sqCatsIn(s.name) : sqCatsIn(s.summary || "").slice(0, 1), desc: s.summary || "", items: (s.items || []).map(i => ({ q: +(i.q != null ? i.q : i.qty) || 0, t: String(i.t || i.text || "") })) }));
+      parts = (o.systems || []).map(s => ({ n: s.name, amt: +s.amt || 0, c: sqCatsIn(s.name).length ? sqCatsIn(s.name) : sqCatsIn(s.summary || "").slice(0, 1), desc: subDescClean(s.summary), items: (s.items || []).map(i => ({ q: +(i.q != null ? i.q : i.qty) || 0, t: String(i.t || i.text || "") })) }));
       // a quote with one price and no system name: the categories the whole quote talks about
       if (parts.length === 1 && !parts[0].c.length) parts[0].c = sqCatsIn(d.name).length ? sqCatsIn(d.name) : sqCatsIn(text).slice(0, 3);
       if (!parts.length && o.total) parts = [{ n: "Total", amt: o.total, c: sqCatsIn(d.name).length ? sqCatsIn(d.name) : sqCatsIn(text).slice(0, 3), desc: "", items: [] }];
