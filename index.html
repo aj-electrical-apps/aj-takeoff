@@ -1007,6 +1007,18 @@ tr.pr-off .bid-ln { text-decoration: line-through; }
 .ts-table small { display: block; color: var(--muted); font-size: 12px; }
 .ts-table .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .ts-wrap { overflow-x: auto; }
+/* v280 live proposal preview */
+.pr-prev { margin-top: 14px; border-top: 3px solid var(--accent); padding-top: 10px; }
+.pp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pp-head b { font-size: 1.05em; }
+.pp-st { font-size: .85em; opacity: .75; }
+.pp-head .spacer { flex: 1; }
+.pp-pages { background: #6b7280; border-radius: 8px; padding: 18px 8px 14px; display: flex; flex-direction: column; align-items: center; gap: 22px; min-height: 120px; }
+.pp-page { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); position: relative; max-width: 100%; }
+.pp-page canvas { display: block; width: 100%; height: auto; }
+.pp-page .pp-n { position: absolute; top: -14px; right: 6px; background: #1c2233; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 9px; }
+.pp-pages.pp-busy { opacity: .65; transition: opacity .15s; }
+.pp-msg { color: #fff; padding: 20px; text-align: center; }
 .btn.tool.hl-y[aria-pressed="true"] { background: #fff3a6; border-color: #d4b100; color: #3d3200; }
 .btn.tool.hl-r[aria-pressed="true"] { background: #ffd6d6; border-color: #d33; color: #5a0000; }
 .btn.tool.hl-y::before, .btn.tool.hl-r::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: #ffe14d; margin-right: 6px; flex: none; }
@@ -1479,7 +1491,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v279<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v280<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -2511,6 +2523,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <p class="hint no-print" id="tsHint"></p>
     <div class="ts-wrap"><table class="ts-table" id="tsTable"></table></div>
     <p class="hint" id="tsEmpty" hidden>Nothing placed or drawn yet. Place symbols and draw runs on your sheets, then come back here.</p>
+    <div class="pr-prev no-print" id="prPrev" hidden></div>
     <div class="actions no-print">
       <button class="btn" type="button" id="tsCopy">Copy</button>
       <a class="btn" id="tsEmail" style="text-decoration:none;color:inherit">Email</a>
@@ -7241,6 +7254,7 @@ function renderProp() {
   };
   const row = (label, val, cls = "") => `<tr class="${cls}"><td>${label}</td><td></td><td class="n"><b>${fmt$(val)}</b></td></tr>`;
   let h = `<tbody>
+  ${ffOn("prprev") ? `<tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prPrevGo">👁 See how the proposal will look (live preview at the bottom)</button></td></tr>` : ""}
   ${coCur() && coCur().deduct ? `<tr class="no-print"><td colspan="3"><p class="hint co-dedbox"><b>This is a deduct (credit) change order.</b> Type the prices of the work coming off as normal positive numbers. The PDF shows the total as a credit (minus) and adds the sheets you marked.</p></td></tr>` : ""}
   <tr class="sec"><td colspan="3">Supplier quotes <button class="btn sm no-print" type="button" id="prLists" style="float:right">${prShowLists ? "Close name lists" : "Edit name lists"}</button></td></tr>
   ${prShowLists ? `<tr class="no-print"><td colspan="3"><div class="pr-lists">${Object.keys(VLISTS).map(k => `<label>${VLISTS[k].title} (one per line)<textarea rows="8" data-vl="${k}">${esc(vendors(k).join("\n"))}</textarea></label>`).join("")}</div><button class="btn sm primary" type="button" id="prListsSave">Save the lists</button> <button class="btn sm" type="button" id="prListsReset">Put back the starting names</button></td></tr>` : ""}
@@ -7389,6 +7403,73 @@ function renderProp() {
   if ($("prSheets")) $("prSheets").onchange = e => { p.coSheets = e.target.checked; save(false); };
   $("prMake").onclick = () => sqGate(() => saveProposal()); // v272: every sub category marked first
   $("prSaved").onclick = () => { tsView = "saved"; propSavedFor = ""; renderTakeoff(); tsTop(); };
+  prPrevShow(t);
+}
+/* v280 live proposal preview (Jonathan 2026-12-31: "in the proposal page at the bottom it shows a demo page like the layout of
+   the proposal ... when I click to add something it shows it on there and when i click to remove it it removes it").
+   Under the Proposal tab: the real proposal PDF (makeProposal, so it is exactly what prints) drawn page by page, for the
+   base bid or whichever change order / proposal is open. Any change on the tab redraws it a moment later. Appendix files
+   and a change order's marked sheets are listed under it instead of drawn (they don't change while you lay it out).
+   Hide preview remembers on this device (aj-prprev = "0"). */
+let prPrevGen = 0, prPrevT = 0, prPrevLast = null; // prPrevLast: the pages last drawn, put straight back while a new one is made so the page doesn't jump
+const prPrevOn = () => lsGet("aj-prprev") !== "0";
+function prPrevShow(t) {
+  const box = $("prPrev"); if (!box) return;
+  if (!ffOn("prprev")) { box.hidden = true; return; }
+  box.hidden = false;
+  const on = prPrevOn();
+  box.innerHTML = `<div class="pp-head"><b>👁 Preview: how the proposal will look</b><span class="pp-st" id="ppSt"></span><span class="spacer"></span>
+    ${on ? `<button class="btn sm" type="button" id="ppUp">↑ Back to top</button>` : ""}<button class="btn sm" type="button" id="ppTog">${on ? "Hide preview" : "Show preview"}</button></div>
+    ${on ? `<div class="pp-pages" id="ppPages"><div class="pp-msg">Making the preview…</div></div><p class="hint" id="ppMore"></p>` : `<p class="hint">The preview is hidden. Tap Show preview to see the proposal as it will print.</p>`}`;
+  $("ppTog").onclick = () => { lsSet("aj-prprev", on ? "0" : null); prPrevShow(); };
+  if ($("ppUp")) $("ppUp").onclick = () => tsTop();
+  if ($("prPrevGo")) $("prPrevGo").onclick = () => { if (!prPrevOn()) { lsSet("aj-prprev", null); prPrevShow(); } $("prPrev").scrollIntoView({ block: "start", behavior: "smooth" }); };
+  // anything changed on the Proposal tab (boxes, typed words, prices) redraws it; most changes also re-run renderProp
+  if (t) t.onchange = () => { if (tsView === "prop") prPrevSoon(); };
+  if (on) { if (prPrevLast) $("ppPages").replaceChildren(...prPrevLast); prPrevSoon(prPrevLast ? 250 : 50); }
+}
+function prPrevSoon(ms = 400) { clearTimeout(prPrevT); prPrevT = setTimeout(prPrevDraw, ms); }
+async function prPrevDraw() {
+  const box = $("prPrev"), pagesEl = $("ppPages");
+  if (!box || box.hidden || !pagesEl || $("takeoffModal").hidden || tsView !== "prop" || !prPrevOn()) return;
+  const gen = ++prPrevGen;
+  pagesEl.classList.add("pp-busy"); if ($("ppSt")) $("ppSt").textContent = "Updating…";
+  try {
+    const buf = await makeProposal({ preview: true });
+    if (gen !== prPrevGen) return;
+    if (!window.pdfjsLib) throw new Error("pdfjs");
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise, out = [];
+    const cssW = Math.max(260, Math.min(816, (pagesEl.clientWidth || 700) - 16)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: cssW / v1.width * dpr });
+      const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: x, viewport: vp }).promise; pg.cleanup();
+      if (gen !== prPrevGen) { pdf.destroy(); return; }
+      const d = document.createElement("div"); d.className = "pp-page"; d.style.width = cssW + "px";
+      d.innerHTML = `<span class="pp-n">Page ${n} of ${pdf.numPages}</span>`; d.appendChild(cv); out.push(d);
+    }
+    pdf.destroy();
+    const live = $("ppPages"); if (!live || gen !== prPrevGen) return;
+    live.replaceChildren(...out); live.classList.remove("pp-busy"); prPrevLast = out;
+    if ($("ppSt")) $("ppSt").textContent = `${out.length} page${out.length === 1 ? "" : "s"} · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
+    prPrevMore();
+  } catch (e) {
+    if (gen !== prPrevGen) return;
+    const live = $("ppPages"); if (!live) return;
+    live.classList.remove("pp-busy");
+    live.innerHTML = `<div class="pp-msg">${navigator.onLine ? "Couldn't make the preview. Change anything on this tab to try again." : "No internet. The preview needs the internet the first time to load the PDF maker."}</div>`;
+    if ($("ppSt")) $("ppSt").textContent = "";
+  }
+}
+// what Make the proposal PDF adds after these pages (not drawn in the preview)
+async function prPrevMore() {
+  const el = $("ppMore"); if (!el) return;
+  const p = propOf(), co = coCur(), more = [];
+  if (co && p.coSheets !== false) { const pgs = coSheets(co.id).filter(pgHas); if (pgs.length) more.push(`the marked sheets (${pgs.map(pg => sheetName(pg, pages.indexOf(pg))).join(", ")})`); }
+  for (const L of ["A", "B", "C"]) { const r = await appxGet(L); if (r) more.push(`Appendix ${L}${p.appx[L] ? ": " + p.appx[L] : ""} (${r.name})`); }
+  if ($("ppMore") !== el) return;
+  el.textContent = more.length ? `When you make the PDF, these pages go after the ones above: ${more.join("; ")}. The page numbers will count them too.` : "This is the whole proposal. Make the proposal PDF prints exactly these pages.";
 }
 /* ---------- Paste a sub's quote (v253, Jonathan 2026-12-15: "what do we need to do so i can copy and paste this into our
    proposal" + "it can use AI so it looks professional, but it needs to match the rest of the proposal and include counts").
@@ -7633,7 +7714,7 @@ function fxPrinted(p) {
   fxLines().forEach(l => { if (off[l.key]) return; const t = (tx[l.key] != null ? tx[l.key] : l.def).trim(); if (!t) return; if (!secs.has(l.sec)) secs.set(l.sec, []); secs.get(l.sec).push([l.qty, t]); });
   return [...secs];
 }
-async function makeProposal() {
+async function makeProposal(opts = {}) {
   const JsPDF = await loadJsPdf(), p = propOf(), c = company(), tt = propTotals(), j = job || { name: "Example job" };
   const doc = new JsPDF({ unit: "pt", format: "letter" }), W = 612, M = 54;
   let y = M;
@@ -7702,9 +7783,10 @@ async function makeProposal() {
   [["Signature", M], ["Date", W / 2 + 20]].forEach(([k, x]) => { doc.line(x, y, x + (k === "Date" ? 160 : 230), y); doc.setFontSize(9); doc.text(k, x, y + 11); });
   y += 34; [["Printed name", M], ["Title", W / 2 + 20]].forEach(([k, x]) => { doc.line(x, y, x + (k === "Title" ? 160 : 230), y); doc.setFontSize(9); doc.text(k, x, y + 11); });
   // v196: the change order's marked sheets right after the proposal
-  if (coPgs.length) await coSheetPages(doc, co.id);
+  if (coPgs.length && !opts.preview) await coSheetPages(doc, co.id);
   // appendices: each file's pages after the proposal
   for (const L of ["A", "B", "C"]) {
+    if (opts.preview) break; // v280 live preview: the proposal pages only (prPrevMore lists what goes after)
     const r = await appxGet(L); if (!r) continue;
     const title = `Appendix ${L}${p.appx[L] ? ": " + p.appx[L] : ""}`;
     const imgs = [];
@@ -7733,6 +7815,7 @@ async function makeProposal() {
   }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120); const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(); doc.text(`${c.name || "AJ Electrical"} · ${j.name} · page ${i} of ${n}`, pw / 2, ph - 14, { align: "center" }); doc.setTextColor(0); }
+  if (opts.preview) return doc.output("arraybuffer");
   return new File([doc.output("blob")], coCur() ? `${safeName(j.name)}${altCur() ? " P" + altCur().n : ""} CO${coCur().n}${+coCur().rev ? " Rev" + +coCur().rev : ""}.pdf` : `${safeName(j.name)} proposal${altCur() ? " " + altCur().n : ""}.pdf`, { type: "application/pdf" });
 }
 /* Saved proposals (v236, Jonathan 2026-12-03: "I need the proposal to save some where on the app when i say make proposal it
@@ -9051,6 +9134,7 @@ function renderTakeoff() {
 }
 function renderTakeoffView() {
   const t = $("tsTable"), sup = tsView === "sup", notes = tsView === "notes";
+  if (tsView !== "prop" && $("prPrev")) { $("prPrev").hidden = true; t.onchange = null; prPrevGen++; } // v280: preview only under the Proposal tab
   $("tsCountTab").setAttribute("aria-pressed", tsView === "count"); $("tsSupTab").setAttribute("aria-pressed", sup); $("tsNotesTab").setAttribute("aria-pressed", notes); $("tsAsmTab").setAttribute("aria-pressed", tsView === "asm");
   $("tsBidTab").setAttribute("aria-pressed", tsView === "bid"); $("tsRateTab").setAttribute("aria-pressed", tsView === "rate"); $("tsPropTab").setAttribute("aria-pressed", tsView === "prop"); $("tsDbo").setAttribute("aria-pressed", dboOn()); $("tsRomex").setAttribute("aria-pressed", romexOn()); $("tsRomex").textContent = romexOn() ? "Back to MC" : "All Romex"; $("tsRomex").hidden = tsView !== "count";
   $("tsOrderTab").setAttribute("aria-pressed", tsView === "order"); $("tsHoursTab").setAttribute("aria-pressed", tsView === "hours"); $("tsSchedTab").setAttribute("aria-pressed", tsView === "sched");
@@ -16909,6 +16993,7 @@ const FIELD_FEATS = [
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
   { key: "subq", v: 272, name: "Quotes tab: Supplies page + one page per sub category, pick one, nothing missed on the proposal", sel: "#tsSqTab, #prSqGo" },
+  { key: "prprev", v: 280, name: "Proposal tab: live preview at the bottom that shows how the proposal will look and changes as you check things on or off", sel: "#prPrev, #prPrevGo" },
   { key: "qpon", v: 279, name: "Proposal tab: On box on every supplier/sub price (click it off, price kept) + Part picker to move a price", sel: ".pr-on, .pr-part, .qp-offl, [data-qpmv]" },
   { key: "supq", v: 274, name: "Supplies page on the Quotes tab: every supplier's whole quote side by side, pick one (v277)", sel: "#tsSupqTab, #prSupqGo, .qp-chip[data-qp=sup]" },
   { key: "offline", v: 270, name: "📴 Work offline: save every sheet of a job on the phone or tablet so it works with no service", sel: "#offGroup" },
@@ -19751,6 +19836,12 @@ const HELP = [
     "{top:Bid & proposal}",
     "Tap the **Saved proposals** tab (or **🗂 Saved proposals** next to Make the proposal PDF).",
     "Newest is on top. Tap **View** on the one you want to open it."] },
+  { s: "Bid & proposal", t: "See the proposal before you make it (live preview)", k: "preview proposal layout demo look see before print check how it looks pages live", ok: () => helpOffice() && can("cost"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Proposal** tab, then tap **👁 See how the proposal will look** at the top (or scroll to the bottom).",
+    "The pages there are the real proposal, exactly as **Make the proposal PDF** will print it.",
+    "Check or uncheck anything on the tab (a price's **On** box, an exclusion, a section line) or type a change. The preview changes a moment later.",
+    "Tap **↑ Back to top** to go back up. Tap **Hide preview** if you don't want it; **Show preview** brings it back."] },
   { s: "Bid & proposal", t: "Exclusions, and the E drawings only line", k: "exclusion excluded e drawings electrical drawings not shown specifications other trades change order fixture list panel counts remove", ok: () => helpShown("bidBtn"), steps: [
     "{top:Bid & proposal}",
     "Tap the **Proposal** tab and scroll down to **Excluded**.",
