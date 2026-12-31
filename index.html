@@ -872,6 +872,11 @@ li.cnt.hid .cnt-main { opacity: .45; }
 /* v272 Sub quotes page */
 #sqgModal { z-index: 28; } #sqgModal .modal-card { width: min(480px, 100%); } #sqgList { margin: 8px 0 14px; padding-left: 22px; } #sqgList li { margin: 4px 0; }
 .sqp { display: grid; gap: 10px; }
+.qp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .qp-sep { font-size: 13px; color: var(--muted, #667); margin-left: 6px; }
+.qp-chip { font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.qp-chip.st-open { border-color: #f3b5b5; background: #fff0f0; color: #8a1414; } .qp-chip.st-ok { border-color: #a9e3b8; background: #ebfbee; color: #1f5f34; } .qp-chip.st-new { border-color: #ffd43b; background: #fff9db; color: #5c4700; }
+.qp-chip.on { outline: 3px solid var(--accent, #3a62c8); outline-offset: 1px; font-weight: 700; }
+.qp-title { font-size: 18px; } .qp-for select { font: inherit; } .qp-onprop { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
 .sqp-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1px solid #f3b5b5; background: #fff8f0; border-radius: 8px; }
 html.dark .sqp-bar { background: #3a2a12; border-color: #7a4a10; }
 .sqp-top, .sqp-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1457,7 +1462,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v275<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v277<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -2468,8 +2473,8 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsSchedTab" aria-pressed="false">Schedule</button>
       <button class="btn" type="button" id="tsRateTab" aria-pressed="false">Labor rates</button>
       <button class="btn" type="button" id="tsCmTab" aria-pressed="false">Material prices</button>
-      <button class="btn" type="button" id="tsSqTab" aria-pressed="false" title="Every sub's quote for this bid, side by side under each category. Pick the one we use.">Sub quotes</button>
-      <button class="btn" type="button" id="tsSupqTab" aria-pressed="false" title="Every supplier's quote for this bid, side by side under each proposal line. Pick the one we use.">Supplier quotes</button>
+      <button class="btn" type="button" id="tsSqTab" aria-pressed="false" title="Supplier and sub quotes for this bid: Supplies first, then one page per sub category. Pick the one we use.">Quotes</button>
+      <button class="btn" type="button" id="tsSupqTab" hidden aria-pressed="false" title="Every supplier's quote for this bid, side by side under each proposal line. Pick the one we use.">Supplier quotes</button>
       <button class="btn" type="button" id="tsPropTab" aria-pressed="false">Proposal</button>
       <button class="btn" type="button" id="tsCoTab" aria-pressed="false">Change orders</button>
       <button class="btn" type="button" id="tsSavedTab" aria-pressed="false">Saved proposals</button>
@@ -7217,8 +7222,8 @@ function renderProp() {
   <tr class="sec"><td colspan="3">Sub-contractor quotes</td></tr>
   ${p.subs.map((s, i) => `<tr><td><input class="bid-ln" data-s="${i}" data-f="name" value="${esc(s.name)}" aria-label="Sub name"> <button class="btn sm no-print" type="button" data-sdel="${i}">Delete</button>${s.desc == null && !s.items ? `<div class="no-print" style="margin-top:4px"><button class="btn sm" type="button" data-sdesc="${i}" title="Add a description and counts that print on the proposal">📝 Description &amp; counts</button></div>` : ""}</td><td class="n">${vendorIn(`data-s="${i}"`, s.vendor, "Sub company", subList(s.name))} ${money(s.amt, `data-s="${i}" data-f="amt" aria-label="${esc(s.name)} quote"`)}</td><td class="n">${money(s.ve, `data-s="${i}" data-f="ve" aria-label="${esc(s.name)} VE price"`)} <input type="checkbox" data-s="${i}" data-f="useVe"${s.useVe ? " checked" : ""} aria-label="Use VE price for ${esc(s.name)}"></td></tr>${subDescRow(s, i)}`).join("")}
   ${spPend().length ? `<tr class="no-print"><td colspan="3">${spBar()}</td></tr>` : ""}
-  ${sqOn() && ffOn("supq") && supqOpen(p).length ? `<tr class="no-print"><td colspan="3"><div class="sqp-bar">⚠ <b>Supplier line${supqOpen(p).length === 1 ? "" : "s"} with no price:</b> ${supqOpen(p).map(esc).join(", ")}. <span class="sp-acts"><button class="btn sm primary" type="button" id="prSupqGo">Open Supplier quotes</button></span></div></td></tr>` : ""}
-  ${sqOn() && ffOn("subq") && (sqNew().length || sqOpenOf(p).length) ? `<tr class="no-print"><td colspan="3"><div class="sqp-bar">${sqNew().length ? `🆕 <b>${sqNew().length} new sub quote${sqNew().length === 1 ? "" : "s"} to check.</b> ` : ""}${sqOpenOf(p).length ? `⚠ <b>${sqOpenOf(p).length} sub categor${sqOpenOf(p).length === 1 ? "y" : "ies"} still open:</b> ${sqOpenOf(p).map(esc).join(", ")}.` : ""} <span class="sp-acts"><button class="btn sm primary" type="button" id="prSqGo">Open Sub quotes</button></span></div></td></tr>` : ""}
+  ${sqOn() && qpSupOpen(p) ? `<tr class="no-print"><td colspan="3"><div class="sqp-bar">⚠ <b>No supplier price yet for:</b> ${qpSupOpenL(p).map(esc).join(", ")}. Pick a quote on the Quotes tab, Supplies page, or tap Not on this job there. <span class="sp-acts"><button class="btn sm primary" type="button" id="prSupqGo">Open Supplies</button></span></div></td></tr>` : ""}
+  ${sqOn() && ffOn("subq") && (sqNew().length || sqOpenOf(p).length) ? `<tr class="no-print"><td colspan="3"><div class="sqp-bar">${sqNew().length ? `🆕 <b>${sqNew().length} new sub quote${sqNew().length === 1 ? "" : "s"} to check.</b> ` : ""}${sqOpenOf(p).length ? `⚠ <b>${sqOpenOf(p).length} sub categor${sqOpenOf(p).length === 1 ? "y" : "ies"} still open:</b> ${sqOpenOf(p).map(esc).join(", ")}.` : ""} <span class="sp-acts"><button class="btn sm primary" type="button" id="prSqGo">Open Quotes</button></span></div></td></tr>` : ""}
   <tr class="no-print"><td colspan="3"><button class="btn sm" type="button" id="prAddS">+ Add a sub</button> <button class="btn sm primary" type="button" id="prPasteS">📋 Paste a sub's quote</button></td></tr>
   <tr class="sec"><td colspan="3">Totals</td></tr>
   ${row(`Labor from the bid sheet (${fmtH(tt.hrs)} man hours at $${tt.rate})`, tt.labor)}
@@ -7288,8 +7293,8 @@ function renderProp() {
   t.querySelectorAll("[data-sinew]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sinew]; (s.items || (s.items = [])).push({ q: 1, t: "" }); save(); const ins = $("tsTable").querySelectorAll(`[data-sit^="${b.dataset.sinew}:"]`); if (ins.length) ins[ins.length - 1].focus(); });
   t.querySelectorAll("[data-sdoff]").forEach(b => b.onclick = () => { const s = p.subs[+b.dataset.sdoff]; if ((s.desc || "").trim() || (s.items || []).length) { if (!confirm(`Take the description and counts off ${s.name}? The price stays.`)) return; } delete s.desc; delete s.items; delete s.showAmt; save(); });
   $("prPasteS").onclick = sqOpen;
-  if ($("prSqGo")) $("prSqGo").onclick = () => { tsView = "subq"; renderTakeoff(); };
-  if ($("prSupqGo")) $("prSupqGo").onclick = () => { tsView = "supq"; renderTakeoff(); };
+  if ($("prSqGo")) $("prSqGo").onclick = () => qpGo(sqNew().length ? "new" : sqKey(sqOpenOf(propOf())[0] || ""));
+  if ($("prSupqGo")) $("prSupqGo").onclick = () => qpGo("sup");
   t.querySelectorAll("[data-spgo]").forEach(b => b.onclick = () => spReview(b.dataset.spgo)); // v267 sub pricing from To App
   t.querySelectorAll("[data-spno]").forEach(b => b.onclick = () => { const d = (docs || []).find(x => x.key === b.dataset.spno); if (d && confirm(`Leave ${d.vendor || d.name}'s pricing off the proposal? It stays in Documents.`)) spDone(d, "not added"); });
   // v254: the supplier's own quote under each quote line
@@ -9014,7 +9019,8 @@ function renderTakeoffView() {
   $("tsCoTab").setAttribute("aria-pressed", tsView === "cos"); $("tsCopy").hidden = $("tsEmail").hidden = tsView === "cos" || tsView === "cm" || tsView === "saved";
   $("tsSavedTab").setAttribute("aria-pressed", tsView === "saved");
   $("tsSqTab").setAttribute("aria-pressed", tsView === "subq"); sqTabDot();
-  $("tsSupqTab").setAttribute("aria-pressed", tsView === "supq");
+  $("tsSupqTab").setAttribute("aria-pressed", false);
+  if (tsView === "supq") { tsView = "subq"; qpPage = "sup"; } // v277: Supplier quotes is the Supplies page of Quotes
   if (tsView === "supq") {
     $("tsTitle").textContent = "Supplier quotes"; $("tsAllBox").hidden = true; $("tsCopy").hidden = $("tsEmail").hidden = true;
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
@@ -9022,9 +9028,9 @@ function renderTakeoffView() {
     return renderSupq();
   }
   if (tsView === "subq") {
-    $("tsTitle").textContent = "Sub quotes"; $("tsAllBox").hidden = true; $("tsCopy").hidden = $("tsEmail").hidden = true;
+    $("tsTitle").textContent = "Quotes"; $("tsAllBox").hidden = true; $("tsCopy").hidden = $("tsEmail").hidden = true;
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
-    $("tsHint").textContent = "Every sub's quote for this bid, side by side under each category. Tap Use this one to put a price on the proposal. Every category needs a mark before the proposal PDF.";
+    $("tsHint").textContent = "Supplies first, then one page per sub category. Tap a page, then Use this one on the quote you want: it goes on the proposal. Red pages still need a pick or a mark.";
     return renderSubq();
   }
   $("tsCmTab").setAttribute("aria-pressed", tsView === "cm");
@@ -11811,6 +11817,10 @@ function qtTotals(pages) {
     if (/sub\s*-?\s*total|merchandise|material\s*total|net\s*total/i.test(l)) sub = v; else total = v;
   });
   if (sub && total && sub > total) sub = 0;
+  if (!sub) { // v277: "Goods Total / Tax / Total", or the three amounts printed apart from their words: a + tax = total
+    const all = [...(pages || []).join("\n").matchAll(/(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/g)].map(m => +(m[1].replace(/,/g, "") + "." + m[2]));
+    for (let i = all.length - 3; i >= 0; i--) { const [a, b, c] = all.slice(i, i + 3); if (a > 0 && b > 0 && b < a && Math.abs(a + b - c) < 0.02 && (!total || Math.abs(c - total) < 0.02 || !sub)) { sub = a; total = c; break; } }
+  }
   return { sub, total: total || sub };
 }
 // which supplier sent it: the first name from the Suppliers list written in it
@@ -13718,7 +13728,7 @@ async function toaFile(f) {
       const o = await r.json().catch(() => ({})); if (o.link) toa.st.links[f.fid] = o.link; } catch (e) {} }
   f.no = t.no || f.no; // the job's own number (a renamed folder keeps its job)
   // v272: a sub's quote (its name or its folder says so) can be a PDF, a photo or an email's text too
-  const subq = sqPathLike(f), kind = /\.pdf$/i.test(f.name) || /pdf/i.test(f.mime || "") ? "pdf" : /\.csv$/i.test(f.name) ? "csv" : subq && (/\.(png|jpe?g|heic|webp|gif|txt|eml|docx)$/i.test(f.name) || /^image\//.test(f.mime || "")) ? "subq" : "";
+  const subq = sqPathLike(f), supq = supPathLike(f), kind = /\.pdf$/i.test(f.name) || /pdf/i.test(f.mime || "") ? "pdf" : /\.csv$/i.test(f.name) ? "csv" : (subq || supq) && (/\.(png|jpe?g|heic|webp|gif|txt|eml|docx)$/i.test(f.name) || /^image\//.test(f.mime || "")) ? "subq" : "";
   if (!kind) return fail("failed", "Only PDF files (drawings, addenda, scope letters, quotes) and CSV files (sub pricing) are read.");
   const jid = segId(t.id);
   try {
@@ -13743,6 +13753,15 @@ async function toaFile(f) {
       await toaStatus(f.no, t.name, f, "waiting for review", { saved_as: "Sub quote", note: "Saved in the job. A person checks it on the Sub quotes tab and picks which quote goes on the proposal." });
       await mark("done", { result: "waiting for review", job: jid }); return true;
     }
+    if (supq) { // v277: a supplier's quote waits on the Quotes tab, Supplies page; never swaps sheets
+      const added = await docAddFiles([file], true, jid, { kind: "quote" });
+      if (!added.length) throw new Error("Couldn't save it in the job's Documents.");
+      for (const d of added) { delete d.file; try { const g = await qpGuess(d); if (g) { await docPost({ op: "edit", id: jid, key: d.key, qg: g }); d.qg = g; } } catch (e) {} }
+      if (docsFor === jid) docLoad(true, true);
+      await toaStatus(f.no, t.name, f, "waiting for review", { saved_as: "Supplier quote", supplier: added[0].vendor || "", price_before_tax: added[0].subtotal || added[0].total || 0,
+        note: "Saved in the job. A person picks which supplier quote goes on the proposal on the Quotes tab, Supplies page." });
+      await mark("done", { result: "waiting for review", job: jid }); return true;
+    }
     file.late = true;
     const added = await docAddFiles([file], true, jid);
     if (!added.length) throw new Error("Couldn't save it in the job's Documents.");
@@ -13759,7 +13778,7 @@ async function toaCheck(idle = true) {
   toa.st = o; toa.err = ""; if (!o.jf || !o.jf.on) return false;
   const settle = window.AJ_TOA_SETTLE ?? TOA_SETTLE, now = Date.now(), newest = {};
   o.files.forEach(f => { if (String(f.at || "") > (newest[f.folder] || "")) newest[f.folder] = String(f.at || ""); });
-  const todo = o.files.filter(f => !o.marks[f.id] && !toa.tried.has(f.id) && now - new Date(newest[f.folder] || 0).getTime() >= settle && (idle || /\.csv$/i.test(f.name) || sqPathLike(f))).slice(0, TOA_MAX);
+  const todo = o.files.filter(f => !o.marks[f.id] && !toa.tried.has(f.id) && now - new Date(newest[f.folder] || 0).getTime() >= settle && (idle || /\.csv$/i.test(f.name) || sqPathLike(f) || supPathLike(f))).slice(0, TOA_MAX);
   if (!todo.length) return false;
   try { await jobNoRefresh(); } catch (e) {} // jobs made on other computers since this one loaded
   ibx.busy = true; let n = 0;
@@ -13961,9 +13980,9 @@ async function sqAdd(files) {
   if (!files.length) return;
   const added = await docAddFiles(files, true, null, { kind: "subquote" });
   if (!added.length) return toast("Couldn't add it. Check your internet and try again.");
-  renderSubq();
+  qpPage = "new"; renderSubq(); // v277: straight to New quotes to check
   for (const d of added) { const f = d.file; delete d.file; if (/^text\//.test(d.type || "")) sqTexts.set(d.key, await f.text()); await sqqRead(d, false); }
-  toast(`Added ${added.length} quote${added.length === 1 ? "" : "s"}. Check ${added.length === 1 ? "it" : "them"} at the top, then tap ✓ Looks right${outOn() && jobNoOf(job) ? " (that saves it on Drive too)" : ""}.`);
+  toast(`Added ${added.length} quote${added.length === 1 ? "" : "s"}. Check ${added.length === 1 ? "it" : "them"} on New quotes to check, then tap ✓ Looks right${outOn() && jobNoOf(job) ? " (that saves it on Drive too)" : ""}.`);
 }
 // picking a quote's price (and every category it covers) for this proposal
 function sqPick(d, i) {
@@ -14031,7 +14050,7 @@ function sqCheckHtml(d) {
       ${(x.c || []).length ? "" : `<small class="sq-warn">Check the category (or categories) this price covers.</small>`}</div>`).join("")}
     <button class="btn sm" type="button" data-sqpadd="${esc(d.key)}">+ Add a price</button>
     <label class="sqp-row sqp-outbox">Not included (one per line)<textarea rows="3" data-sqout="${esc(d.key)}">${esc((d.out || []).join("\n"))}</textarea></label>
-    <div class="sqp-btns"><button class="btn sm primary" type="button" data-sqok="${esc(d.key)}">✓ Looks right</button>${sqAiOk() && d.kind !== "subprice" ? `<button class="btn sm" type="button" data-sqai="${esc(d.key)}">✨ Read it again with AI (about 1¢)</button>` : ""}${docMine(d) ? `<button class="btn sm" type="button" data-sqdel="${esc(d.key)}">✕ Delete</button>` : ""}</div>`}
+    <div class="sqp-btns"><button class="btn sm primary" type="button" data-sqok="${esc(d.key)}">✓ Looks right</button><button class="btn sm" type="button" data-qpkind="${esc(d.key)}:quote" title="Move it to the Supplies page">It's a supplier quote</button>${sqAiOk() && d.kind !== "subprice" ? `<button class="btn sm" type="button" data-sqai="${esc(d.key)}">✨ Read it again with AI (about 1¢)</button>` : ""}${docMine(d) ? `<button class="btn sm" type="button" data-sqdel="${esc(d.key)}">✕ Delete</button>` : ""}</div>`}
     ${sqDriveHtml(d)}</div>`;
 }
 const sqDriveHtml = d => `<div class="sqp-drv">${sqDriveIn(d)}</div>`;
@@ -14041,16 +14060,18 @@ function renderSubq() {
   const t = $("tsTable"); $("tsEmpty").hidden = true; sqTabDot();
   if (!job || job.example) { t.innerHTML = `<tbody><tr><td><p class="hint">Open a job to bring in its sub quotes.</p></td></tr></tbody>`; return; }
   if (!teamOn) { t.innerHTML = `<tbody><tr><td><p class="hint">Sign in to bring in sub quotes. They're saved online with the job.</p></td></tr></tbody>`; return; }
-  if (docsFor !== estIdOf(job.id) || (!docs && !docsErr)) { docLoad(); t.innerHTML = `<tbody><tr><td><p class="hint">Loading the sub quotes…</p></td></tr></tbody>`; return; }
+  if (docsFor !== estIdOf(job.id) || (!docs && !docsErr)) { docLoad(); t.innerHTML = `<tbody><tr><td><p class="hint">Loading the quotes…</p></td></tr></tbody>`; return; }
   const p = propOf(), cats = sqCats(), quotes = sqQuotes(), nw = sqNew(), flags = sqFlags(), co = coCur();
   const open = co ? [] : cats.filter(c => sqState(p, c).st === "open");
+  const loose0 = quotes.filter(d => d.ok && !(d.parts || []).some(x => (x.c || []).length)), pg = qpPick(p, cats, nw.length + loose0.length); // v277 pages
+  const openAll = [...qpSupOpenL(p).map(n => "Supplies: " + n), ...open];
   const ST = [["ours", "We're doing it"], ["excl", "Excluded"], ["na", "Not on this job"]];
   const catHtml = c => {
     const s = sqState(p, c), k = sqKey(c), list = [];
     quotes.forEach(d => (d.parts || []).forEach((x, i) => { if ((x.c || []).some(y => sqKey(y) === k)) list.push([d, i, x]); }));
     list.sort((a, b) => (+a[2].amt || 0) - (+b[2].amt || 0));
     const fl = flags[k], xh = s.st === "pick" || s.st === "ours" || s.st === "typed" ? sqExclHits(p, c) : [];
-    const shut = (s.st !== "open") && !sqOpenCats.has(k);
+    const shut = false; // v277: one category per page, always open
     return `<div class="sqp-cat st-${s.st}" id="sqc-${esc(k.replace(/[^a-z0-9]+/g, "-"))}">
       <div class="sqp-cath"><button type="button" class="sqp-tog" data-sqtog="${esc(k)}" aria-expanded="${!shut}">${shut ? "▸" : "▾"} <b>${esc(c)}</b></button>
         <span class="sqp-pill">${s.st === "open" ? "⚠ " : "✓ "}${esc(s.label)}</span>${list.length ? `<small class="hint">${list.length} quote${list.length === 1 ? "" : "s"}</small>` : ""}</div>
@@ -14062,29 +14083,33 @@ function renderSubq() {
   };
   const loose = quotes.filter(d => d.ok && !(d.parts || []).some(x => (x.c || []).length));
   t.innerHTML = `<tbody><tr><td><div class="sqp">
-    <div class="sqp-top">
-      <label class="btn primary" for="sqFile">📎 Add a quote (PDF or photo)</label><input type="file" id="sqFile" accept="application/pdf,image/*,.pdf,.txt,.eml,.docx" multiple hidden>
+    ${qpBar(p, cats, nw.length + loose0.length)}
+    <div class="sqp-top"${pg === "sup" ? " hidden" : ""}>
+      <label class="btn primary" for="sqFile">📎 Add a sub's quote (PDF or photo)</label><input type="file" id="sqFile" accept="application/pdf,image/*,.pdf,.txt,.eml,.docx" multiple hidden>
       <button class="btn" type="button" id="sqPasteT">📋 Paste an email</button>
       <button class="btn" type="button" id="sqCatsT">${sqEditing ? "Close the category list" : "✎ Edit the categories"}</button>
       ${pages.length ? `<button class="btn" type="button" id="sqScanBtn" title="Free. Looks at sheet names, the words on each sheet, the counts and the job's documents">🔎 ${job.sqScan ? "Look through the drawings again" : "Look through the drawings"}</button>` : ""}
     </div>
-    ${job.sqScan ? `<p class="hint">🔎 Looked through ${job.sqScan.sheets} sheet${job.sqScan.sheets === 1 ? "" : "s"} ${esc(docWhen(job.sqScan.at))}${job.sqScan.words < job.sqScan.sheets ? ` (${job.sqScan.sheets - job.sqScan.words} had no words to read: scanned pictures. Find words or the AI Reader reads those)` : ""}.${pages.length !== job.sqScan.sheets ? ` <b>The sheets changed since: tap Look through the drawings again.</b>` : ""} It only suggests: you still mark every category.</p>` : ""}
-    ${job.sqScan && (job.sqScan.sug || []).filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).length ? `<div class="sqp-chk"><b>🔎 Other sub work found that isn't on your category list</b>${job.sqScan.sug.filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).map(x => `<div class="sqp-row"><b>${esc(x.name)}</b> <small class="hint">${esc(x.hits.slice(0, 2).map(h => `${h.sheet}: “${h.t}”`).join(" · "))}</small> <button class="btn sm primary" type="button" data-sqsug="${esc(x.name)}">+ Add to the list</button></div>`).join("")}</div>` : ""}
+    ${pg !== "sup" && job.sqScan ? `<p class="hint">🔎 Looked through ${job.sqScan.sheets} sheet${job.sqScan.sheets === 1 ? "" : "s"} ${esc(docWhen(job.sqScan.at))}${job.sqScan.words < job.sqScan.sheets ? ` (${job.sqScan.sheets - job.sqScan.words} had no words to read: scanned pictures. Find words or the AI Reader reads those)` : ""}.${pages.length !== job.sqScan.sheets ? ` <b>The sheets changed since: tap Look through the drawings again.</b>` : ""} It only suggests: you still mark every category.</p>` : ""}
+    ${pg !== "sup" && job.sqScan && (job.sqScan.sug || []).filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).length ? `<div class="sqp-chk"><b>🔎 Other sub work found that isn't on your category list</b>${job.sqScan.sug.filter(x => !cats.some(c => sqKey(c) === sqKey(x.name))).map(x => `<div class="sqp-row"><b>${esc(x.name)}</b> <small class="hint">${esc(x.hits.slice(0, 2).map(h => `${h.sheet}: “${h.t}”`).join(" · "))}</small> <button class="btn sm primary" type="button" data-sqsug="${esc(x.name)}">+ Add to the list</button></div>`).join("")}</div>` : ""}
     ${sqPasting ? `<div class="sqp-paste"><textarea id="sqPasteBox" rows="7" placeholder="Paste the sub's whole email here (press and hold, then Paste)"></textarea><div class="sqp-btns"><button class="btn sm primary" type="button" id="sqPasteGo">Add this quote</button><button class="btn sm" type="button" id="sqPasteNo">Cancel</button></div></div>` : ""}
     ${sqEditing ? `<div class="sqp-paste"><label>Categories every bid needs, one per line (shared with everyone)<textarea id="sqCatsBox" rows="10">${esc(cats.join("\n"))}</textarea></label><div class="sqp-btns"><button class="btn sm primary" type="button" id="sqCatsSave">Save the list</button><button class="btn sm" type="button" id="sqCatsReset">Put back the starting list</button></div></div>` : ""}
     ${co ? `<p class="hint">This is ${esc(coLabel(co))}. Pick quotes for it here if it has sub work. Change orders don't need every category marked.</p>`
-      : `<p class="sqp-sum ${open.length ? "bad" : "good"}">${open.length ? `⚠ ${open.length} of ${cats.length} categories still open: ${open.map(esc).join(", ")}. Mark each one before you make the proposal PDF.` : `✓ Every category is set for this proposal.`}</p>`}
-    ${nw.length ? `<h3 class="sqp-h">🆕 New quotes to check (${nw.length})</h3><p class="hint">The app read these by itself. Check the sub, each price and what it covers, then tap ✓ Looks right.</p>${nw.map(sqCheckHtml).join("")}` : ""}
-    ${loose.length ? `<h3 class="sqp-h">Quotes with no category</h3>${loose.map(sqCheckHtml).join("")}` : ""}
-    <h3 class="sqp-h">Categories</h3>
-    ${cats.map(catHtml).join("")}
-    ${quotes.filter(d => d.ok).length ? `<details class="sqp-all"><summary>All quotes on this job (${quotes.filter(d => d.ok).length})</summary>${quotes.filter(d => d.ok).map(d => `<div class="sqp-allrow"><b>${esc(d.vendor || d.name)}</b> · ${(d.parts || []).map(x => `${esc((x.c || []).join(" + ") || x.n || "?")} ${fmt$(x.amt)}`).join(", ")} <button class="btn sm" type="button" data-sqre="${esc(d.key)}">✎ Check it again</button><br>${sqDriveHtml(d)}</div>`).join("")}</details>` : ""}
+      : `<p class="sqp-sum ${openAll.length ? "bad" : "good"}">${openAll.length ? `⚠ Still open: ${openAll.map(esc).join(", ")}. Tap each red page above and pick a quote or mark it.` : `✓ Supplies and every sub category are set for this proposal.`}</p>`}
+    ${pg === "new" && nw.length ? `<h3 class="sqp-h">🆕 New quotes to check (${nw.length})</h3><p class="hint">The app read these by itself. Check the sub, each price and what it covers, then tap ✓ Looks right.</p>${nw.map(sqCheckHtml).join("")}` : ""}
+    ${pg === "new" && loose.length ? `<h3 class="sqp-h">Quotes with no category</h3>${loose.map(sqCheckHtml).join("")}` : ""}
+    ${pg === "sup" ? qpSupHtml(p) : pg === "new" ? "" : cats.filter(c => sqKey(c) === pg).map(catHtml).join("")}
+    ${pg !== "sup" && quotes.filter(d => d.ok).length ? `<details class="sqp-all"><summary>All quotes on this job (${quotes.filter(d => d.ok).length})</summary>${quotes.filter(d => d.ok).map(d => `<div class="sqp-allrow"><b>${esc(d.vendor || d.name)}</b> · ${(d.parts || []).map(x => `${esc((x.c || []).join(" + ") || x.n || "?")} ${fmt$(x.amt)}`).join(", ")} <button class="btn sm" type="button" data-sqre="${esc(d.key)}">✎ Check it again</button><br>${sqDriveHtml(d)}</div>`).join("")}</details>` : ""}
   </div></td></tr></tbody>`;
   const find = k => quotes.find(d => d.key === k), qOf = v => { const [k, i] = v.split(":"); return [find(k), +i]; };
   $("sqFile").onchange = e => { const f = [...e.target.files]; e.target.value = ""; sqAdd(f); };
   $("sqPasteT").onclick = () => { sqPasting = !sqPasting; renderSubq(); if (sqPasting) setTimeout(() => $("sqPasteBox") && $("sqPasteBox").focus(), 30); };
   $("sqCatsT").onclick = () => { sqEditing = !sqEditing; renderSubq(); };
   if ($("sqScanBtn")) $("sqScanBtn").onclick = () => sqScan(false); // v275
+  t.querySelectorAll("[data-qp]").forEach(b => b.onclick = () => { qpPage = b.dataset.qp; renderSubq(); }); // v277
+  if (pg === "sup") qpSupBind(t, p);
+  t.querySelectorAll("[data-qpkind]").forEach(b => b.onclick = () => { const [k, kind] = b.dataset.qpkind.split(":"), d = (docs || []).find(x => x.key === k); if (!d) return;
+    docEdit(d, { kind, ...(kind === "subquote" ? { ok: null, rd: "" } : {}) }, kind === "quote" ? "Moved to Supplies." : "Moved to the sub pages. Check it there.").then(() => { qpPage = kind === "quote" ? "sup" : "new"; renderSubq(); }); });
   t.querySelectorAll("[data-sqhit]").forEach(b => b.onclick = () => { const [k, i] = b.dataset.sqhit.split(":"); sqScanGo(cats.find(c => sqKey(c) === k) || k, +i); });
   t.querySelectorAll("[data-sqsug]").forEach(b => b.onclick = () => { setSqCats(sqCats().concat(b.dataset.sqsug)); sqScan(true); toast(`Added ${b.dataset.sqsug} to the category list for every bid.`); });
   if (!job.sqScan && pages.length && sqScanAuto !== job.id) { sqScanAuto = job.id; setTimeout(() => sqScan(true), 50); } // first visit: look by itself
@@ -14127,17 +14152,17 @@ function renderSubq() {
 // Make the proposal PDF (base bid or another proposal): every category needs a mark first
 function sqGate(go) {
   if (!sqOn() || coCur()) return go();
-  const p = propOf(), open = ffOn("subq") ? sqOpenOf(p) : [], sopen = ffOn("supq") ? supqOpen(p) : []; // v274 supplier lines too
+  const p = propOf(), open = ffOn("subq") ? sqOpenOf(p) : [], sopen = qpSupOpenL(p).map(n => "Supplies: " + n); // v277: the 4 supply parts
   if (!open.length && !sopen.length) return go();
-  $("sqgList").innerHTML = open.map(c => `<li>Sub: <b>${esc(c)}</b>${sqFlags()[sqKey(c)] ? ` <small>(${sqFlags()[sqKey(c)]} counted on the drawings)</small>` : ""}</li>`).join("") + sopen.map(n => `<li>Supplier: <b>${esc(n)}</b></li>`).join("");
+  $("sqgList").innerHTML = open.map(c => `<li>Sub: <b>${esc(c)}</b>${sqFlags()[sqKey(c)] ? ` <small>(${sqFlags()[sqKey(c)]} counted on the drawings)</small>` : ""}</li>`).join("") + sopen.map(n => `<li><b>${esc(n)}</b> (no price picked or typed)</li>`).join("");
   $("sqgModal").hidden = false;
-  $("sqgGo").textContent = open.length ? "Go to Sub quotes" : "Go to Supplier quotes";
-  $("sqgGo").onclick = () => { $("sqgModal").hidden = true; tsView = open.length ? "subq" : "supq"; renderTakeoff(); };
+  $("sqgGo").textContent = "Go to Quotes";
+  $("sqgGo").onclick = () => { $("sqgModal").hidden = true; qpGo(sopen.length ? "sup" : sqKey(open[0])); };
   $("sqgAnyway").onclick = () => { $("sqgModal").hidden = true; go(); };
   $("sqgClose").onclick = () => { $("sqgModal").hidden = true; };
 }
 // the tab says when quotes are waiting to be checked
-function sqTabDot() { const b = $("tsSqTab"); if (!b) return; const n = sqNew().length; b.textContent = n ? `Sub quotes (${n} new)` : "Sub quotes"; b.classList.toggle("doc-dot", !!n); }
+function sqTabDot() { const b = $("tsSqTab"); if (!b) return; const n = sqNew().length; b.textContent = n ? `Quotes (${n} new)` : "Quotes"; b.classList.toggle("doc-dot", !!n); }
 /* ---------- v275 Which sub categories this bid needs, read off the drawings (Jonathan 2026-12-28: "are you going to be able to say
    what sub catagories are needed after you scane the drawings?" + yes to the plan). Free: no new AI reading. It looks through
    what the app already has: each sheet's name, the words read off each sheet (pdf text / Find words), what the AI Reader saved
@@ -14231,7 +14256,7 @@ const sqPathLike = f => /sub(contractor)?[\s_-]*(quote|pricing|proposal|bid)s?\b
    its own tax) and supplier on the line, and only that price is in the proposal. Each line needs a price (picked or typed) or
    Not on this job (q.na) before the proposal PDF (sqGate). q.qd = the picked quote's doc key. Test: estimating-app/tests/t274.mjs */
 const SUPQ_GUESS = [["gear", /switchboard|panelboard|\bpanel\b|transformer|disconnect|switchgear|meter (base|center)|breaker/i], ["light", /fixture|luminaire|troffer|\bled\b|lighting|lamp|downlight|wall ?pack|high ?bay|exit sign/i],
-  ["wire", /\bthhn\b|\bxhhw\b|\bwire\b|\bcable\b|\bmc\b|romex|\bcu\b|copper|aluminum/i], ["conduit", /conduit|\bemt\b|\bpvc\b|rigid|\bimc\b|coupling|connector|strut/i],
+  ["wire", /\bthhn\b|\bxhhw\b|\bwire\b|\bcable\b|\bmc\b|romex|\bcu\b|copper|aluminum/i], ["conduit", /conduit|\bemt\b|\bpvc|rigid|\bimc\b|coupling|connector|strut|hdpe|\bsdr\s*1|elbow|pull ?box|base spacer|handhole/i],
   ["switch", /device|receptacle|switch(es)?\b|wall ?plate|gfci|decora/i]];
 const supqPrice = d => +(d.subtotal || d.total) || 0;
 const supqQuotes = () => sqOn() && docs && docsFor === estIdOf(job.id) ? docs.filter(d => d.kind === "quote" && !d.gone) : [];
@@ -14329,6 +14354,133 @@ function renderSupq() {
     const q = supqLineOf(p, d), was = q && q.qd === d.key && Math.abs(supqPrice(d) - (+q.base || 0)) < 0.5;
     docEdit(d, { subtotal: n, total: d.total && d.total >= n ? d.total : n }, "").then(() => { if (was) { q.base = n; saveJob(job); } renderSupq(); }); });
 }
+/* ---------- v277 Quotes tab, simpler (Jonathan 2026-12-31: "i cant figure out why we have so many categories. shouldn't we have a
+   pricing sheet for supplies maybe that can auto load from drive and then a sub page for each sub category ... i can select which
+   one i want and then it moves over to the proposal sheet"). The Sub quotes (v272) and Supplier quotes (v274) tabs become one
+   Quotes tab with pages: Supplies first, then one page per sub category (and a New page while quotes wait to be checked).
+   Supplies: 4 parts (Jonathan: "gear, lighting, switching, and general material"); each supplier quote is for one (d.qg, guessed
+   off its words, picked by hand otherwise). Quotes side by side per part, cheapest first; Use this one puts its price (before tax)
+   on that proposal line (General material = the Misc material line; Wire / Conduit prices are listed under it with Take it off).
+   Each part needs a pick, a typed price or Not on this job (q.na) before the proposal PDF.
+   Supplier quotes in To App (name or folder says supplier quote / material quote, or a quote from a known supplier) come in by
+   themselves at any time as kind "quote", like sub quotes. Test: estimating-app/tests/t277.mjs */
+let qpPage = "", qpJob = "";
+const SUP_NAMES = /elliott|city electric|\bces\b|border states|graybar|rexel|wesco|\bced\b|consolidated electrical|winsupply|regency|lone star|crescent|mayer|kendall|platt|summit electric|van meter/i;
+const supPathLike = f => { const s = `${f.path || ""} / ${f.folder || ""} / ${f.name || ""}`; return !sqPathLike(f) && (/supplier[\s_-]*(quote|pricing|price)|material[\s_-]*(quote|pricing)/i.test(s) || (/quot(e|ation)/i.test(f.name || "") && SUP_NAMES.test(f.name || ""))); };
+// Jonathan 2026-12-31: "normally we have 4 categories gear, lighting, switching, and general material". The Supplies page has those
+// four; General material is the proposal's Misc material line (Wire and Conduit lines count under it too).
+const QP_SUP = [["gear", "Gear"], ["light", "Lighting"], ["switch", "Switching"], ["misc", "General material"]];
+const qpGroupOfK = k => ({ wire: "misc", conduit: "misc", misc: "misc", gear: "gear", light: "light", switch: "switch" })[k] || "";
+function qpGroupOf(p, d) {
+  if (d.qg && QP_SUP.some(g => g[0] === d.qg)) return d.qg;
+  const q = d.qfor && p.quotes.find(x => sqKey(x.name) === sqKey(d.qfor)); return q ? qpGroupOfK(q.k) : "";
+}
+async function qpGuess(d) { // the group off the quote's words: a clear winner only, else ""
+  let pages = docTxt.get(d.textUrl);
+  if (!pages && d.textUrl) { try { const t = await (await fetch(d.textUrl)).json(); pages = Array.isArray(t.pages) ? t.pages.map(String) : []; docTxt.set(d.textUrl, pages); } catch (e) { pages = []; } }
+  const text = d.name + "\n" + (pages || []).join("\n"), sc = {};
+  SUPQ_GUESS.forEach(([k, re]) => { const g = qpGroupOfK(k); sc[g] = (sc[g] || 0) + (text.match(new RegExp(re.source, "gi")) || []).length; });
+  const l = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  return l[0][1] >= 2 && l[0][1] >= (l[1] ? l[1][1] : 0) * 1.5 ? l[0][0] : "";
+}
+const qpLine = (p, g) => p.quotes.find(q => q.k === g);
+const qpGroupAmt = (p, g) => p.quotes.filter(q => qpGroupOfK(q.k) === g || (q.k === g)).reduce((a, q) => a + qAmt(q), 0);
+function qpGroupState(p, g) {
+  const q = qpLine(p, g), name = QP_SUP.find(x => x[0] === g)[1];
+  if (q && q.na) return { st: "na", label: "Not on this job" };
+  const d = q && q.qd && supqQuotes().find(x => x.key === q.qd);
+  if (d && Math.abs(supqPrice(d) - (+q.base || 0)) < 0.5) return { st: "pick", d, label: `Using ${d.vendor || d.name}, ${fmt$(supqPrice(d))}` };
+  const amt = qpGroupAmt(p, g);
+  if (amt) return { st: "typed", label: `${fmt$(amt)} on the proposal` };
+  return { st: "open", label: `No ${name.toLowerCase()} price yet` };
+}
+const qpSupOpenL = p => coCur() || !ffOn("supq") ? [] : QP_SUP.filter(([g]) => qpGroupState(p, g).st === "open").map(x => x[1]);
+const qpSupOpen = p => qpSupOpenL(p).length > 0;
+function qpSupState(p) { const n = QP_SUP.length - QP_SUP.filter(([g]) => qpGroupState(p, g).st === "open").length; return n === QP_SUP.length ? { st: "ok", label: "All 4 set" } : { st: "open", label: `${n} of 4 set` }; }
+function qpEnsure(p, g) {
+  let q = qpLine(p, g); if (q) return q;
+  q = { k: g, name: QP_SUP.find(x => x[0] === g)[1], base: 0, ve: 0, useVe: false };
+  const at = p.quotes.findIndex(x => QP_SUP.findIndex(y => y[0] === qpGroupOfK(x.k)) > QP_SUP.findIndex(y => y[0] === g));
+  p.quotes.splice(at < 0 ? p.quotes.length : at, 0, q); return q;
+}
+function qpSupPick(d) {
+  const p = propOf(), g = qpGroupOf(p, d), v = supqPrice(d);
+  if (!g) return toast("Pick what this quote is for first: Gear, Lighting, Switching or General material.");
+  if (!v) return toast("No price read off this quote. Tap ✎ Price and type it (before tax).");
+  const q = qpEnsure(p, g);
+  q.base = v; q.ve = 0; q.useVe = false; q.qd = d.key; delete q.na; if (cmLine(q)) q.cm = false; q.vendor = d.vendor || ""; if (d.vendor) addVendor("sup", d.vendor);
+  saveJob(job); renderSubq();
+  const other = p.quotes.filter(x => x !== q && qpGroupOfK(x.k) === g && qAmt(x));
+  const gn = QP_SUP.find(x => x[0] === g)[1];
+  toast(`${gn}: using ${d.vendor || d.name} at ${fmt$(v)} before tax. That's the ${gn.toLowerCase()} price on the proposal.${other.length ? ` ${other.map(x => x.name).join(" and ")} still ${other.length === 1 ? "has a price" : "have prices"} too: take ${other.length === 1 ? "it" : "them"} off if this quote covers ${other.length === 1 ? "it" : "them"}.` : ""}`);
+}
+function qpSupOff(i) { const p = propOf(), q = p.quotes[i]; if (!q) return; q.base = 0; q.ve = 0; q.useVe = false; delete q.qd; if (cmLine(q)) q.cm = false; saveJob(job); renderSubq(); }
+function qpSupMark(g, na) {
+  const p = propOf(), amt = qpGroupAmt(p, g);
+  if (na && amt && !confirm(`${fmt$(amt)} is on the proposal for this. Take it off and mark it Not on this job?`)) return;
+  const q = qpEnsure(p, g);
+  if (na) { q.na = true; p.quotes.filter(x => qpGroupOfK(x.k) === g).forEach(x => { x.base = 0; x.ve = 0; x.useVe = false; delete x.qd; if (cmLine(x)) x.cm = false; }); } else delete q.na;
+  saveJob(job); renderSubq();
+}
+function qpSupHtml(p) {
+  const all = supqQuotes().slice().sort((a, b) => (supqPrice(a) || 9e15) - (supqPrice(b) || 9e15)), co = coCur(), sup = vendors("sup");
+  const card = (d, s) => { const on = s && s.st === "pick" && s.d === d;
+    return `<div class="sqp-q${on ? " on" : ""}"><div class="sqp-qv"><b>${esc(d.vendor || "Supplier?")}</b> <small class="hint">${d.drv ? "from Drive " : ""}${esc(docWhen(d.at))}</small></div>
+      <div class="sqp-amt">${supqPrice(d) ? fmt$(supqPrice(d)) : "No price read"}</div>
+      <small>${d.subtotal ? `before tax${d.total && d.total > d.subtotal ? ` · ${fmt$(d.total)} with the supplier's tax` : ""}` : d.total ? "quote total" : ""}</small>
+      <small class="hint">${esc(d.name)}</small>
+      <div class="sqp-btns">${on ? `<span class="sqp-using">✓ Using this one</span>` : s && supqPrice(d) ? `<button class="btn sm primary" type="button" data-qpuse="${esc(d.key)}">Use this one</button>` : ""}${docPicOk(d) ? `<button class="btn sm" type="button" data-sqview="${esc(d.key)}">👁 View</button>` : d.textUrl ? `<button class="btn sm" type="button" data-sqtext="${esc(d.key)}">👁 Read</button>` : ""}<button class="btn sm" type="button" data-qpprice="${esc(d.key)}">✎ Price</button></div>
+      <div class="sqp-btns"><label class="qp-for">For <select data-qpg="${esc(d.key)}"><option value="">Pick one</option>${QP_SUP.map(([g, n]) => `<option value="${g}"${qpGroupOf(p, d) === g ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <select data-qpven="${esc(d.key)}" aria-label="Supplier"><option value="">Supplier?</option>${[...new Set([d.vendor, ...sup].filter(Boolean))].map(v => `<option${v === d.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <button class="btn sm" type="button" data-qpkind="${esc(d.key)}:subquote" title="Move it to the sub pages">It's a sub's quote</button>${docMine(d) ? `<button class="btn sm" type="button" data-qpdel="${esc(d.key)}">✕ Delete</button>` : ""}</div></div>`; };
+  const loose = all.filter(d => !qpGroupOf(p, d));
+  const group = ([g, name]) => { const s = qpGroupState(p, g), list = all.filter(d => qpGroupOf(p, d) === g);
+    const extra = p.quotes.map((q, i) => [q, i]).filter(([q]) => qpGroupOfK(q.k) === g && qAmt(q) && !(s.st === "pick" && q.qd === s.d.key));
+    return `<div class="sqp-cat st-${s.st}" id="qpg-${g}"><div class="sqp-cath"><b class="qp-title">${esc(name)}</b><span class="sqp-pill">${s.st === "open" ? "⚠ " : "✓ "}${esc(s.label)}</span>${list.length ? `<small class="hint">${list.length} quote${list.length === 1 ? "" : "s"}</small>` : ""}</div>
+      ${list.length ? `<div class="sqp-qs">${list.map(d => card(d, s)).join("")}</div>` : `<p class="hint">No ${esc(name.toLowerCase())} quote yet.</p>`}
+      ${extra.length ? `<div class="qp-onprop"><small>${s.st === "pick" ? "Also on the proposal (take it off if the quote you picked covers it):" : "On the proposal now:"}</small>${extra.map(([q, i]) => `<div class="sqp-row"><span>${esc(q.name)}${q.vendor ? ` (${esc(q.vendor)})` : ""}</span> <b>${fmt$(qAmt(q))}</b> <button class="btn sm" type="button" data-qpoff="${i}">✕ Take it off</button></div>`).join("")}</div>` : ""}
+      <div class="sqp-btns"><button class="btn sm${s.st === "na" ? " primary" : ""}" type="button" data-qpna="${g}" aria-pressed="${s.st === "na"}">Not on this job</button>${s.st === "na" ? `<button class="btn sm" type="button" data-qpun="${g}">↺ Clear</button>` : ""}</div></div>`; };
+  return `<div class="sqp">
+    <p class="hint">Supplier quotes for ${co ? esc(coLabel(co)) : "this bid"}, in 4 parts: Gear, Lighting, Switching and General material. In each part the quotes sit side by side, cheapest first. Tap <b>Use this one</b>: only that price goes on the proposal.</p>
+    <div class="sqp-top"><label class="btn primary" for="qpSupFile">📎 Add a supplier quote (PDF or photo)</label><input type="file" id="qpSupFile" accept="application/pdf,image/*,.pdf" multiple hidden></div>
+    ${loose.length ? `<div class="sqp-cat st-open"><div class="sqp-cath"><b class="qp-title">🆕 What is each quote for?</b></div><p class="hint">Pick Gear, Lighting, Switching or General material under each one.</p><div class="sqp-qs">${loose.map(d => card(d, null)).join("")}</div></div>` : ""}
+    ${!all.length ? `<p class="hint">No supplier quotes yet. Put them in the job's To App folder on Drive (they come in by themselves) or tap Add a supplier quote.</p>` : ""}
+    ${QP_SUP.map(group).join("")}</div>`;
+}
+function qpSupBind(t, p) {
+  const find = k => supqQuotes().find(d => d.key === k);
+  $("qpSupFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (!f.length) return;
+    const added = await docAddFiles(f, true, null, { kind: "quote" });
+    for (const d of added) { delete d.file; const g = await qpGuess(d); if (g) await docEdit(d, { qg: g }, ""); }
+    renderSubq(); toast(added.length ? `Added ${added.length} quote${added.length === 1 ? "" : "s"}. Check what it's for and the price, then tap Use this one.` : "Couldn't add it. Check your internet and try again."); };
+  t.querySelectorAll("[data-qpuse]").forEach(b => b.onclick = () => qpSupPick(find(b.dataset.qpuse)));
+  t.querySelectorAll("[data-qpoff]").forEach(b => b.onclick = () => qpSupOff(+b.dataset.qpoff));
+  t.querySelectorAll("[data-qpna]").forEach(b => b.onclick = () => qpSupMark(b.dataset.qpna, true));
+  t.querySelectorAll("[data-qpun]").forEach(b => b.onclick = () => qpSupMark(b.dataset.qpun, false));
+  t.querySelectorAll("[data-qpg]").forEach(s => s.onchange = () => { const d = find(s.dataset.qpg); docEdit(d, { qg: s.value }, s.value ? `It's under ${QP_SUP.find(x => x[0] === s.value)[1]} now.` : "").then(renderSubq); });
+  t.querySelectorAll("[data-qpven]").forEach(s => s.onchange = () => docEdit(find(s.dataset.qpven), { vendor: s.value }, "").then(renderSubq));
+  t.querySelectorAll("[data-qpdel]").forEach(b => b.onclick = () => { const d = find(b.dataset.qpdel); if (confirm(`Delete the quote "${d.name}" from this job? It can be brought back from Documents > Show deleted.`)) docEdit(d, { gone: true }, "Deleted.").then(renderSubq); });
+  t.querySelectorAll("[data-qpprice]").forEach(b => b.onclick = () => { const d = find(b.dataset.qpprice), v = prompt(`Price for ${d.vendor || d.name} before tax (numbers only):`, supqPrice(d) || "");
+    if (v == null) return; const n = Math.max(0, +String(v).replace(/[$,\s]/g, "") || 0), pp = propOf(), q = pp.quotes.find(x => x.qd === d.key);
+    docEdit(d, { subtotal: n, total: d.total && d.total >= n ? d.total : n }, "").then(() => { if (q) { q.base = n; saveJob(job); } renderSubq(); }); });
+}
+// the page buttons across the top of the Quotes tab: Supplies, New (while quotes wait), then each sub category
+function qpBar(p, cats, nw) {
+  const sup = ffOn("supq"), ss = sup ? qpSupState(p) : null, nq = supqQuotes().length;
+  const chip = (k, label, st, n) => `<button type="button" class="qp-chip st-${st}${qpPage === k ? " on" : ""}" data-qp="${esc(k)}" aria-pressed="${qpPage === k}">${st === "open" ? "⚠" : st === "new" ? "🆕" : "✓"} ${esc(label)}${n ? ` <small>(${n})</small>` : ""}</button>`;
+  const cnt = c => sqQuotes().filter(d => d.ok && (d.parts || []).some(x => (x.c || []).some(y => sqKey(y) === sqKey(c)))).length;
+  return `<div class="qp-bar">${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
+    <span class="qp-sep">Subs:</span>${cats.map(c => chip(sqKey(c), c, sqState(p, c).st === "open" ? "open" : "ok", cnt(c))).join("")}</div>`;
+}
+function qpPick(p, cats, nw) {
+  if (qpJob !== job.id) { qpJob = job.id; qpPage = ""; }
+  const ok = k => (k === "sup" && ffOn("supq")) || (k === "new" && nw) || cats.some(c => sqKey(c) === k);
+  if (qpPage && ok(qpPage)) return qpPage;
+  const firstOpen = cats.find(c => sqState(p, c).st === "open");
+  qpPage = nw ? "new" : ffOn("supq") && (qpSupOpen(p) || !firstOpen) ? "sup" : firstOpen ? sqKey(firstOpen) : sqKey(cats[0] || "");
+  return qpPage;
+}
+function qpGo(k) { qpPage = k; tsView = "subq"; renderTakeoff(); }
 // Admin > Company & settings, under the Bid inbox
 async function jfAdmin(box, st) {
   const jf = st.jf;
@@ -16656,8 +16808,8 @@ const FIELD_FEATS = [
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
-  { key: "subq", v: 272, name: "Sub quotes: every sub's quote side by side per category, pick one, nothing missed on the proposal", sel: "#tsSqTab, #prSqGo" },
-  { key: "supq", v: 274, name: "Supplier quotes: every supplier's quote side by side per proposal line, pick one", sel: "#tsSupqTab" },
+  { key: "subq", v: 272, name: "Quotes tab: Supplies page + one page per sub category, pick one, nothing missed on the proposal", sel: "#tsSqTab, #prSqGo" },
+  { key: "supq", v: 274, name: "Supplies page on the Quotes tab: every supplier's whole quote side by side, pick one (v277)", sel: "#tsSupqTab, #prSupqGo, .qp-chip[data-qp=sup]" },
   { key: "offline", v: 270, name: "📴 Work offline: save every sheet of a job on the phone or tablet so it works with no service", sel: "#offGroup" },
   { key: "instbad", v: 265, name: "Mark work red (not good enough) with a photo, sent to the person to fix it", sel: "" },
 ];
@@ -19249,29 +19401,27 @@ const HELP = [
     "The app saves it with the job for everyone, and fills in the **Quote $** box from the quote's total if the box was empty. Check it.",
     "To see it later, tap **👁 View quote** under that line. Pinch or scroll to read it.",
     "Every quote is also in **Documents** (top bar) under **Supplier quotes**."] },
-  { s: "Bid & proposal", t: "Compare supplier quotes and pick which one we use", k: "supplier quote quotes compare pick choose use this one gear lighting switching wire conduit misc material price border states elliott city electric", ok: () => helpShown("bidBtn") && ffOn("supq"), steps: [
+  { s: "Bid & proposal", t: "Compare supplier quotes and pick which one we use", k: "supplier quote quotes supplies material compare pick choose use this one price border states elliott city electric drive to app", ok: () => helpShown("bidBtn") && ffOn("supq"), steps: [
+    "Put each supplier's quote PDF in the job's folder in **To App** on Drive (like **26-011 Airport Hangar**). Name it like **Elliott Electric - Supplier quote - 2026-12-23.pdf**. It comes into the job by itself.",
     "{top:Bid & proposal}",
-    "Tap the **Supplier quotes** tab.",
-    "Tap **📎 Add a supplier quote (PDF or photo)** and pick the quote. The app reads the price and guesses the line (Gear, Lighting...).",
-    "If it asks **Which line is each quote for?**, pick the supplier and the line.",
-    "Under each line the quotes sit side by side, cheapest first. Tap **Use this one**. Only that price goes in the proposal; the others stay saved.",
-    "Wrong price read? Tap **✎ Price** and type it (before tax).",
-    "A line we don't need on this job: tap **Not on this job**. Every line needs a price or that mark before **Make the proposal PDF**."] },
+    "Tap the **Quotes** tab, then the **Supplies** button at the top.",
+    "Every supplier's quote sits side by side, cheapest first, with its price before tax. Tap **👁 View** to read one.",
+    "Tap **Use this one** on the quote you want. Its price goes on the Proposal tab as **Material**. The others stay saved.",
+    "If other supplier prices are still on the proposal, they're listed under **On the proposal for supplies now**. Tap **✕ Take it off** on any the quote already covers.",
+    "Wrong price read? Tap **✎ Price** and type it. No supplier quote on this job? Tap **No supplier quote on this job**."] },
   { s: "Bid & proposal", t: "Bring in a sub's quote and pick which one we use", k: "sub quote quotes subcontractor compare pick choose use this one fire alarm data camera security lightning generator boring bid low voltage photo pdf email drive", ok: () => helpShown("bidBtn") && ffOn("subq"), steps: [
     "{top:Bid & proposal}",
-    "Tap the **Sub quotes** tab.",
-    "Tap **📎 Add a quote (PDF or photo)** and pick the sub's PDF or take a photo. Got it in an email's words? Tap **📋 Paste an email**, paste it, then tap **Add this quote**.",
-    "Quotes that come in from Drive show up here by themselves under **🆕 New quotes to check**.",
-    "Check the sub's name, the price, which category it **Covers** (check two boxes if one price covers both) and what's **Not included**. Tap **✓ Looks right**.",
-    "Under each category, the quotes sit side by side, cheapest first. Tap **Use this one** on the one you want. It goes on the Proposal tab by itself.",
+    "Tap the **Quotes** tab. Each sub category has its own button at the top (Fire alarm, Data / TV...). Red ones still need a pick.",
+    "Quotes from Drive show up by themselves under **🆕 New quotes to check**. To add one yourself, tap **📎 Add a sub's quote** or **📋 Paste an email**.",
+    "On **New quotes to check**: check the sub's name, the price and which category it **Covers**, then tap **✓ Looks right**. A supplier's quote in there? Tap **It's a supplier quote**.",
+    "Tap a category's button. Every sub's quote for it sits side by side, cheapest first. Tap **Use this one**. It goes on the Proposal tab by itself.",
     "Changed your mind? Tap **Use this one** on another quote. The first one stays saved."] },
-  { s: "Bid & proposal", t: "Make sure no sub category is missed on the proposal", k: "sub category missed missing open fire alarm excluded not on this job doing it ourselves check proposal pdf", ok: () => helpShown("bidBtn") && ffOn("subq"), steps: [
+  { s: "Bid & proposal", t: "Make sure no sub category is missed on the proposal", k: "sub category missed missing open fire alarm excluded not on this job doing it ourselves check proposal pdf supplies", ok: () => helpShown("bidBtn") && ffOn("subq"), steps: [
     "{top:Bid & proposal}",
-    "Tap the **Sub quotes** tab. Red categories are still open.",
-    "Each category says what the app found on the drawings: **🔎 Needed**, **Check this** or **Not found**. Tap a sheet name under it to see that spot. Tap **🔎 Look through the drawings again** after new sheets come in.",
-    "For each red one: tap **Use this one** on a quote, or tap **We're doing it**, **Excluded** or **Not on this job**.",
-    "**Excluded** adds it to the proposal's exclusions for you.",
-    "When every category is set, the top says **✓ Every category is set**. If you tap **Make the proposal PDF** before that, the app lists what's still open first.",
+    "Tap the **Quotes** tab. The buttons at the top are red (⚠) until they're set, and green (✓) after.",
+    "Each category's page says what the app found on the drawings: **🔎 Needed**, **Check this** or **Not found**. Tap a sheet name to see that spot.",
+    "For each red one: tap **Use this one** on a quote, or tap **We're doing it**, **Excluded** or **Not on this job**. **Excluded** adds it to the proposal's exclusions for you.",
+    "When everything is set, the top says **✓ Supplies and every sub category are set**. If you tap **Make the proposal PDF** before that, the app lists what's still open first.",
     "To change the list of categories for every bid, tap **✎ Edit the categories**, type one per line, then **Save the list**."] },
   { s: "Bid & proposal", t: "Paste a sub's quote (low voltage, fire alarm) into the proposal", k: "paste sub subcontractor quote low voltage fire alarm security camera data tv music email copy price system counts devices exclusions", ok: () => helpShown("bidBtn"), steps: [
     "In the sub's email, press and hold on the text, tap **Select All**, then **Copy**.",
