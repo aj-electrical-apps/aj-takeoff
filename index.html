@@ -1458,11 +1458,20 @@ html.ph-lay body.ph-sheets.ph-named .labelbar { display: none !important; }
 html.ph-lay body.ph-sheets .rail .thumb .num { display: block; font-size: 11px; }
 html.ph-lay body.ph-sheets:not(.ph-named) .labelbar { display: flex !important; position: fixed; left: 0; right: 0; bottom: calc(var(--phbar-h, 56px) + var(--phrail-h, 120px)); z-index: 25; flex-wrap: wrap; }
 html.ph-lay .ph-close { display: block; align-self: flex-end; }
+/* v278 Ask for prices */
+#qrModal{z-index:27}.qr-card{max-width:900px;box-sizing:border-box;overflow-x:hidden}.qr-card *{min-width:0}.qr-card h3{margin:14px 0 6px;font-size:15px}
+.qr-top{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.qr-top label{display:flex;flex-direction:column;font-size:13px;gap:3px}.qr-top .qr-note{flex:1 1 200px}.qr-top input{max-width:100%;box-sizing:border-box}
+.qr-cat{border:1px solid var(--line,#ccd);border-radius:8px;padding:8px 10px;margin:6px 0}.qr-h small{opacity:.75}
+.qr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.qr-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--line,#ccd);border-radius:999px;cursor:pointer;font-size:14px;min-height:32px}
+.qr-chip.on{background:var(--accent,#3a62c8);color:var(--accent-fg,#fff);border-color:transparent}.qr-chip small{opacity:.8}.qr-chip.nomail:not(.on) small{color:#c0392b}
+.qr-list{margin:4px 0;padding-left:18px}.qr-list li{margin:4px 0}.qr-warn{color:#c0392b}
+.qr-ed-wrap{overflow-x:auto}.qr-ed{border-collapse:collapse;width:100%;font-size:13px}.qr-ed th,.qr-ed td{padding:4px;border-bottom:1px solid var(--line,#ccd);text-align:left;vertical-align:top}
+.qr-ed input[type=text],.qr-ed input:not([type]),.qr-ed input[type=email]{width:100%;min-width:110px;box-sizing:border-box}.qr-cats{display:flex;flex-wrap:wrap;gap:2px 12px;max-width:360px}.qr-cats label{white-space:nowrap}
 </style>
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v277<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v278<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -2139,6 +2148,15 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
     <div class="actions"><button class="btn primary" type="button" id="sqgGo">Go to Sub quotes</button><button class="btn" type="button" id="sqgAnyway">Make the PDF anyway</button><span class="spacer"></span><button class="btn" type="button" id="sqgClose">Cancel</button></div>
   </div>
 </div>
+<div class="modal" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="modal-card co-card qr-card">
+    <h2 id="qrTitle">✉ Ask for prices</h2>
+    <p class="hint" id="qrJob"></p>
+    <div id="qrBody"></div>
+    <p class="hint qr-warn" id="qrOff" hidden>The From App Drive folder isn't set up on this app, so the request can't go to Emails from here. Tap <b>Download the request file</b> instead, or an Admin sets it up once under Admin &gt; Company &amp; settings &gt; Google Drive folders.</p>
+    <div class="actions"><button class="btn" type="button" id="qrPeople">People &amp; emails</button><button class="btn primary" type="button" id="qrPeopleSave" hidden>Save the list</button><span class="spacer"></span><button class="btn" type="button" id="qrDl">Download the request file</button><button class="btn primary" type="button" id="qrSend">Send the request to Emails</button><button class="btn" type="button" id="qrClose">Close</button></div>
+  </div>
+</div>
 <div class="modal" id="sqModal" hidden role="dialog" aria-modal="true" aria-labelledby="sqTitle">
   <div class="modal-card co-card sq-card">
     <h2 id="sqTitle">📋 Paste a sub's quote</h2>
@@ -2489,6 +2507,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
       <button class="btn" type="button" id="tsCopy">Copy</button>
       <a class="btn" id="tsEmail" style="text-decoration:none;color:inherit">Email</a>
       <button class="btn" type="button" id="tsPrint">Print or save PDF</button>
+      <button class="btn" type="button" id="tsAskBtn" hidden title="Pick suppliers and subs for each category. Emails writes and sends the requests after you OK them.">✉ Ask for prices</button>
       <span class="spacer"></span>
       <button class="btn primary" type="button" id="tsClose">Done</button>
     </div>
@@ -9001,6 +9020,7 @@ function renderAsm() {
    straight to its Count sheet, Supplier sheet (material list) and Underground sub. */
 function renderTakeoff() {
   renderTakeoffView();
+  $("tsAskBtn").hidden = !job || job.example || fieldMode || !can("cost") || !["prop", "supq", "subq", "sup", "bid"].includes(tsView); // v278
   altBar();
   const c = coCur(), bar = $("tsCoBar");
   bar.hidden = !c || tsView === "cos"; bar.classList.toggle("ded", !!(c && c.deduct));
@@ -14507,7 +14527,7 @@ function qpBar(p, cats, nw) {
   const sup = ffOn("supq"), ss = sup ? qpSupState(p) : null, nq = supqQuotes().filter(qpIn).length;
   const chip = (k, label, st, n) => `<button type="button" class="qp-chip st-${st}${qpPage === k ? " on" : ""}" data-qp="${esc(k)}" aria-pressed="${qpPage === k}">${st === "open" ? "⚠" : st === "new" ? "🆕" : "✓"} ${esc(label)}${n ? ` <small>(${n})</small>` : ""}</button>`;
   const cnt = c => sqQuotes().filter(d => d.ok && qpIn(d) && (d.parts || []).some(x => (x.c || []).some(y => sqKey(y) === sqKey(c)))).length;
-  return `<div class="qp-bar">${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
+  return `<div class="qp-bar">${!fieldMode && can("cost") ? `<button type="button" class="btn sm primary" data-qrask title="Pick who gets asked under each category. Emails writes the requests and sends them after you OK them.">✉ Ask for prices</button>` : ""}${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
     <span class="qp-sep">Subs:</span>${cats.map(c => chip(sqKey(c), c, sqState(p, c).st === "open" ? "open" : "ok", cnt(c))).join("")}</div>`;
 }
 function qpPick(p, cats, nw) {
@@ -17497,8 +17517,8 @@ function drawCompanyBox() {
 /* Shared settings: the same localStorage values as always, copied to and from api/settings.
    Admins' changes go to everyone straight away. Office people's changes are sent as suggestions and stay on their own
    computer until an admin approves them on the Admin page (Jonathan 2026-10-30: "I want to approve before it saves"). */
-const SET_KEYS = ["aj-field-feats", "aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity", "aj-mat-prices", "aj-auto", "aj-sq-cats"];
-const SET_NAMES = { "aj-field-feats": "New features on the field side", "aj-auto": "Automatic (scale from title blocks)", "aj-commodity": "Commodity prices", "aj-mat-prices": "Material prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors", "aj-sq-cats": "Sub quote categories" };
+const SET_KEYS = ["aj-field-feats", "aj-company", "aj-equip-rates", "aj-labor-edits", "aj-asm-edits", "aj-excl-std", "aj-list-sup", "aj-list-natl", "aj-list-falv", "aj-list-lp", "aj-commodity", "aj-mat-prices", "aj-auto", "aj-sq-cats", "aj-quote-contacts"];
+const SET_NAMES = { "aj-field-feats": "New features on the field side", "aj-auto": "Automatic (scale from title blocks)", "aj-commodity": "Commodity prices", "aj-mat-prices": "Material prices", "aj-company": "Company details", "aj-equip-rates": "Equipment rental rates", "aj-labor-edits": "Labor hours", "aj-asm-edits": "Parts lists", "aj-excl-std": "Standard exclusions", "aj-list-sup": "Suppliers", "aj-list-natl": "National accounts", "aj-list-falv": "Fire alarm and low voltage vendors", "aj-list-lp": "Lightning protection vendors", "aj-sq-cats": "Sub quote categories", "aj-quote-contacts": "Who we ask for prices (emails)" };
 const SET_ARRAYS = k => k === "aj-excl-std" || k === "aj-sq-cats" || k.startsWith("aj-list-");
 var setInfo = null, setTimer = null, setDirty = new Set((lsGet("aj-set-dirty") || "").split(",").filter(Boolean));
 const setSnap = () => { const o = {}; SET_KEYS.forEach(k => { const v = lsGet(k); if (v != null) o[k] = v; }); return o; };
@@ -18507,6 +18527,207 @@ function orderText() {
 }
 setInterval(() => { if (!document.hidden) fieldLoad(); }, 60000);
 
+/* v278 Ask for prices (Jonathan 2026-12-31: "some how i can tell emails to send the pricing to my selected suppliers and it preps all
+   my emails for me to send and also some how the subs the same way"). One shared list of companies we ask for prices (aj-quote-contacts:
+   company, contact, email, supplier or sub, which categories, preferred contact, active). On a job (or the change order you're in) the
+   "✉ Ask for prices" window ticks companies under the 4 supply categories (Gear, Lighting, Switching, General material) and under each
+   sub category (the Sub quotes list, aj-sq-cats). "Send the request to Emails" writes ONE new file, never edited, into
+   From App/<job folder>/pricing-request-<id>.json. Jonathan's Emails project words the emails, shows them to him, sends them and files
+   the quotes back into To App. The app never writes or sends the email itself. One email per company, covering all its categories.
+   To take it out: delete this block, #qrModal, #tsAskBtn, the .qr- CSS, aj-quote-contacts in SET_KEYS/SET_NAMES/api/settings.js and the HELP topic. */
+const QR_KEY = "aj-quote-contacts";
+const QR_SUP = [["gear", "Gear", "GEAR"], ["light", "Lighting", "LTG"], ["switch", "Switching", "SW"], ["misc", "General material", "GEN"]]; // same keys as the Supplies page (QP_SUP, v277)
+// "Fire alarm" -> FA, "Data/TV" -> DT, "Cameras" -> CAME
+const qrSubCode = n => { const w = String(n).match(/[A-Za-z0-9]+/g) || ["SUB"]; return (w.length > 1 ? w.map(x => x[0]).join("") : w[0].slice(0, 4)).toUpperCase().slice(0, 5); };
+let qrCache = null, qrEdit = false, qrAllSubs = false, qrEL = null;
+function qrContacts() {
+  if (!qrCache) { try { qrCache = JSON.parse(localStorage.getItem(QR_KEY) || "[]"); } catch (e) { qrCache = []; } if (!Array.isArray(qrCache)) qrCache = []; }
+  return qrCache;
+}
+function qrSaveContacts(l) { qrCache = l; try { localStorage.setItem(QR_KEY, JSON.stringify(l)); } catch (e) {} settingsTouch(QR_KEY); }
+const qrNorm = s => String(s || "").trim().toLowerCase();
+// every company: the saved ones, plus names on the Suppliers / fire alarm & low voltage / lightning lists not saved yet (no email yet)
+function qrCompanies() {
+  const L = qrContacts().slice(), have = new Set(L.map(c => qrNorm(c.co)));
+  const add = (co, kind) => { if (co && !have.has(qrNorm(co))) { have.add(qrNorm(co)); L.push({ id: "v:" + qrNorm(co), co, person: "", email: "", kind, cats: [], on: true, pref: true, virt: true }); } };
+  try { vendors("sup").forEach(n => add(n, "sup")); vendors("falv").forEach(n => add(n, "sub")); vendors("lp").forEach(n => add(n, "sub")); } catch (e) {}
+  return L;
+}
+// one row per company (the preferred contact if a company has more than one)
+function qrCos(kind) {
+  const by = new Map();
+  qrCompanies().filter(c => c.kind === kind && c.on !== false).forEach(c => { const k = qrNorm(c.co), o = by.get(k); if (!o || (!o.pref && c.pref) || (!o.email && c.email && !o.pref)) by.set(k, c); });
+  return [...by.values()].sort((a, b) => a.co.localeCompare(b.co));
+}
+const qrCats = () => [...QR_SUP.map(([k, n, code]) => ({ key: "sup:" + k, name: n, kind: "sup", code })), ...sqCats().map(n => ({ key: "sub:" + qrNorm(n), name: n, kind: "sub", code: qrSubCode(n) }))];
+const qrHost = () => coCur() || (typeof altCur === "function" && altCur()) || job;
+const qrState = () => { const h = qrHost(); return h ? (h.qreq || (h.qreq = { picks: {}, due: "", bid: "", note: "", sent: [] })) : { picks: {}, sent: [] }; };
+const qrCovers = (c, key) => (c.cats || []).includes(key);
+function qrPicked(key, kind) {
+  const s = qrState(), p = s.picks && s.picks[key];
+  if (Array.isArray(p)) return p;
+  return qrCos(kind).filter(c => qrCovers(c, key)).map(c => c.co);
+}
+// what goes to a supplier, split into the 4 supply categories
+function qrItems() {
+  const out = { gear: [], light: [], switch: [], misc: [] };
+  if (!job) return out;
+  const { counts, mat, parts, fittings, need } = supplierRows();
+  counts.forEach(c => {
+    const f = famOf(c.group);
+    if (f === "fire" || f === "lowv") return; // those go to subs
+    if (c.misc && !c.sup) return;
+    const b = f === "gear" ? "gear" : f === "lights" ? "light" : f === "switching" ? "switch" : "misc";
+    out[b].push({ item: (c.misc ? c.label || c.name : c.name) + (c.what ? ` (${c.what})` : ""), qty: c.qty, unit: c.unit === "LF" ? "ft" : c.unit === "CY" ? "CY" : "ea" });
+  });
+  mat.forEach(m => out.misc.push({ item: m.name, qty: m.lf, unit: "ft" }));
+  fittings.forEach(m => out.misc.push({ item: m.name, qty: m.qty, unit: "ea" }));
+  parts.forEach(m => out.misc.push({ item: m.name, qty: m.qty, unit: "ea" }));
+  need.filter(m => m.qty).forEach(m => out.misc.push({ item: `${m.name} (for ${m.for})`, qty: m.qty, unit: "ea" }));
+  return out;
+}
+// the categories this bid needs: supply ones with items, sub ones the drawings show (Sub quotes scan) or already ticked
+function qrShown() {
+  const it = qrItems(), res = (job && job.sqScan && job.sqScan.res) || {}, s = qrState();
+  return qrCats().map(c => {
+    if (c.kind === "sup") return { ...c, items: it[c.key.slice(4)], show: true };
+    const r = res[c.name] || res[qrNorm(c.name)] || Object.entries(res).find(([k]) => qrNorm(k) === c.key.slice(4))?.[1];
+    const st = r && r.st, picked = Array.isArray(s.picks[c.key]) && s.picks[c.key].length;
+    return { ...c, items: [], st, show: qrAllSubs || st === "need" || st === "check" || !!picked };
+  });
+}
+// the requests that would go out: one per company, all its ticked categories
+function qrRequests() {
+  const cats = qrShown().filter(c => c.show), by = new Map(), all = qrCompanies();
+  cats.forEach(c => qrPicked(c.key, c.kind).forEach(co => {
+    const ct = qrCos(c.kind).find(x => qrNorm(x.co) === qrNorm(co)) || all.find(x => qrNorm(x.co) === qrNorm(co)) || { co, email: "", person: "", kind: c.kind };
+    const k = qrNorm(co), o = by.get(k) || { co: ct.co, person: ct.person || "", email: ct.email || "", kind: c.kind, cats: [] };
+    o.cats.push(c); by.set(k, o);
+  }));
+  return [...by.values()];
+}
+function qrFile(reqs) {
+  const s = qrState(), co = coCur(), no = jobNoOf(job) || "", d = new Date(), z = n => String(n).padStart(2, "0");
+  const id = `${no || "job"}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+  const n = (s.sent || []).length + 1, cats = new Map();
+  reqs.forEach(r => r.cats.forEach(c => cats.set(c.key, c)));
+  return {
+    request_id: id, job_number: no, job_name: job.name || "", change_order: co ? coLabel(co) : "", change_order_id: co ? co.id : "", address: job.address || "",
+    created: d.toISOString(), created_by: teamWho || "", needed_by: s.due || "", bid_date: s.bid || "",
+    drawings_folder: (job.drive && job.drive.url) || "",
+    companies: reqs.map(r => ({ company: r.co, contact: r.person, email: r.email, type: r.kind === "sup" ? "supplier" : "sub",
+      categories: r.cats.map(c => c.name), codes: r.cats.map(c => `${no || "JOB"}-${c.code}-${String(n).padStart(2, "0")}`) })),
+    categories: [...cats.values()].map(c => ({ category: c.name, type: c.kind === "sup" ? "supplier" : "sub", code: `${no || "JOB"}-${c.code}-${String(n).padStart(2, "0")}`,
+      items: (c.items || []).filter(i => i.qty).map(i => ({ item: i.item, quantity: +i.qty || 0, unit: i.unit })), questions: [], exclusions: [] })),
+    attachments: [], notes: s.note || ""
+  };
+}
+function qrDownload(o) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: "application/json" }));
+  a.download = `pricing-request-${o.request_id}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+async function qrSend(dl) {
+  const reqs = qrRequests(); if (!reqs.length) return toast("Tick at least one company first.");
+  const noMail = reqs.filter(r => !r.email);
+  if (noMail.length && !confirm(`No email yet for ${noMail.map(r => r.co).join(", ")}. Send the request anyway? (Emails will ask you for the address.)`)) return;
+  const o = qrFile(reqs), s = qrState(), name = `pricing-request-${o.request_id}.json`;
+  if (dl) { qrDownload(o); return; }
+  busy("Sending the request to Emails…", .5);
+  try { await outText(o.job_number, o.job_name, name, JSON.stringify(o, null, 2), "application/json"); }
+  catch (e) { busy("", null); return alert(e.message + "\n\nNothing was sent. You can tap Download the request file instead."); }
+  busy("", null);
+  s.sent = s.sent || []; s.sent.push({ id: o.request_id, at: o.created, by: o.created_by, file: name, cos: o.companies.map(c => ({ co: c.company, cats: c.categories, codes: c.codes })) });
+  job.updated = new Date().toISOString(); saveJob(job);
+  toast(`Sent to Emails: ${reqs.length} compan${reqs.length === 1 ? "y" : "ies"}. Emails will show you the drafts to OK.`);
+  renderQr();
+}
+function qrChip(c, key, on) {
+  return `<label class="qr-chip${on ? " on" : ""}${c.email ? "" : " nomail"}"><input type="checkbox" data-qrk="${esc(key)}" data-qrco="${esc(c.co)}"${on ? " checked" : ""}>${esc(c.co)}${c.email ? "" : ` <small>no email</small>`}</label>`;
+}
+function renderQr() {
+  const box = $("qrBody"); if (!box || !job) return;
+  const s = qrState(), co = coCur();
+  $("qrJob").textContent = (jobNoOf(job) ? jobNoOf(job) + " · " : "") + job.name + (co ? " · " + coLabel(co) : "");
+  if (qrEdit) return renderQrEdit();
+  const cats = qrShown(), subsHidden = cats.filter(c => c.kind === "sub" && !c.show).length;
+  const block = c => {
+    const L = qrCos(c.kind), picked = qrPicked(c.key, c.kind), pn = new Set(picked.map(qrNorm));
+    const extra = picked.filter(n => !L.some(x => qrNorm(x.co) === qrNorm(n))).map(n => ({ co: n, email: "" }));
+    const n = (c.items || []).filter(i => i.qty).length;
+    return `<div class="qr-cat"><div class="qr-h"><b>${esc(c.name)}</b> <small>${c.kind === "sup" ? (n ? `${n} item${n === 1 ? "" : "s"} on this job` : "nothing on this job yet") : c.st === "need" ? "the drawings show this" : c.st === "check" ? "maybe on this job, check" : ""}</small></div>
+      <div class="qr-chips">${[...L, ...extra].map(x => qrChip(x, c.key, pn.has(qrNorm(x.co)))).join("") || `<small class="hint">No ${c.kind === "sup" ? "suppliers" : "subs"} yet. Tap People &amp; emails to add some.</small>`}</div></div>`;
+  };
+  const reqs = qrRequests();
+  box.innerHTML = `<div class="qr-top"><label>Need prices by <input type="date" id="qrDue" value="${esc(s.due || "")}"></label><label>Bid date <input type="date" id="qrBid" value="${esc(s.bid || "")}"></label>
+      <label class="qr-note">Note for everyone (optional) <input type="text" id="qrNote" value="${esc(s.note || "")}" placeholder="e.g. Addendum 2 included"></label></div>
+    <h3>Supplies</h3>${cats.filter(c => c.kind === "sup").map(block).join("")}
+    <h3>Subs</h3>${cats.filter(c => c.kind === "sub" && c.show).map(block).join("") || `<p class="hint">No sub categories found on the drawings yet.</p>`}
+    ${subsHidden || qrAllSubs ? `<button class="btn sm" type="button" id="qrAllSubs">${qrAllSubs ? "Show only the ones this job needs" : `Show all sub categories (${subsHidden} more)`}</button>` : ""}
+    <h3>Ready to go: ${reqs.length} request${reqs.length === 1 ? "" : "s"}</h3>
+    ${reqs.length ? `<ul class="qr-list">${reqs.map(r => `<li><b>${esc(r.co)}</b> ${r.email ? `<small>${esc(r.email)}</small>` : `<small class="qr-warn">no email yet</small>`}<br><small>${esc(r.cats.map(c => c.name).join(", "))}</small></li>`).join("")}</ul>` : `<p class="hint">Tick the companies you want prices from.</p>`}
+    ${(s.sent || []).length ? `<h3>Sent before</h3><ul class="qr-list">${s.sent.slice().reverse().map(x => `<li><small>${esc(new Date(x.at).toLocaleString())}${x.by ? " · " + esc(x.by) : ""}</small><br>${esc(x.cos.map(c => `${c.co} (${c.cats.join(", ")})`).join(" · "))}</li>`).join("")}</ul>` : ""}`;
+  $("qrSend").disabled = !reqs.length || !outOn(); $("qrDl").disabled = !reqs.length;
+  $("qrOff").hidden = outOn();
+  $("qrPeople").textContent = "People & emails"; $("qrSend").hidden = $("qrDl").hidden = false; $("qrPeopleSave").hidden = true;
+  const keep = (k, v) => { s[k] = v; job.updated = new Date().toISOString(); saveJob(job); };
+  $("qrDue").onchange = e => keep("due", e.target.value); $("qrBid").onchange = e => keep("bid", e.target.value); $("qrNote").onchange = e => keep("note", e.target.value.trim());
+  if ($("qrAllSubs")) $("qrAllSubs").onclick = () => { qrAllSubs = !qrAllSubs; renderQr(); };
+  box.querySelectorAll("[data-qrk]").forEach(b => b.onchange = () => {
+    const key = b.dataset.qrk, cat = qrCats().find(c => c.key === key), cur = qrPicked(key, cat.kind).filter(n => qrNorm(n) !== qrNorm(b.dataset.qrco));
+    if (b.checked) {
+      cur.push(b.dataset.qrco);
+      // remember it: next job this company is ticked for this category already
+      const L = qrContacts().slice(), i = L.findIndex(c => qrNorm(c.co) === qrNorm(b.dataset.qrco) && c.pref !== false);
+      const base = i >= 0 ? L[i] : qrCompanies().find(c => qrNorm(c.co) === qrNorm(b.dataset.qrco));
+      if (base && !qrCovers(base, key)) { const nc = { ...base, cats: [...(base.cats || []), key] }; delete nc.virt; if (i >= 0) L[i] = nc; else { nc.id = "c" + Date.now().toString(36); L.push(nc); } qrSaveContacts(L); }
+    }
+    s.picks[key] = cur; job.updated = new Date().toISOString(); saveJob(job); renderQr();
+  });
+}
+function renderQrEdit() {
+  const box = $("qrBody"), cats = qrCats(), L = qrEL || (qrEL = qrCompanies().map(c => ({ ...c })));
+  const row = (c, i) => `<tr data-qri="${i}"><td><input data-f="co" value="${esc(c.co)}" placeholder="Company" aria-label="Company"></td><td><input data-f="person" value="${esc(c.person || "")}" placeholder="Name" aria-label="Contact person"></td>
+    <td><input data-f="email" type="email" value="${esc(c.email || "")}" placeholder="name@company.com" aria-label="Email"></td>
+    <td><select data-f="kind" aria-label="Supplier or sub"><option value="sup"${c.kind === "sup" ? " selected" : ""}>Supplier</option><option value="sub"${c.kind === "sub" ? " selected" : ""}>Sub</option></select></td>
+    <td class="qr-cats">${cats.filter(x => x.kind === c.kind).map(x => `<label><input type="checkbox" data-cat="${esc(x.key)}"${qrCovers(c, x.key) ? " checked" : ""}>${esc(x.name)}</label>`).join("")}</td>
+    <td class="qr-cats"><label><input type="checkbox" data-f="pref"${c.pref !== false ? " checked" : ""}>Main contact</label><label><input type="checkbox" data-f="on"${c.on !== false ? " checked" : ""}>Active</label></td>
+    <td><button class="btn sm" type="button" data-qrdel="${i}" aria-label="Delete ${esc(c.co)}">✕</button></td></tr>`;
+  box.innerHTML = `<p class="hint">Type each company's email and tick what they price. A company with more than one person: add another row with the same company name and tick <b>Main contact</b> on the one we send to. Untick <b>Active</b> to stop asking them.</p>
+    <div class="qr-ed-wrap"><table class="qr-ed"><thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Type</th><th>Prices these</th><th></th><th></th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div>
+    <button class="btn sm" type="button" id="qrAddSup">+ Add a supplier</button> <button class="btn sm" type="button" id="qrAddSub">+ Add a sub</button>`;
+  $("qrPeople").textContent = "← Back"; $("qrSend").hidden = $("qrDl").hidden = true; $("qrPeopleSave").hidden = false; $("qrOff").hidden = true;
+  const read = () => [...box.querySelectorAll("tr[data-qri]")].map(tr => {
+    const g = f => tr.querySelector(`[data-f="${f}"]`), o = L[+tr.dataset.qri] || {};
+    return { id: o.virt || !o.id ? "c" + Math.random().toString(36).slice(2, 9) : o.id, co: g("co").value.trim(), person: g("person").value.trim(), email: g("email").value.trim(), kind: g("kind").value,
+      cats: [...tr.querySelectorAll("[data-cat]:checked")].map(x => x.dataset.cat), pref: g("pref").checked, on: g("on").checked, virt: !!o.virt && !g("email").value.trim() };
+  });
+  const redo = l => { qrEL = l; renderQrEdit(); };
+  box.querySelectorAll('[data-f="kind"]').forEach(sel => sel.onchange = () => redo(read()));
+  box.querySelectorAll("[data-qrdel]").forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.qrdel, 1); redo(l); });
+  $("qrAddSup").onclick = () => { redo([...read(), { co: "", kind: "sup", cats: [], on: true, pref: true }]); const r = box.querySelectorAll('[data-f="co"]'); r[r.length - 1].focus(); };
+  $("qrAddSub").onclick = () => { redo([...read(), { co: "", kind: "sub", cats: [], on: true, pref: true }]); const r = box.querySelectorAll('[data-f="co"]'); r[r.length - 1].focus(); };
+  $("qrPeopleSave").onclick = () => {
+    const l = read().filter(c => c.co), bad = l.find(c => c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email));
+    if (bad) return alert(`That email for ${bad.co} doesn't look right: ${bad.email}`);
+    // names from the Suppliers / vendor lists left as they came (no email, nothing ticked) don't need saving
+    qrSaveContacts(l.filter(c => !(c.virt && !c.person && !c.cats.length && c.on && c.pref)).map(c => { const o = { ...c }; delete o.virt; return o; }));
+    qrEdit = false; qrEL = null; toast("Saved. Everyone in the office gets this list."); renderQr();
+  };
+}
+function openQr() {
+  if (!job || job.example) return toast("Open a job first.");
+  qrEdit = false; qrAllSubs = false;
+  if (!job.sqScan && typeof sqScan === "function") sqScan(true).then(() => { if (!$("qrModal").hidden && !qrEdit) renderQr(); }).catch(() => {});
+  outLoad().then(() => { if (!$("qrModal").hidden) renderQr(); });
+  renderQr(); $("qrModal").hidden = false;
+}
+$("tsAskBtn").onclick = openQr;
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-qrask]")) openQr(); });
+$("qrClose").onclick = () => { $("qrModal").hidden = true; if (!$("takeoffModal").hidden) renderTakeoff(); };
+$("qrPeople").onclick = () => { if (qrEdit) { qrEdit = false; qrEL = null; renderQr(); return; } if (!(can("lists") || can("cost") || isAdmin)) return toast("Ask an admin to change the list."); qrEdit = true; renderQr(); };
+$("qrSend").onclick = () => qrSend(false);
+$("qrDl").onclick = () => qrSend(true);
+
 /* Mark-ups for COO approval (Jonathan 2026-10-30: "it needs to show the mark ups and a link to go straight to them
    to get approval"). When the drawings are marked up, the field presses "Mark-ups done: send to COO": the field
    marks are saved online, and a link that opens this job straight to them (?markups=<job>) is copied. The
@@ -19129,6 +19350,12 @@ const HELP = [
     "Tap the **Proposal** tab. Under **Sub-contractor quotes**, a bar says **📥 Sub pricing from Drive**.",
     "Tap **Review and add**. Check the systems, prices and counts, and type over anything.",
     "Tap **Add to the proposal**. (Or tap **Leave it off**.) A status file in From App says which you picked."] },
+  { s: "Bid & proposal", t: "Ask suppliers and subs for prices", k: "ask price quote request email suppliers subs send emails gear lighting switching general material", ok: () => helpShown("bidBtn"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Quotes** tab, then **✉ Ask for prices** (first button at the top). It's also at the bottom of the Proposal tab.",
+    "First time only: tap **People & emails**, type each company's email, tick what they price, tap **Save the list**.",
+    "Under each category, tap the companies you want prices from (they turn blue).",
+    "Tap **Send the request to Emails**. Emails writes one email per company and shows it to you before anything is sent."] },
   { s: "Jobs", t: "Open a different job", k: "open job switch jobs list find", ok: () => true, steps: [
     "{top:Job} (the button with the job's name on it).",
     "Tap the job in the list. It opens with its sheets."] },
