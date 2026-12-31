@@ -1471,7 +1471,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v278<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v279<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -14442,6 +14442,24 @@ function qpSupPick(d) {
   toast(`${gn}: using ${d.vendor || d.name} at ${fmt$(v)} before tax. That's the ${gn.toLowerCase()} price on the proposal.${other.length ? ` ${other.map(x => x.name).join(" and ")} still ${other.length === 1 ? "has a price" : "have prices"} too: take ${other.length === 1 ? "it" : "them"} off if this quote covers ${other.length === 1 ? "it" : "them"}.` : ""}`);
 }
 function qpSupOff(i) { const p = propOf(), q = p.quotes[i]; if (!q) return; q.base = 0; q.ve = 0; q.useVe = false; delete q.qd; if (cmLine(q)) q.cm = false; saveJob(job); renderSubq(); }
+// v279 (Jonathan 2026-12-31, a typed price under Switching: "how do i change this to gear?"): move a proposal price, with its
+// name, supplier and VE, to another part. The line it came from goes back to its own name at $0 (or goes away if it was an extra
+// line); if the new part already has a price, it's added as a second line there, so nothing is typed over or counted twice.
+const QP_DEF_NAMES = { gear: "Gear", light: "Lighting", switch: "Switching", misc: "Misc material", wire: "Wire", conduit: "Conduit" };
+function qpSupMove(i, g2) {
+  const p = propOf(), q = p.quotes[i]; if (!q || !QP_SUP.some(x => x[0] === g2)) return;
+  const mv = { name: q.name, base: +q.base || 0, ve: +q.ve || 0, useVe: !!q.useVe, vendor: q.vendor || "", ...(q.qd ? { qd: q.qd } : {}) };
+  let t = qpLine(p, g2);
+  if (!t) t = qpEnsure(p, g2);
+  if (t === q) return;
+  delete t.na;
+  if (qAmt(t)) { const nl = { k: g2, ...mv }; p.quotes.splice(p.quotes.indexOf(t) + 1, 0, nl); }
+  else { Object.assign(t, mv); if (!mv.qd) delete t.qd; if (cmLine(t)) t.cm = false; }
+  if (p.quotes.find(x => x.k === q.k) === q) { q.name = QP_DEF_NAMES[q.k] || q.name; q.base = 0; q.ve = 0; q.useVe = false; delete q.qd; q.vendor = ""; if (cmLine(q)) q.cm = false; }
+  else p.quotes.splice(p.quotes.indexOf(q), 1);
+  saveJob(job); renderSubq();
+  toast(`Moved “${mv.name}” (${fmt$(mv.useVe && mv.ve ? mv.ve : mv.base)}) to ${QP_SUP.find(x => x[0] === g2)[1]}. It's on the proposal once.`);
+}
 function qpSupMark(g, na) {
   const p = propOf(), amt = qpGroupAmt(p, g);
   if (na && amt && !confirm(`${fmt$(amt)} is on the proposal for this. Take it off and mark it Not on this job?`)) return;
@@ -14465,7 +14483,7 @@ function qpSupHtml(p) {
     const extra = p.quotes.map((q, i) => [q, i]).filter(([q]) => qpGroupOfK(q.k) === g && qAmt(q) && !(s.st === "pick" && q.qd === s.d.key));
     return `<div class="sqp-cat st-${s.st}" id="qpg-${g}"><div class="sqp-cath"><b class="qp-title">${esc(name)}</b><span class="sqp-pill">${s.st === "open" ? "⚠ " : "✓ "}${esc(s.label)}</span>${list.length ? `<small class="hint">${list.length} quote${list.length === 1 ? "" : "s"}</small>` : ""}</div>
       ${list.length ? `<div class="sqp-qs">${list.map(d => card(d, s)).join("")}</div>` : `<p class="hint">No ${esc(name.toLowerCase())} quote yet.</p>`}
-      ${extra.length ? `<div class="qp-onprop"><small>${s.st === "pick" ? "Also on the proposal (take it off if the quote you picked covers it):" : "On the proposal now:"}</small>${extra.map(([q, i]) => `<div class="sqp-row"><span>${esc(q.name)}${q.vendor ? ` (${esc(q.vendor)})` : ""}</span> <b>${fmt$(qAmt(q))}</b> <button class="btn sm" type="button" data-qpoff="${i}">✕ Take it off</button></div>`).join("")}</div>` : ""}
+      ${extra.length ? `<div class="qp-onprop"><small>${s.st === "pick" ? "Also on the proposal (take it off if the quote you picked covers it):" : "On the proposal now:"}</small>${extra.map(([q, i]) => `<div class="sqp-row"><span>${esc(q.name)}${q.vendor ? ` (${esc(q.vendor)})` : ""}</span> <b>${fmt$(qAmt(q))}</b> <button class="btn sm" type="button" data-qpoff="${i}">✕ Take it off</button> <select data-qpmv="${i}" aria-label="Move this price to another part"><option value="">Move to…</option>${QP_SUP.filter(x => x[0] !== g).map(([g2, n2]) => `<option value="${g2}">${n2}</option>`).join("")}</select></div>`).join("")}</div>` : ""}
       <div class="sqp-btns"><button class="btn sm${s.st === "na" ? " primary" : ""}" type="button" data-qpna="${g}" aria-pressed="${s.st === "na"}">Not on this job</button>${s.st === "na" ? `<button class="btn sm" type="button" data-qpun="${g}">↺ Clear</button>` : ""}</div></div>`; };
   return `<div class="sqp">
     ${qpElsewhere(["quote"])}
@@ -14483,6 +14501,7 @@ function qpSupBind(t, p) {
     renderSubq(); toast(added.length ? `Added ${added.length} quote${added.length === 1 ? "" : "s"}. Check what it's for and the price, then tap Use this one.` : "Couldn't add it. Check your internet and try again."); };
   t.querySelectorAll("[data-qpuse]").forEach(b => b.onclick = () => qpSupPick(find(b.dataset.qpuse)));
   t.querySelectorAll("[data-qpoff]").forEach(b => b.onclick = () => qpSupOff(+b.dataset.qpoff));
+  t.querySelectorAll("[data-qpmv]").forEach(s => s.onchange = () => s.value && qpSupMove(+s.dataset.qpmv, s.value));
   t.querySelectorAll("[data-qpna]").forEach(b => b.onclick = () => qpSupMark(b.dataset.qpna, true));
   t.querySelectorAll("[data-qpun]").forEach(b => b.onclick = () => qpSupMark(b.dataset.qpun, false));
   t.querySelectorAll("[data-qpg]").forEach(s => s.onchange = () => { const d = find(s.dataset.qpg); docEdit(d, { qg: s.value }, s.value ? `It's under ${QP_SUP.find(x => x[0] === s.value)[1]} now.` : "").then(renderSubq); });
@@ -19672,8 +19691,9 @@ const HELP = [
     "Tap the **Quotes** tab, then the **Supplies** button at the top.",
     "Every supplier's quote sits side by side, cheapest first, with its price before tax. Tap **👁 View** to read one.",
     "Tap **Use this one** on the quote you want. Its price goes on the Proposal tab as **Material**. The others stay saved.",
-    "If other supplier prices are still on the proposal, they're listed under **On the proposal for supplies now**. Tap **✕ Take it off** on any the quote already covers.",
-    "Wrong price read? Tap **✎ Price** and type it. No supplier quote on this job? Tap **No supplier quote on this job**."] },
+    "If other supplier prices are still on the proposal, they're listed under that part (**Also on the proposal**). Tap **✕ Take it off** on any the quote already covers.",
+    "A price under the wrong part? Under **On the proposal now**, tap **Move to…** and pick the right part (like Gear). It moves with its name and price.",
+    "Wrong price read? Tap **✎ Price** and type it. A part not on this job? Tap **Not on this job** under it."] },
   { s: "Bid & proposal", t: "Bring in a sub's quote and pick which one we use", k: "sub quote quotes subcontractor compare pick choose use this one fire alarm data camera security lightning generator boring bid low voltage photo pdf email drive", ok: () => helpShown("bidBtn") && ffOn("subq"), steps: [
     "{top:Bid & proposal}",
     "Tap the **Quotes** tab. Each sub category has its own button at the top (Fire alarm, Data / TV...). Red ones still need a pick.",
