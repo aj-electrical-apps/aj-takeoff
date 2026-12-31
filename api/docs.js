@@ -46,6 +46,7 @@ const fields = (b, rec) => {
   if (b.vendor != null) rec.vendor = str(b.vendor, 120).trim();
   if (b.qfor != null) rec.qfor = str(b.qfor, 80).trim();
   if (b.qg != null) rec.qg = ["gear", "light", "switch", "misc", ""].includes(b.qg) ? b.qg : ""; // v277 Supplies part
+  if (b.qco != null) rec.qco = str(b.qco, 60).trim(); // v277 which proposal: "" base bid, else a change order id
   if (b.total != null) rec.total = Number.isFinite(+b.total) && +b.total > 0 ? Math.round(+b.total * 100) / 100 : 0;
   // v267 sub pricing files from the To App Drive folder: when (and who) added it to the proposal, or "no" = left off
   if (b.applied != null) rec.applied = str(b.applied, 40);

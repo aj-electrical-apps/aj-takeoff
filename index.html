@@ -876,7 +876,7 @@ li.cnt.hid .cnt-main { opacity: .45; }
 .qp-chip { font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
 .qp-chip.st-open { border-color: #f3b5b5; background: #fff0f0; color: #8a1414; } .qp-chip.st-ok { border-color: #a9e3b8; background: #ebfbee; color: #1f5f34; } .qp-chip.st-new { border-color: #ffd43b; background: #fff9db; color: #5c4700; }
 .qp-chip.on { outline: 3px solid var(--accent, #3a62c8); outline-offset: 1px; font-weight: 700; }
-.qp-title { font-size: 18px; } .qp-for select { font: inherit; } .qp-onprop { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.qp-title { font-size: 18px; } .qp-scope { margin: 0; font-size: 15px; } .qp-scope select { font: inherit; } .qp-else { margin: 0; } .qp-for select { font: inherit; } .qp-onprop { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
 .sqp-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1px solid #f3b5b5; background: #fff8f0; border-radius: 8px; }
 html.dark .sqp-bar { background: #3a2a12; border-color: #7a4a10; }
 .sqp-top, .sqp-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -13756,7 +13756,7 @@ async function toaFile(f) {
     if (supq) { // v277: a supplier's quote waits on the Quotes tab, Supplies page; never swaps sheets
       const added = await docAddFiles([file], true, jid, { kind: "quote" });
       if (!added.length) throw new Error("Couldn't save it in the job's Documents.");
-      for (const d of added) { delete d.file; try { const g = await qpGuess(d); if (g) { await docPost({ op: "edit", id: jid, key: d.key, qg: g }); d.qg = g; } } catch (e) {} }
+      for (const d of added) { delete d.file; try { const g = await qpGuess(d), co = job && estIdOf(job.id) === jid ? qpCoGuess(d.name + "\n" + (docTxt.get(d.textUrl) || []).slice(0, 2).join("\n")) : ""; if (g || co) { await docPost({ op: "edit", id: jid, key: d.key, ...(g ? { qg: g } : {}), ...(co ? { qco: co } : {}) }); d.qg = g || d.qg; if (co) d.qco = co; } } catch (e) {} }
       if (docsFor === jid) docLoad(true, true);
       await toaStatus(f.no, t.name, f, "waiting for review", { saved_as: "Supplier quote", supplier: added[0].vendor || "", price_before_tax: added[0].subtotal || added[0].total || 0,
         note: "Saved in the job. A person picks which supplier quote goes on the proposal on the Quotes tab, Supplies page." });
@@ -14043,6 +14043,7 @@ function sqCheckHtml(d) {
     <div class="sqp-chkh"><b>${esc(d.name)}</b> <small class="hint">${d.drv ? "came in from Drive" : "added"} ${esc(docWhen(d.at))}${d.by ? " by " + esc(d.by) : ""}</small>
       ${docPicOk(d) ? `<button class="btn sm" type="button" data-sqview="${esc(d.key)}">👁 View the quote</button>` : d.textUrl ? `<button class="btn sm" type="button" data-sqtext="${esc(d.key)}">👁 Read the quote</button>` : ""}</div>
     ${busyNow ? `<p class="hint">Reading it…</p>` : !d.rd ? `<p class="hint">Not read yet. <button class="btn sm" type="button" data-sqread="${esc(d.key)}">Read it</button></p>` : `
+    ${coList().length ? `<div class="sqp-row">${qpCoSel(d)}</div>` : ""}
     <label class="sqp-row">Sub company <select data-sqven="${esc(d.key)}"><option value="">Pick the sub</option>${L.map(v => `<option${v === d.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}<option value="__other">Not on the list, type it in</option></select></label>
     ${parts.length ? "" : `<p class="hint sq-warn">No price found in it. Tap <b>+ Add a price</b> and type it in${sqAiOk() && d.kind !== "subprice" ? ", or tap ✨ Read it with AI" : ""}.</p>`}
     ${parts.map((x, i) => `<div class="sqp-part"><div class="sqp-row"><input class="bid-ln" data-sqpn="${esc(d.key)}:${i}" value="${esc(x.n || "")}" placeholder="What it's for" aria-label="What this price is for"> $<input type="number" min="0" step="0.01" class="pr-m" data-sqpa="${esc(d.key)}:${i}" value="${+x.amt || ""}" aria-label="Price"> <button class="btn sm" type="button" data-sqpdel="${esc(d.key)}:${i}" aria-label="Take this price off">✕</button></div>
@@ -14068,7 +14069,7 @@ function renderSubq() {
   const ST = [["ours", "We're doing it"], ["excl", "Excluded"], ["na", "Not on this job"]];
   const catHtml = c => {
     const s = sqState(p, c), k = sqKey(c), list = [];
-    quotes.forEach(d => (d.parts || []).forEach((x, i) => { if ((x.c || []).some(y => sqKey(y) === k)) list.push([d, i, x]); }));
+    quotes.filter(qpIn).forEach(d => (d.parts || []).forEach((x, i) => { if ((x.c || []).some(y => sqKey(y) === k)) list.push([d, i, x]); }));
     list.sort((a, b) => (+a[2].amt || 0) - (+b[2].amt || 0));
     const fl = flags[k], xh = s.st === "pick" || s.st === "ours" || s.st === "typed" ? sqExclHits(p, c) : [];
     const shut = false; // v277: one category per page, always open
@@ -14083,7 +14084,9 @@ function renderSubq() {
   };
   const loose = quotes.filter(d => d.ok && !(d.parts || []).some(x => (x.c || []).length));
   t.innerHTML = `<tbody><tr><td><div class="sqp">
+    <p class="qp-scope">You're pricing <b>${esc(co ? coLabel(co) : "the base bid")}</b>.${coList().length ? ` <label>Switch to <select id="qpScopeSel"><option value="">Base bid</option>${coList().map(c => `<option value="${esc(c.id)}"${co && co.id === c.id ? " selected" : ""}>${esc(coLabel(c))}</option>`).join("")}</select></label>` : ""}</p>
     ${qpBar(p, cats, nw.length + loose0.length)}
+    ${pg !== "sup" ? qpElsewhere(["subquote", "subprice"]) : ""}
     <div class="sqp-top"${pg === "sup" ? " hidden" : ""}>
       <label class="btn primary" for="sqFile">📎 Add a sub's quote (PDF or photo)</label><input type="file" id="sqFile" accept="application/pdf,image/*,.pdf,.txt,.eml,.docx" multiple hidden>
       <button class="btn" type="button" id="sqPasteT">📋 Paste an email</button>
@@ -14107,6 +14110,10 @@ function renderSubq() {
   $("sqCatsT").onclick = () => { sqEditing = !sqEditing; renderSubq(); };
   if ($("sqScanBtn")) $("sqScanBtn").onclick = () => sqScan(false); // v275
   t.querySelectorAll("[data-qp]").forEach(b => b.onclick = () => { qpPage = b.dataset.qp; renderSubq(); }); // v277
+  t.querySelectorAll("[data-qpgo]").forEach(b => b.onclick = () => coSet(b.dataset.qpgo || null));
+  if ($("qpScopeSel")) $("qpScopeSel").onchange = e => coSet(e.target.value || null);
+  t.querySelectorAll("[data-qpco]").forEach(s => s.onchange = () => { const d = (docs || []).find(x => x.key === s.dataset.qpco); if (d) docEdit(d, { qco: s.value }, `It's on ${qpScopeName(s.value)} now.`).then(renderSubq); });
+  qpCoFill();
   if (pg === "sup") qpSupBind(t, p);
   t.querySelectorAll("[data-qpkind]").forEach(b => b.onclick = () => { const [k, kind] = b.dataset.qpkind.split(":"), d = (docs || []).find(x => x.key === k); if (!d) return;
     docEdit(d, { kind, ...(kind === "subquote" ? { ok: null, rd: "" } : {}) }, kind === "quote" ? "Moved to Supplies." : "Moved to the sub pages. Check it there.").then(() => { qpPage = kind === "quote" ? "sup" : "new"; renderSubq(); }); });
@@ -14423,7 +14430,7 @@ function qpSupMark(g, na) {
   saveJob(job); renderSubq();
 }
 function qpSupHtml(p) {
-  const all = supqQuotes().slice().sort((a, b) => (supqPrice(a) || 9e15) - (supqPrice(b) || 9e15)), co = coCur(), sup = vendors("sup");
+  const all = supqQuotes().filter(qpIn).sort((a, b) => (supqPrice(a) || 9e15) - (supqPrice(b) || 9e15)), co = coCur(), sup = vendors("sup");
   const card = (d, s) => { const on = s && s.st === "pick" && s.d === d;
     return `<div class="sqp-q${on ? " on" : ""}"><div class="sqp-qv"><b>${esc(d.vendor || "Supplier?")}</b> <small class="hint">${d.drv ? "from Drive " : ""}${esc(docWhen(d.at))}</small></div>
       <div class="sqp-amt">${supqPrice(d) ? fmt$(supqPrice(d)) : "No price read"}</div>
@@ -14432,7 +14439,7 @@ function qpSupHtml(p) {
       <div class="sqp-btns">${on ? `<span class="sqp-using">✓ Using this one</span>` : s && supqPrice(d) ? `<button class="btn sm primary" type="button" data-qpuse="${esc(d.key)}">Use this one</button>` : ""}${docPicOk(d) ? `<button class="btn sm" type="button" data-sqview="${esc(d.key)}">👁 View</button>` : d.textUrl ? `<button class="btn sm" type="button" data-sqtext="${esc(d.key)}">👁 Read</button>` : ""}<button class="btn sm" type="button" data-qpprice="${esc(d.key)}">✎ Price</button></div>
       <div class="sqp-btns"><label class="qp-for">For <select data-qpg="${esc(d.key)}"><option value="">Pick one</option>${QP_SUP.map(([g, n]) => `<option value="${g}"${qpGroupOf(p, d) === g ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <select data-qpven="${esc(d.key)}" aria-label="Supplier"><option value="">Supplier?</option>${[...new Set([d.vendor, ...sup].filter(Boolean))].map(v => `<option${v === d.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
-      <button class="btn sm" type="button" data-qpkind="${esc(d.key)}:subquote" title="Move it to the sub pages">It's a sub's quote</button>${docMine(d) ? `<button class="btn sm" type="button" data-qpdel="${esc(d.key)}">✕ Delete</button>` : ""}</div></div>`; };
+      ${qpCoSel(d)}<button class="btn sm" type="button" data-qpkind="${esc(d.key)}:subquote" title="Move it to the sub pages">It's a sub's quote</button>${docMine(d) ? `<button class="btn sm" type="button" data-qpdel="${esc(d.key)}">✕ Delete</button>` : ""}</div></div>`; };
   const loose = all.filter(d => !qpGroupOf(p, d));
   const group = ([g, name]) => { const s = qpGroupState(p, g), list = all.filter(d => qpGroupOf(p, d) === g);
     const extra = p.quotes.map((q, i) => [q, i]).filter(([q]) => qpGroupOfK(q.k) === g && qAmt(q) && !(s.st === "pick" && q.qd === s.d.key));
@@ -14441,17 +14448,18 @@ function qpSupHtml(p) {
       ${extra.length ? `<div class="qp-onprop"><small>${s.st === "pick" ? "Also on the proposal (take it off if the quote you picked covers it):" : "On the proposal now:"}</small>${extra.map(([q, i]) => `<div class="sqp-row"><span>${esc(q.name)}${q.vendor ? ` (${esc(q.vendor)})` : ""}</span> <b>${fmt$(qAmt(q))}</b> <button class="btn sm" type="button" data-qpoff="${i}">✕ Take it off</button></div>`).join("")}</div>` : ""}
       <div class="sqp-btns"><button class="btn sm${s.st === "na" ? " primary" : ""}" type="button" data-qpna="${g}" aria-pressed="${s.st === "na"}">Not on this job</button>${s.st === "na" ? `<button class="btn sm" type="button" data-qpun="${g}">↺ Clear</button>` : ""}</div></div>`; };
   return `<div class="sqp">
-    <p class="hint">Supplier quotes for ${co ? esc(coLabel(co)) : "this bid"}, in 4 parts: Gear, Lighting, Switching and General material. In each part the quotes sit side by side, cheapest first. Tap <b>Use this one</b>: only that price goes on the proposal.</p>
+    ${qpElsewhere(["quote"])}
+    <p class="hint">Supplier quotes for ${co ? esc(coLabel(co)) : "the base bid"}, in 4 parts: Gear, Lighting, Switching and General material. In each part the quotes sit side by side, cheapest first. Tap <b>Use this one</b>: only that price goes on the proposal.</p>
     <div class="sqp-top"><label class="btn primary" for="qpSupFile">📎 Add a supplier quote (PDF or photo)</label><input type="file" id="qpSupFile" accept="application/pdf,image/*,.pdf" multiple hidden></div>
     ${loose.length ? `<div class="sqp-cat st-open"><div class="sqp-cath"><b class="qp-title">🆕 What is each quote for?</b></div><p class="hint">Pick Gear, Lighting, Switching or General material under each one.</p><div class="sqp-qs">${loose.map(d => card(d, null)).join("")}</div></div>` : ""}
-    ${!all.length ? `<p class="hint">No supplier quotes yet. Put them in the job's To App folder on Drive (they come in by themselves) or tap Add a supplier quote.</p>` : ""}
+    ${!all.length ? `<p class="hint">No supplier quotes for ${co ? "this change order" : "the base bid"} yet. Put them in the job's To App folder on Drive (they come in by themselves) or tap Add a supplier quote.</p>` : ""}
     ${QP_SUP.map(group).join("")}</div>`;
 }
 function qpSupBind(t, p) {
   const find = k => supqQuotes().find(d => d.key === k);
   $("qpSupFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (!f.length) return;
     const added = await docAddFiles(f, true, null, { kind: "quote" });
-    for (const d of added) { delete d.file; const g = await qpGuess(d); if (g) await docEdit(d, { qg: g }, ""); }
+    for (const d of added) { delete d.file; const g = await qpGuess(d), co = qpScope() || qpCoGuess(d.name + "\n" + (docTxt.get(d.textUrl) || []).slice(0, 2).join("\n")); await docEdit(d, { ...(g ? { qg: g } : {}), qco: co }, ""); }
     renderSubq(); toast(added.length ? `Added ${added.length} quote${added.length === 1 ? "" : "s"}. Check what it's for and the price, then tap Use this one.` : "Couldn't add it. Check your internet and try again."); };
   t.querySelectorAll("[data-qpuse]").forEach(b => b.onclick = () => qpSupPick(find(b.dataset.qpuse)));
   t.querySelectorAll("[data-qpoff]").forEach(b => b.onclick = () => qpSupOff(+b.dataset.qpoff));
@@ -14464,11 +14472,41 @@ function qpSupBind(t, p) {
     if (v == null) return; const n = Math.max(0, +String(v).replace(/[$,\s]/g, "") || 0), pp = propOf(), q = pp.quotes.find(x => x.qd === d.key);
     docEdit(d, { subtotal: n, total: d.total && d.total >= n ? d.total : n }, "").then(() => { if (q) { q.base = n; saveJob(job); } renderSubq(); }); });
 }
+// v277 (Jonathan 2026-12-31, the hangar quotes: "these are for change orders so what do i do with them?"): each quote says which
+// proposal it's for, d.qco = "" (base bid) or a change order's id. Read off the quote by itself ("C.O #1", "change order 1");
+// the Quotes tab shows only the quotes for the proposal you're on, and says where the others are, with a button to go there.
+const QP_CO_RE = /\b(?:c\s*\.?\s*o\s*\.?|change\s*order|chg\.?\s*order)\s*(?:#|no\.?|number)?\s*(\d{1,3})\b/i;
+function qpCoGuess(text) {
+  const m = String(text || "").match(QP_CO_RE); if (!m) return "";
+  const l = coList().filter(c => +c.n === +m[1]); return l.length ? l[l.length - 1].id : "";
+}
+const qpScope = () => coCur() ? coCur().id : "";
+const qpCoOf = d => d.qco && coList().some(c => c.id === d.qco) ? d.qco : "";
+const qpIn = d => qpCoOf(d) === qpScope();
+const qpScopeName = id => { const c = id && coList().find(x => x.id === id); return c ? coLabel(c) : "the base bid"; };
+const qpCoSel = d => coList().length ? `<label class="qp-for">On <select data-qpco="${esc(d.key)}"><option value="">Base bid</option>${coList().map(c => `<option value="${esc(c.id)}"${qpCoOf(d) === c.id ? " selected" : ""}>${esc(coLabel(c))}</option>`).join("")}</select></label>` : "";
+let qpCoTried = new Set();
+async function qpCoFill() { // quotes that came in before v277: read which change order they name, once
+  const l = (docs || []).filter(d => (d.kind === "quote" || d.kind === "subquote") && !d.gone && d.qco === undefined && !qpCoTried.has(d.key));
+  if (!l.length || !coList().length) return;
+  let ch = false;
+  for (const d of l) { qpCoTried.add(d.key);
+    let pages = docTxt.get(d.textUrl);
+    if (!pages && d.textUrl) { try { const t = await (await fetch(d.textUrl)).json(); pages = Array.isArray(t.pages) ? t.pages.map(String) : []; docTxt.set(d.textUrl, pages); } catch (e) { pages = []; } }
+    const id = qpCoGuess(d.name + "\n" + (pages || []).slice(0, 2).join("\n"));
+    if (id) { await docEdit(d, { qco: id }, ""); ch = true; } }
+  if (ch && !$("takeoffModal").hidden && tsView === "subq") renderSubq();
+}
+// where the other quotes are: "2 quotes are for Change order #1 Rev 2 [Open it]"
+function qpElsewhere(kind) {
+  const by = {}; (docs || []).filter(d => kind.includes(d.kind) && !d.gone && !qpIn(d)).forEach(d => { const k = qpCoOf(d); by[k] = (by[k] || 0) + 1; });
+  return Object.entries(by).map(([id, n]) => `<p class="sqp-bar qp-else">📄 <span>${n} quote${n === 1 ? " is" : "s are"} for <b>${esc(qpScopeName(id))}</b>, not this one.</span> <button class="btn sm primary" type="button" data-qpgo="${esc(id)}">${id ? "Open " + esc(qpScopeName(id)) : "Back to the base bid"}</button></p>`).join("");
+}
 // the page buttons across the top of the Quotes tab: Supplies, New (while quotes wait), then each sub category
 function qpBar(p, cats, nw) {
-  const sup = ffOn("supq"), ss = sup ? qpSupState(p) : null, nq = supqQuotes().length;
+  const sup = ffOn("supq"), ss = sup ? qpSupState(p) : null, nq = supqQuotes().filter(qpIn).length;
   const chip = (k, label, st, n) => `<button type="button" class="qp-chip st-${st}${qpPage === k ? " on" : ""}" data-qp="${esc(k)}" aria-pressed="${qpPage === k}">${st === "open" ? "⚠" : st === "new" ? "🆕" : "✓"} ${esc(label)}${n ? ` <small>(${n})</small>` : ""}</button>`;
-  const cnt = c => sqQuotes().filter(d => d.ok && (d.parts || []).some(x => (x.c || []).some(y => sqKey(y) === sqKey(c)))).length;
+  const cnt = c => sqQuotes().filter(d => d.ok && qpIn(d) && (d.parts || []).some(x => (x.c || []).some(y => sqKey(y) === sqKey(c)))).length;
   return `<div class="qp-bar">${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
     <span class="qp-sep">Subs:</span>${cats.map(c => chip(sqKey(c), c, sqState(p, c).st === "open" ? "open" : "ok", cnt(c))).join("")}</div>`;
 }
