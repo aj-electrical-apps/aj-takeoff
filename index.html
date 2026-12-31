@@ -14489,7 +14489,7 @@ function qpBar(p, cats, nw) {
   const sup = ffOn("supq"), ss = sup ? qpSupState(p) : null, nq = supqQuotes().length;
   const chip = (k, label, st, n) => `<button type="button" class="qp-chip st-${st}${qpPage === k ? " on" : ""}" data-qp="${esc(k)}" aria-pressed="${qpPage === k}">${st === "open" ? "⚠" : st === "new" ? "🆕" : "✓"} ${esc(label)}${n ? ` <small>(${n})</small>` : ""}</button>`;
   const cnt = c => sqQuotes().filter(d => d.ok && (d.parts || []).some(x => (x.c || []).some(y => sqKey(y) === sqKey(c)))).length;
-  return `<div class="qp-bar">${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
+  return `<div class="qp-bar">${!fieldMode && can("cost") ? `<button type="button" class="btn sm primary" data-qrask title="Pick who gets asked under each category. Emails writes the requests and sends them after you OK them.">✉ Ask for prices</button>` : ""}${sup ? chip("sup", "Supplies", ss.st, nq) : ""}${nw ? chip("new", "New quotes to check", "new", nw) : ""}
     <span class="qp-sep">Subs:</span>${cats.map(c => chip(sqKey(c), c, sqState(p, c).st === "open" ? "open" : "ok", cnt(c))).join("")}</div>`;
 }
 function qpPick(p, cats, nw) {
@@ -18684,6 +18684,7 @@ function openQr() {
   renderQr(); $("qrModal").hidden = false;
 }
 $("tsAskBtn").onclick = openQr;
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-qrask]")) openQr(); });
 $("qrClose").onclick = () => { $("qrModal").hidden = true; if (!$("takeoffModal").hidden) renderTakeoff(); };
 $("qrPeople").onclick = () => { if (qrEdit) { qrEdit = false; qrEL = null; renderQr(); return; } if (!(can("lists") || can("cost") || isAdmin)) return toast("Ask an admin to change the list."); qrEdit = true; renderQr(); };
 $("qrSend").onclick = () => qrSend(false);
@@ -19313,7 +19314,7 @@ const HELP = [
     "Tap **Add to the proposal**. (Or tap **Leave it off**.) A status file in From App says which you picked."] },
   { s: "Bid & proposal", t: "Ask suppliers and subs for prices", k: "ask price quote request email suppliers subs send emails gear lighting switching general material", ok: () => helpShown("bidBtn"), steps: [
     "{top:Bid & proposal}",
-    "Tap **Proposal** (or a quotes tab), then **✉ Ask for prices** at the bottom.",
+    "Tap the **Quotes** tab, then **✉ Ask for prices** (first button at the top). It's also at the bottom of the Proposal tab.",
     "First time only: tap **People & emails**, type each company's email, tick what they price, tap **Save the list**.",
     "Under each category, tap the companies you want prices from (they turn blue).",
     "Tap **Send the request to Emails**. Emails writes one email per company and shows it to you before anything is sent."] },
