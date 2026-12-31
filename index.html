@@ -1493,7 +1493,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v282<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v283<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -12575,6 +12575,28 @@ async function aicOpen() {
   $("aicModal").hidden = false; $("aicPick").hidden = true; $("aicSum").textContent = "Opening the AI Counter…"; $("aicKinds").replaceChildren();
   await Promise.all([aiLoad(), aicLoad()]); aicRender();
 }
+/* v283 (Jonathan 2026-12-31: "i cant select the fixture it is ... normally it would pull from the legend but this one doesnt have a good legend"):
+   Count as… also lists every one of our own tools (grouped like the toolbox), so a job with no count types, or a poor legend, can still be
+   counted right here. Picking one makes a new count type of that kind (named with the tag the AI read, if any) when you tap Add. */
+const aicNewOpts = sel => CATS.filter(c => c.key !== "misc").map(c => `<optgroup label="+ New · ${esc(c.name)}">${c.types.map(t => `<option value="n:${esc(c.key)}|${esc(t)}"${`n:${c.key}|${t}` === sel ? " selected" : ""}>${esc(t)}</option>`).join("")}</optgroup>`).join("");
+// our tool whose name best matches the AI's name for the kind ("Quad receptacle" -> Quad), or ""
+function aicKindGuess(kind) {
+  const k = " " + String(kind || "").toLowerCase().replace(/[^a-z0-9/]+/g, " ") + " "; let best = "", len = 0;
+  CATS.forEach(c => { if (c.key === "misc") return; c.types.forEach(t => { const tl = t.toLowerCase().replace(/[^a-z0-9/]+/g, " ").trim(); if (tl.length > len && k.includes(" " + tl + " ")) { best = `n:${c.key}|${t}`; len = tl.length; } }); });
+  return best;
+}
+// turn a "n:cat|Kind" pick into a real count type (reuses one already made the same way) and give back its id
+function aicMakeType(v, ms) {
+  if (!String(v).startsWith("n:")) return v;
+  const [cat, kindName] = v.slice(2).split("|"), base = "C-" + cat, cdef = catOf(cat); if (!cdef || !DEVICES[base]) return "";
+  const tags = [...new Set(ms.map(m => String(m.tag || "").trim()).filter(Boolean))], label = tags.length === 1 ? tags[0].slice(0, 40) : "", list = countsList();
+  let c = list.find(x => x.base === base && x.kindName === kindName && (x.label || "").toLowerCase() === label.toLowerCase() && !x.amps && !x.brk && !x.drop);
+  if (!c) {
+    c = { id: uid(), base, tag: "", desc: "", color: PALETTE[list.length % PALETTE.length], maker: "", model: "", watts: isLightCat(cdef) ? String(LIGHT_W[kindName] || "") : "", mount: "", amps: "", kindName, label, em: false, ...(label && isLightCat(cdef) ? { sched: true } : {}), aic: true };
+    list.push(c); if (job) { job.updated = new Date().toISOString(); saveJob(job); }
+  }
+  return c.id;
+}
 function aicRender() {
   if ($("aicModal").hidden) { aicBar(); return; }
   const st = aiSt, p = pages[current], r = aicOf(p), real = pages.filter(x => !x.example), todo = real.filter(x => !aicOf(x)), pad = aicPad(), busy = aic.run || aic.q.length;
@@ -12597,24 +12619,24 @@ function aicRender() {
     aicPend(p).forEach(m => (groups[m.kind] || (groups[m.kind] = [])).push(m));
     const kinds = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
     if (!kinds.length) box.insertAdjacentHTML("beforeend", `<p class="hint">Every dot on this sheet has been added or dropped.</p>`);
-    if (kinds.length && !types.length) box.insertAdjacentHTML("beforeend", `<p class="hint"><b>This job has no count types yet.</b> Close this, tap <b>+ Add type</b> (or pick one in the toolbox) for each kind, then come back.</p>`);
+    if (kinds.length && !types.length) box.insertAdjacentHTML("beforeend", `<p class="hint"><b>This job has no count types yet.</b> Tap <b>Count as…</b> and pick one of our tools (they're grouped like the toolbox), then tap <b>Add</b>. A new count type is made for it.</p>`);
     const all = document.createElement("div"); all.className = "air-btns"; box.appendChild(all);
     kinds.forEach(kind => {
-      const ms = groups[kind], guess = map[kind] || ms.map(m => m.type).find(Boolean) || (types.find(t => t.name.toLowerCase() === kind.toLowerCase()) || {}).id || "";
+      const ms = groups[kind], guess = map[kind] || ms.map(m => m.type).find(Boolean) || (types.find(t => t.name.toLowerCase() === kind.toLowerCase()) || {}).id || aicKindGuess(kind);
       const row = document.createElement("div"); row.className = "aic-row";
       const tags = [...new Set(ms.map(m => m.tag).filter(Boolean))].slice(0, 4);
       row.innerHTML = `<div><b>${esc(kind)}</b> · ${ms.length} dot${ms.length === 1 ? "" : "s"}${tags.length ? ` <span class="hint">(${esc(tags.join(", "))})</span>` : ""}</div>
-        <div class="air-btns"><select aria-label="Count ${esc(kind)} as"><option value="">Count as…</option>${types.map(t => `<option value="${esc(t.id)}"${t.id === guess ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+        <div class="air-btns"><select aria-label="Count ${esc(kind)} as"><option value="">Count as…</option>${types.length ? `<optgroup label="This job's count types">${types.map(t => `<option value="${esc(t.id)}"${t.id === guess ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</optgroup>` : ""}${aicNewOpts(guess)}</select>
         <button class="btn sm primary" type="button" data-add>Add ${ms.length}</button><button class="btn sm" type="button" data-drop>Drop all</button><button class="btn sm" type="button" data-see>Show</button></div>`;
       const sel = row.querySelector("select");
       sel.onchange = () => { const mp = aicMap(); if (sel.value) mp[kind] = sel.value; else delete mp[kind]; lsSet(aicMapKey(), JSON.stringify(mp)); };
-      row.querySelector("[data-add]").onclick = () => { if (!sel.value) return toast("Pick what it counts as first."); aicAdd(p, ms, sel.value); };
+      row.querySelector("[data-add]").onclick = () => { if (!sel.value) return toast("Pick what it counts as first."); const id = aicMakeType(sel.value, ms); if (!id) return; if (id !== sel.value) { const mp = aicMap(); mp[kind] = id; lsSet(aicMapKey(), JSON.stringify(mp)); } aicAdd(p, ms, id); };
       row.querySelector("[data-drop]").onclick = () => aicDecide(p, ms.map(m => m.id), "n");
       row.querySelector("[data-see]").onclick = () => { $("aicModal").hidden = true; aicOn = true; aicHi = kind; aicBar(); drawOverlay(); };
       box.appendChild(row);
     });
     if (kinds.length > 1) { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm primary"; b.textContent = "Add every kind that has a count type";
-      b.onclick = () => { const mp = aicMap(); let n = 0; [...box.querySelectorAll(".aic-row")].forEach((row, i) => { const v = row.querySelector("select").value; if (v) { mp[kinds[i]] = v; n += aicAdd(p, groups[kinds[i]], v, true); } }); lsSet(aicMapKey(), JSON.stringify(mp)); if (!n) toast("Pick what each kind counts as first."); };
+      b.onclick = () => { const mp = aicMap(); let n = 0; [...box.querySelectorAll(".aic-row")].forEach((row, i) => { const v = aicMakeType(row.querySelector("select").value, groups[kinds[i]]); if (v) { mp[kinds[i]] = v; n += aicAdd(p, groups[kinds[i]], v, true); } }); lsSet(aicMapKey(), JSON.stringify(mp)); if (!n) toast("Pick what each kind counts as first."); };
       all.appendChild(b); }
     // v250 (Jonathan 2026-12-14: "what about bringing back counts it already found once?"): the AI's dots are kept online, so dots you
     // dropped or added come back free; a dot that already sits on one of your marks isn't added twice when you Add again
@@ -19945,6 +19967,11 @@ const HELP = [
     "{tools:AI Counter}",
     "Pick the sheets to count.",
     "Teal dots go on the symbols it sees. Pick what each kind counts as, then tap **Add**. Nothing counts until you do."] },
+  { s: "Let the app read it", t: "AI Counter: pick any fixture or device (no legend needed)", k: "ai counter count as pick fixture device new type legend missing bad no count types", ok: () => helpShown("aicBtn"), steps: [
+    "Go to the sheet, then tap {tools:AI Counter}.",
+    "Next to each kind the AI found, tap **Count as…**. Your job's count types are at the top. Under them is every one of our tools, grouped like the toolbox (**+ New · Ceiling lights**, **+ New · Standard receptacles**…).",
+    "Pick the one it really is, like **2x4 lay-in**, then tap **Add**. A new count type is made for it and the dots count as it.",
+    "Want maker, model or watts on it? Open the new type in your counts list after, like any other type."] },
   { s: "Let the app read it", t: "Symbols turned sideways on the plan", k: "rotated turned sideways vertical horizontal duplex quad symbol direction legend ai counter", ok: () => helpShown("aicBtn"), steps: [
     "The AI Counter treats a symbol turned any way as the same device the legend shows. A duplex with its two lines up and down on the legend is still a duplex when it sits sideways on another wall.",
     "It tells them apart by the symbol itself: two **parallel** lines = duplex, two pairs of lines **crossing** = quad, one line = single.",
