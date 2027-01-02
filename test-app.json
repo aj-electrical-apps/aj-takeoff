@@ -1,0 +1,24 @@
+{
+  "built": "2027-01-02T03:59:43Z",
+  "main": "21e1624",
+  "prs": [
+    {
+      "n": 96,
+      "title": "v273: Daily work (Finish my day with 3 pictures) + Repairs list"
+    },
+    {
+      "n": 100,
+      "title": "v276: look back at an old change order revision and what it covered"
+    },
+    {
+      "n": 108,
+      "title": "v286: bid alternates (mark a sheet or area, fixture swaps, priced separately; supplier sheet lists each alternate)"
+    }
+  ],
+  "skipped": [
+    {
+      "n": 71,
+      "title": "v244: change orders show % of contract, flag over 10% for CEO approval"
+    }
+  ]
+}
