@@ -7954,7 +7954,7 @@ async function propSend(it) {
 async function propKeep(file, info) {
   if (!file || !job || job.example || !can("cost") || !(teamOn || window.AJ_PROP_PUT)) return;
   const made = new Date().toISOString(), it = { jid: segId(job.id), file, info: info || {}, made, stamp: made.replace(/[^\dT]/g, "").slice(0, 15) };
-  if (outOn()) { try { it.out = true; it.csv = pricingCsv(info && info.co ? `Change order #${info.co.n}` : "Base bid proposal"); } catch (e) {} } // v267 From App
+  if (outOn() && !(info && info.why)) { try { it.out = true; it.csv = pricingCsv(info && info.co ? `Change order #${info.co.n}` : "Base bid proposal"); } catch (e) {} } // v267 From App
   propKeepQ.push(it);
   await propFlush(true);
 }
@@ -7974,6 +7974,7 @@ function propFlush(say) {
     }
     if (bad && say) setTimeout(() => toast("Couldn't save a copy of the proposal online yet. The app keeps trying while it's open."), 3300);
     if (!$("takeoffModal").hidden && tsView === "saved") renderSaved();
+    if (!$("takeoffModal").hidden && tsView === "corev") renderCoRev();
   })().finally(() => { propFlushing = null; });
 }
 setInterval(() => { if (propKeepQ.length && navigator.onLine) propFlush(false); }, 60000);
@@ -7986,6 +7987,7 @@ async function propLoad(jid) {
     if (propSavedFor === jid) propSaved = d.props || [];
   } catch (e) { if (propSavedFor === jid) { propSaved = []; propSavedErr = navigator.onLine ? "Couldn't load the saved proposals. Tap Saved proposals again to retry." : "No internet. Saved proposals show when you're back online."; } }
   if (!$("takeoffModal").hidden && tsView === "saved") renderSaved();
+  if (!$("takeoffModal").hidden && tsView === "corev") renderCoRev();
 }
 const propWhat = p => {
   const alt = p.alt ? `Proposal ${p.alt.n}${p.alt.name ? ": " + p.alt.name : ""} · ` : "";
@@ -8001,7 +8003,7 @@ function renderSaved() {
   if (!propSaved && !waiting.length) { t.innerHTML = `<tbody><tr><td><p class="hint">Loading the saved proposals…</p></td></tr></tbody>`; return; }
   const list = propSaved || [], when = d => { const x = new Date(d); return isNaN(x) ? "" : `<b>${x.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</b><br><small>${x.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>`; };
   const rows = waiting.map(it => `<tr class="sp-wait"><td>${when(it.made)}</td><td>${esc(propWhat(it.info))}<br><small class="hint">Waiting for internet to save online</small></td><td>${esc(teamWho || "You")}</td><td class="n">${it.info.total != null ? fmt$(it.info.total) : ""}</td><td class="no-print"></td></tr>`).join("") +
-    list.map(p => `<tr><td>${when(p.made || p.at)}</td><td>${esc(propWhat(p))}${p.number ? `<br><small class="hint">Proposal # ${esc(p.number)}</small>` : ""}</td><td>${esc(p.by || "")}</td><td class="n"><b>${p.total != null ? fmt$(p.total) : ""}</b></td>
+    list.map(p => `<tr><td>${when(p.made || p.at)}</td><td>${esc(propWhat(p))}${p.number ? `<br><small class="hint">Proposal # ${esc(p.number)}</small>` : ""}${p.why === "rev" ? `<br><small class="hint">Kept when it was updated to the next revision</small>` : ""}</td><td>${esc(p.by || "")}</td><td class="n"><b>${p.total != null ? fmt$(p.total) : ""}</b></td>
       <td class="no-print" style="text-align:right"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><a class="btn sm primary" href="${esc(p.url)}" target="_blank" rel="noopener" style="text-decoration:none">View</a>${isAdmin ? `<button class="btn sm" type="button" data-spdel="${esc(p.key)}" title="Admin only">✕ Delete</button>` : ""}</div></td></tr>`).join("");
   t.innerHTML = `<thead><tr><th>Made</th><th>What</th><th>Made by</th><th class="n">Price</th><th class="no-print"></th></tr></thead><tbody>` +
     (propSavedErr ? `<tr><td colspan="5"><p class="hint">${esc(propSavedErr)}</p></td></tr>` : "") +
@@ -8429,16 +8431,61 @@ function coRevOpts(c) {
 // v242 "Update change order": same CO number, next revision number, today's date. What it was before (revision, date,
 // price, what changed) is kept in c.revs so the Change orders tab can show it; the PDFs printed before are in Saved proposals.
 const coRevNext = c => Math.max(+c.rev || 0, ...(c.revs || []).map(r => +r.rev || 0)) + 1;
-function coRevise(c) {
-  if (!c) return;
-  const was = +c.rev || 0, to = coRevNext(c);
-  let t = 0; try { t = Math.round(coTotal(c.id) * 100) / 100; } catch (e) {}
-  (c.revs || (c.revs = [])).push({ rev: was, date: c.date || "", total: t, desc: c.desc || "", at: new Date().toISOString(), by: teamWho || "" });
-  c.rev = to; c.date = trkToday();
-  coDirty(c.id); touchJob(); coChip();
-  if (!$("coModal").hidden) renderCo();
-  if (!$("takeoffModal").hidden) renderTakeoff();
-  toast(`Change order #${c.n} is now Rev ${to}. Tap Work on it to change its count. Want a different revision number? Pick it in the Revision drop-down.`);
+/* v276 (Jonathan 2026-12-30: "what if i need to bring up a old revision and the scope it covered"): Update now also keeps what
+   the old revision covered (r.snap, from coSnap) and saves that revision's proposal PDF in Saved proposals first (why "rev"). */
+let coRevBusy = false;
+async function coRevise(c) {
+  if (!c || coRevBusy) return;
+  coRevBusy = true;
+  try {
+    const was = +c.rev || 0, to = coRevNext(c);
+    let t = 0; try { t = Math.round(coTotal(c.id) * 100) / 100; } catch (e) {}
+    const snap = coSnap(c);
+    if (job && !job.example && can("cost") && (teamOn || window.AJ_PROP_PUT) && navigator.onLine) {
+      busy(`Keeping a copy of ${coLabel(c)} first…`, .3);
+      const ws = coScope; coScope = c.id; let file = null, keep = null;
+      try {
+        // never hold up the update: no PDF after 25 seconds (the scope is still kept below)
+        file = await Promise.race([makeProposal(), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 25000))]);
+        const alt = altCur();
+        keep = { co: { n: c.n, ...(was ? { rev: was } : {}), name: c.name || "", deduct: !!c.deduct }, alt: alt ? { n: alt.n, name: alt.name || "" } : null, total: t, number: (propOf().info || {}).number || "", why: "rev" };
+      } catch (e) { file = null; }
+      coScope = ws; busy(null, null);
+      if (file) propKeep(file, keep);
+    }
+    (c.revs || (c.revs = [])).push({ rev: was, date: c.date || "", total: t, desc: c.desc || "", name: c.name || "", at: new Date().toISOString(), by: teamWho || "", ...(snap ? { snap } : {}) });
+    c.rev = to; c.date = trkToday();
+    coDirty(c.id); touchJob(); coChip();
+    if (!$("coModal").hidden) renderCo();
+    if (!$("takeoffModal").hidden) renderTakeoff();
+    toast(`Change order #${c.n} is now Rev ${to}. What ${was ? "Rev " + was : "the original"} covered is kept: tap it on the Change orders tab to see it. Tap Work on it to change the count.`);
+  } finally { coRevBusy = false; }
+}
+// what a change order covers right now: the proposal's scope lines, counts, footage, price split, quotes, subs,
+// inclusions/exclusions and the sheets its marks are on (kept with each earlier revision, shown by renderCoRev)
+function coSnap(c) {
+  const was = coScope; coScope = c.id;
+  try {
+    const p = propOf(), t = propTotals(), g = c.deduct ? -1 : 1, r2 = v => Math.round((+v || 0) * 100) / 100;
+    const { counts, foot } = takeoffRows(), off = p.scopeOff || {}, tx = p.scopeTxt || {}, scope = [];
+    scopeLines().forEach(l => { if (off[l.key]) return; const x = (tx[l.key] != null ? tx[l.key] : l.def).trim(); if (x) scope.push([l.sec, x]); });
+    (p.scopeAdd || []).map(x => String(x).trim()).filter(Boolean).forEach(x => scope.push(["Other items", x]));
+    const sheets = [];
+    pages.forEach((pg, i) => {
+      const n = pg.devices.filter(v => v.co === c.id).length + pg.runs.filter(r => r.co === c.id).length + (pg.ghost ? pg.ghost.devices.filter(v => v.co === c.id).length + pg.ghost.runs.filter(r => r.co === c.id).length : 0);
+      if (n) sheets.push([sheetName(pg, i), n]);
+    });
+    const subAmt = x => +(x.useVe && +x.ve ? x.ve : x.amt) || 0;
+    return {
+      v: 276, scopeText: String((p.info || {}).scope || ""), printed: scopeShow(p), scope,
+      counts: counts.filter(x => +x.qty).map(x => [String(x.name || x.label || ""), r2(x.qty), x.unit || "", scopeSecName(x.group)]),
+      foot: foot.filter(f => +f.base).map(f => [String(f.label || "") + (f.sub ? " · " + f.sub : ""), Math.round(+f.base)]),
+      money: { hrs: r2(t.hrs), labor: r2((t.labor + t.laborUp) * g), mat: r2((t.mat + t.matUp) * g), tax: r2(t.tax * g), sub: r2((t.sub + t.subUp) * g), total: r2(t.total * g) },
+      quotes: p.quotes.filter(q => qAmt(q) || q.vendor).map(q => [q.name || "", q.vendor || "", r2(qAmt(q))]),
+      subs: p.subs.filter(x => subAmt(x) || x.vendor).map(x => [x.name || "", x.vendor || "", r2(subAmt(x))]),
+      incl: (p.incl || []).slice(0, 80), excl: exclPrinted(p).slice(0, 80), sheets,
+    };
+  } catch (e) { return null; } finally { coScope = was; }
 }
 // v223 (Jonathan 2026-12-01: "it's too easy to delete a change order we need to make sure it ask that we want it deleted"):
 // the ✕ opens a warning that says what goes with it, and Delete only works after typing the change order's number
@@ -9239,7 +9286,7 @@ function renderTakeoff() {
   $("tsAskBtn").hidden = !job || job.example || fieldMode || !can("cost") || !["prop", "supq", "subq", "sup", "bid"].includes(tsView); // v278
   altBar();
   const c = coCur(), bar = $("tsCoBar");
-  bar.hidden = !c || tsView === "cos"; bar.classList.toggle("ded", !!(c && c.deduct));
+  bar.hidden = !c || tsView === "cos" || tsView === "corev"; bar.classList.toggle("ded", !!(c && c.deduct));
   if (!c) return;
   const ded = c.deduct ? " (deduct: the work being taken off, priced as a credit)" : "";
   $("tsJob").insertAdjacentHTML("beforeend", `<br><b>${esc(coLabel(c))}</b>${c.deduct ? " · credit" : ""}`);
@@ -9282,6 +9329,14 @@ function renderTakeoffView() {
     $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
     $("tsHint").textContent = "Every proposal and change order PDF made on this job, newest first, with the date and time it was made and who made it. Tap View to open that exact copy.";
     return renderSaved();
+  }
+  if (tsView === "corev") { // v276
+    const c = coRevView && job && coList().find(x => x.id === coRevView.id), r = c && (c.revs || [])[coRevView.i];
+    $("tsCoTab").setAttribute("aria-pressed", true); $("tsCopy").hidden = $("tsEmail").hidden = true;
+    $("tsTitle").textContent = c && r ? `CO ${c.n} · ${coRevName(r)} (earlier revision)` : "Change orders"; $("tsAllBox").hidden = true;
+    $("tsJob").innerHTML = `<b>${esc(job ? job.name : "Example job")}</b> · ${new Date().toLocaleDateString()}<br>AJ Electrical`;
+    $("tsHint").textContent = "What this earlier revision covered when it was updated. Nothing here can be changed. Print or save PDF prints this page.";
+    return renderCoRev();
   }
   if (tsView === "cos") {
     $("tsTitle").textContent = "Change orders"; $("tsAllBox").hidden = true;
@@ -9841,7 +9896,49 @@ $("tsSavedTab").onclick = () => { tsView = "saved"; propSavedFor = ""; renderTak
 $("tsSqTab").onclick = () => { tsView = "subq"; renderTakeoff(); };
 $("tsSupqTab").onclick = () => { tsView = "supq"; renderTakeoff(); };
 // v242 earlier revisions of a change order, under its name on the Change orders tab
-const coRevHist = c => (c.revs || []).length ? `<br><small class="hint co-revh">Earlier: ${c.revs.map(r => `${+r.rev ? "Rev " + +r.rev : "Original"}${r.date ? " " + esc(r.date) : ""}${r.total != null ? " " + fmt$(r.total) : ""}`).join(" · ")}</small>` : "";
+// v276: each earlier revision is a button that opens what it covered (renderCoRev); plain text when printed
+const coRevName = r => +r.rev ? "Rev " + +r.rev : "Original";
+const coRevHist = c => (c.revs || []).length ? `<br><small class="hint co-revh">Earlier: </small><span class="print-only"><small>${c.revs.map(r => `${coRevName(r)}${r.date ? " " + esc(r.date) : ""}${r.total != null ? " " + fmt$(r.total) : ""}`).join(" · ")}</small></span>` +
+  c.revs.map((r, i) => `<button class="btn sm co-revb no-print" type="button" data-corevi="${esc(c.id)}" data-i="${i}" title="See what this revision covered">${coRevName(r)}${r.date ? " · " + esc(r.date) : ""}${r.total != null ? " · " + fmt$(r.total) : ""}</button>`).join(" ") : "";
+/* v276 an earlier revision of a change order: what it covered when ↻ Update (new rev) was tapped. Revisions updated before
+   v276 only kept the date, price and what changed; the PDFs printed while they were current still show (Saved proposals, by time). */
+let coRevView = null; // { id, i }
+function coRevPdfs(c, i) {
+  if (!propSaved) return null;
+  const r = c.revs[i], lo = i ? Date.parse(c.revs[i - 1].at) || 0 : 0, hi = (Date.parse(r.at) || Date.now()) + 6e4;
+  return propSaved.filter(p => p.co && +p.co.n === +c.n && (p.co.rev != null ? +p.co.rev === +r.rev : (m => m > lo && m <= hi)(Date.parse(p.made || p.at))));
+}
+function renderCoRev() {
+  const t = $("tsTable"), v = coRevView, c = v && job && coList().find(x => x.id === v.id), r = c && (c.revs || [])[v.i];
+  if (!r) { tsView = "cos"; return renderTakeoffView(); }
+  const s = r.snap, nx = c.revs[v.i + 1], nextName = nx ? coRevName(nx) : coRevName(c), jid = segId(job.id), cost = can("cost");
+  if (cost && propSavedFor !== jid) propLoad(jid);
+  const pdfs = cost ? coRevPdfs(c, v.i) : [], when = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); };
+  const sec = h => `<tr class="sec"><td colspan="2">${h}</td></tr>`, row = (a, b = "") => `<tr><td>${a}</td><td class="n">${b}</td></tr>`;
+  let h = `<tr class="no-print"><td colspan="2"><button class="btn sm" type="button" id="coRevBack">← Back to change orders</button>${c.revs.length > 1 ? ` <span class="hint">Other revisions:</span> ` + c.revs.map((x, i) => i === v.i ? "" : `<button class="btn sm" type="button" data-corevgo="${i}">${coRevName(x)}</button>`).join(" ") : ""}</td></tr>`;
+  h += sec(`${c.deduct ? "Deduct change order" : "Change order"} #${c.n} · ${coRevName(r)}${(r.name || c.name) ? ": " + esc(r.name || c.name) : ""}`);
+  h += row("Date on it", esc(r.date || "")) + row("<b>Price</b>", `<b>${r.total != null ? fmt$(r.total) : ""}</b>`);
+  if (r.desc) h += row(`What changed: ${esc(r.desc)}`);
+  h += row(`<small class="hint">Replaced by ${esc(nextName)}${r.at ? " on " + esc(when(r.at)) : ""}${r.by ? " by " + esc(r.by) : ""}</small>`);
+  if (cost) h += sec("Its proposal PDF") + (pdfs == null ? row(`<span class="hint">Looking in Saved proposals…</span>`) : pdfs.length ? pdfs.map(p => row(`${esc(when(p.made || p.at))}${p.by ? " · " + esc(p.by) : ""}${p.why === "rev" ? ` <small class="hint">(kept when it was updated)</small>` : ""}`, `<a class="btn sm primary no-print" href="${esc(p.url)}" target="_blank" rel="noopener" style="text-decoration:none">View PDF</a>`)).join("") : row(`<span class="hint">No PDF of this revision was saved.</span>`));
+  if (!s) {
+    h += row(`<span class="hint">This revision was updated before the app kept what each revision covered, so only its date, price and what changed were kept${cost ? ", plus any PDF printed while it was current" : ""}. Revisions updated from now on keep their whole scope.</span>`);
+  } else {
+    if (s.scopeText && s.scopeText !== r.desc) h += sec("Scope of work") + row(esc(s.scopeText).replace(/\n/g, "<br>"));
+    if (s.printed && s.scope.length) { h += sec("Scope lines on the proposal"); let last = ""; s.scope.forEach(([sc, x]) => { if (sc !== last) { h += row(`<b>${esc(sc)}</b>`); last = sc; } h += row("&nbsp;&nbsp;" + esc(x)); }); }
+    h += sec("Counts") + (s.counts.length ? s.counts.map(([n, q, u, g]) => row(`${esc(n)} <small class="hint">${esc(g)}</small>`, `${(+q).toLocaleString()}${u && u !== "ea" ? " " + esc(u) : ""}`)).join("") : row(`<span class="hint">No counts on it.</span>`));
+    if (s.foot.length) h += sec("Conduit, wire and runs") + s.foot.map(([n, lf]) => row(esc(n), `${(+lf).toLocaleString()} ft`)).join("");
+    if (cost && s.money) { const m = s.money; h += sec("Price") + row(`Labor <small class="hint">${(+m.hrs || 0).toLocaleString()} man hours</small>`, fmt$(m.labor)) + row("Material", fmt$(m.mat)) + row("Tax", fmt$(m.tax)) + row("Subs", fmt$(m.sub)) + row("<b>Total</b>", `<b>${fmt$(m.total)}</b>`); }
+    if (cost && s.quotes.length) h += sec("Supplier quotes") + s.quotes.map(([n, vd, a]) => row(`${esc(n)}${vd ? " · " + esc(vd) : ""}`, fmt$(a))).join("");
+    if (cost && s.subs.length) h += sec("Subs") + s.subs.map(([n, vd, a]) => row(`${esc(n)}${vd ? " · " + esc(vd) : ""}`, fmt$(a))).join("");
+    if (s.incl.length) h += sec("Included") + s.incl.map(x => row(esc(x))).join("");
+    if (s.excl.length) h += sec("Excluded") + s.excl.map(x => row(esc(x))).join("");
+    if (s.sheets.length) h += sec("Sheets it was marked on") + s.sheets.map(([n, k]) => row(esc(n), `${k} mark${k === 1 ? "" : "s"}`)).join("");
+  }
+  t.innerHTML = `<thead><tr><th>${esc(coRevName(r))} (earlier revision)</th><th class="n"></th></tr></thead><tbody>${h}</tbody>`;
+  $("coRevBack").onclick = () => { tsView = "cos"; renderTakeoff(); tsTop(); };
+  t.querySelectorAll("[data-corevgo]").forEach(b => b.onclick = () => { coRevView = { id: c.id, i: +b.dataset.corevgo }; renderTakeoff(); tsTop(); });
+}
 /* Change orders tab (v189, Jonathan 2026-11-18: "add a tab for the change orders so I can look at and print proposals for each one") */
 function renderCoTab() {
   const t = $("tsTable"), list = job ? coHere().slice().sort((a, b) => a.n - b.n) : [];
@@ -9859,6 +9956,7 @@ function renderCoTab() {
   });
   t.querySelectorAll("[data-copdf]").forEach(b => b.onclick = () => b.dataset.copdf ? saveProposal(b.dataset.copdf) : sqGate(() => saveProposal(null)));
   t.querySelectorAll("[data-corev]").forEach(b => b.onclick = () => coRevise(coList().find(x => x.id === b.dataset.corev)));
+  t.querySelectorAll("[data-corevi]").forEach(b => b.onclick = () => { coRevView = { id: b.dataset.corevi, i: +b.dataset.i }; tsView = "corev"; renderTakeoff(); tsTop(); });
   t.querySelectorAll("[data-cov]").forEach(b => b.onclick = () => {
     const id = b.dataset.coid || null; if (id !== (coScope || null)) coSet(id);
     tsView = b.dataset.cov; renderTakeoff(); tsTop();
@@ -15514,7 +15612,7 @@ let jsPdfLoad = null;
 const loadJsPdf = () => jsPdfLoad || (jsPdfLoad = new Promise((res, rej) => {
   const sc = document.createElement("script");
   sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-  sc.onload = () => res(window.jspdf.jsPDF); sc.onerror = () => { jsPdfLoad = null; rej(new Error("jspdf")); };
+  sc.onload = () => window.jspdf && window.jspdf.jsPDF ? res(window.jspdf.jsPDF) : (jsPdfLoad = null, rej(new Error("jspdf"))); sc.onerror = () => { jsPdfLoad = null; rej(new Error("jspdf")); };
   document.head.appendChild(sc);
 }));
 function drawShape(x, d, cx, cy, rr) {
@@ -17132,6 +17230,7 @@ async function admCall(body) {
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
+  { key: "corev", v: 276, name: "Look back at an earlier change order revision and what it covered", sel: ".co-revb" },
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
   { key: "subq", v: 272, name: "Quotes tab: Supplies page + one page per sub category, pick one, nothing missed on the proposal", sel: "#tsSqTab, #prSqGo" },
@@ -20553,6 +20652,13 @@ const HELP = [
     "Want a different revision number? Pick it in the **Revision** drop-down on the same row.",
     "Tap **Work on it** and change the count. Then print it from **Bid & proposal** > **Change orders** tab > **Print or save PDF**. The PDF says Rev 1.",
     "Earlier revisions show under its name on the **Change orders** tab. The PDFs you printed before are in the **Saved proposals** tab."] },
+  { s: "Change orders", t: "Look at an old revision and what it covered", k: "old revision earlier rev look back scope covered history previous change order original compare", ok: () => helpOffice() && helpShown("bidBtn"), steps: [
+    "{top:Bid & proposal}",
+    "Tap the **Change orders** tab.",
+    "Under the change order's name, tap the old revision, like **Original** or **Rev 1**.",
+    "You see what it covered when it was updated: price, scope lines, counts, footage, quotes, subs, inclusions, exclusions and the sheets it was marked on, plus **View PDF** for its proposal.",
+    "Tap **Print or save PDF** at the top to print it, or **← Back to change orders**.",
+    "Revisions updated before v276 only kept their date, price and what changed, plus any PDF printed back then."] },
   { s: "Change orders", t: "Change a change order's number", k: "change order number renumber co number", ok: helpOffice, steps: [
     "{top:Change orders}",
     "On that change order's row, tap the number drop-down and pick the new number. Numbers already used say (used)."] },
