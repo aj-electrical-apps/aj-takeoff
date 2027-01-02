@@ -1182,6 +1182,7 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .ba-kind label { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-weight: 400; } .ba-kind input { margin-top: 3px; }
 .ba-row td { vertical-align: top; } .ba-row input.ba-in { width: 110px; } .ba-row .ba-name { width: min(320px, 100%); } .ba-tot.ded b { color: #c92a2a; }
 .ba-sup.sec td { background: #f3f0ff; color: #3b2a85; } .ba-sup.sec small { display: block; font-weight: 400; }
+.ba-swap { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; } .ba-swap select { max-width: 260px; } .ba-swap .bid-ln { width: 220px; }
 .ts-cobar.ba { background: #f3f0ff; border-color: #7048e8; color: #3b2a85; }
 .mk-co { fill: #d9480f; font-weight: 700; font-family: var(--font-mono); paint-order: stroke; stroke: #fff; }
 .mk-co.ded { fill: #c92a2a; }
@@ -1502,7 +1503,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v285<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v286<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -4565,6 +4566,7 @@ function bAltPrice(a, nil) {
   let mat, how;
   if (a.mat !== "" && a.mat != null) { mat = +a.mat || 0; how = "typed"; }
   else if (Math.abs(book) > 0.5) { mat = book; how = "book"; }
+  else if (!add.n && !out.n && bAltSw(a).length) { mat = 0; how = "swap"; }
   else { mat = base.hrs ? base.mat / base.hrs * hrs : 0; how = "ratio"; }
   const matUp = mat * (+p.mk.mat || 0) / 100, tax = mat * (+p.tax || 0) / 100, sub = +a.sub || 0, subUp = sub * (+p.mk.sub || 0) / 100;
   const total = labor + laborUp + mat + matUp + tax + sub + subUp;
@@ -4575,7 +4577,7 @@ const bAltLabel = (a, pr) => `${pr && pr.ded ? "Deduct" : "Add"} Alternate ${a.n
 function bAltPrinted() {
   if (!bAltOn() || coScope) return [];
   const nil = bAltPart("__none__");
-  return bAltList().map(a => { const pr = bAltPrice(a, nil); return { a, pr, label: bAltLabel(a, pr), name: a.name || "", tot: pr.total }; }).filter(x => x.pr.nAdd || x.pr.nOut || x.tot);
+  return bAltList().map(a => { const pr = bAltPrice(a, nil); const sw = !a.name ? bAltSwapLines(a).map(l => `${l.q} ${l.c.name} changed to ${l.w.to}`).join("; ") : ""; return { a, pr, label: bAltLabel(a, pr), name: a.name || sw, tot: pr.total }; }).filter(x => x.pr.nAdd || x.pr.nOut || x.tot || bAltSwapLines(x.a).length);
 }
 function bAltSet(sc) {
   bAltScope = sc || null;
@@ -7659,21 +7661,32 @@ function bAltPropRows() {
   const L = bAltList(), hint = `Bid has add alternates? Count the whole job once. Then mark each alternate's sheet (right-click it, or press and hold it on an iPad, in the sheet list) or drag an <b>Alternate area</b> box (Tools, under Mark up). What's counted there comes out of the base bid and gets its own price here.`;
   let h = `<tr class="sec ba-sec"><td colspan="3">Alternates (priced on their own, not in the base bid) <button class="btn sm no-print" type="button" id="baNew" style="float:right">+ Add an alternate</button></td></tr>`;
   if (!L.length) return h + `<tr class="no-print"><td colspan="3"><small>${hint}</small></td></tr>`;
-  const nil = bAltPart("__none__"), HOW = { typed: "typed", book: "from your Material prices", ratio: "guessed from the base bid's material per man hour, type the supplier's price to replace it" };
+  const nil = bAltPart("__none__"), HOW = { typed: "typed", book: "from your Material prices", ratio: "guessed from the base bid's material per man hour, type the supplier's price to replace it", swap: "type the supplier's price difference, a minus number if the new lights cost less" };
+  const baseC = bAltBaseCounts(), fx = baseC.filter(c => famOf(c.group) === "lights"), pickL = fx.length ? fx : baseC;
   L.forEach(a => {
     const pr = bAltPrice(a, nil), w = bAltWhere(a), where = [w.sh.length && `sheet${w.sh.length > 1 ? "s" : ""} ${w.sh.join(", ")}`, w.bx.length && `box${w.bx.length > 1 ? "es" : ""} on ${[...new Set(w.bx)].join(", ")}`, w.out.length && `takes out work on ${[...new Set(w.out)].join(", ")}`].filter(Boolean).join(" · ");
     h += `<tr class="ba-row"><td><b>${bAltLabel(a, pr)}</b> <input class="bid-ln ba-name" data-ba="${a.id}" data-f="name" value="${esc(a.name || "")}" placeholder="What it is, e.g. Parking lot lighting" aria-label="Alternate ${a.n} name">
-      <br><small>${where ? esc(where) : "Not on any sheet yet: right-click a sheet, or drag an Alternate area box"} · ${pr.nAdd} item${pr.nAdd === 1 ? "" : "s"} added${pr.nOut ? ` · ${pr.nOut} taken out` : ""} · ${fmtH(pr.hrs)} man hours</small>
+      <br><small>${where ? esc(where) : bAltSw(a).length ? "Fixture swap, uses the base count" : "Not on any sheet yet: right-click a sheet, or drag an Alternate area box, or swap fixtures below"} · ${pr.nAdd} item${pr.nAdd === 1 ? "" : "s"} added${pr.nOut ? ` · ${pr.nOut} taken out` : ""} · ${fmtH(pr.hrs)} man hours</small>
       <br><small>Labor ${fmt$(pr.labor + pr.laborUp)} · Material ${fmt$(pr.mat + pr.matUp + pr.tax)} (${HOW[pr.how]})${pr.sub ? ` · Sub ${fmt$(pr.sub + pr.subUp)}` : ""}</small>
-      <span class="no-print"><br>${pr.nAdd ? `<button class="btn sm" type="button" data-bashow="${a.id}">Show its counts</button> ` : ""}${pr.nOut ? `<button class="btn sm" type="button" data-bashow="out:${a.id}">Show what comes out</button> ` : ""}<button class="btn sm" type="button" data-badel="${a.id}">Delete</button></span></td>
+      ${bAltSw(a).map(w => `<br><span class="ba-swap">⇄ <select data-baswt="${a.id}|${w.id}" aria-label="Fixture that changes">${pickL.map(c => `<option value="${esc(c.id)}"${c.id === w.t ? " selected" : ""}>${esc(c.name)} (${c.qty})</option>`).join("")}</select> changes to <input class="bid-ln" data-baswto="${a.id}|${w.id}" value="${esc(w.to || "")}" placeholder="New model, e.g. Lithonia CPX 2x4" aria-label="New model"> how many <input type="number" class="ts-pct" min="0" step="1" data-baswq="${a.id}|${w.id}" value="${w.q === "" || w.q == null ? "" : +w.q}" placeholder="all" aria-label="How many"><button class="btn sm no-print" type="button" data-baswx="${a.id}|${w.id}" aria-label="Take this swap off">✕</button></span>`).join("")}
+      <span class="no-print"><br><button class="btn sm" type="button" data-basw="${a.id}"${pickL.length ? "" : " disabled title=\"Count the lights first\""}>⇄ Swap fixtures to another model</button> ${pr.nAdd ? `<button class="btn sm" type="button" data-bashow="${a.id}">Show its counts</button> ` : ""}${pr.nOut ? `<button class="btn sm" type="button" data-bashow="out:${a.id}">Show what comes out</button> ` : ""}<button class="btn sm" type="button" data-badel="${a.id}">Delete</button></span></td>
       <td class="n no-print"><label>Supplier material $ <input type="number" class="ts-pct ba-in" data-ba="${a.id}" data-f="mat" value="${a.mat === "" || a.mat == null ? "" : esc(String(a.mat))}" placeholder="${Math.round(pr.how === "typed" ? 0 : pr.mat)}" step="0.01"></label><br><label>Sub $ <input type="number" class="ts-pct ba-in" data-ba="${a.id}" data-f="sub" value="${a.sub === "" || a.sub == null ? "" : esc(String(a.sub))}" placeholder="0" step="0.01"></label></td>
       <td class="n ba-tot${pr.ded ? " ded" : ""}"><b>${pr.total < 0 ? "− " + fmt$(-pr.total) : "+ " + fmt$(pr.total)}</b></td></tr>`;
   });
   return h + `<tr class="no-print"><td colspan="3"><small>The PDF lists each alternate under the base bid total. ${hint}</small></td></tr>`;
 }
 function bAltPropBind(t, save) {
-  if ($("baNew")) $("baNew").onclick = () => { if (!job) return toast("Start a job first."); const a = bAltMake(0, ""); saveJob(job); renderTakeoff(); toast(`Alternate ${a.n} added. Now right-click its sheet in the sheet list, or drag an Alternate area box on the drawing.`); };
+  if ($("baNew")) $("baNew").onclick = () => { if (!job) return toast("Start a job first."); const a = bAltMake(0, ""); saveJob(job); renderTakeoff(); toast(`Alternate ${a.n} added. Now right-click its sheet in the sheet list, drag an Alternate area box on the drawing, or tap ⇄ Swap fixtures.`); };
   t.querySelectorAll("[data-ba]").forEach(el => el.onchange = () => { const a = bAltGet(el.dataset.ba); if (!a) return; a[el.dataset.f] = el.dataset.f === "name" ? el.value.trim() : el.value === "" ? "" : +el.value || 0; saveJob(job); renderTakeoff(); });
+  const swOf = v => { const [ai, wi] = v.split("|"), a = bAltGet(ai); return a ? { a, w: bAltSw(a).find(x => x.id === wi) } : {}; };
+  t.querySelectorAll("[data-basw]").forEach(b => b.onclick = () => { const a = bAltGet(b.dataset.basw); if (!a) return;
+    const base = bAltBaseCounts(), fx = base.filter(c => famOf(c.group) === "lights"), L = fx.length ? fx : base; if (!L.length) return toast("Count the lights first.");
+    const used = new Set(bAltSw(a).map(w => w.t)); bAltSw(a).push({ id: uid(), t: (L.find(c => !used.has(c.id)) || L[0]).id, to: "", q: "" }); saveJob(job); renderTakeoff();
+    const el = [...t.ownerDocument.querySelectorAll("[data-baswto]")].pop(); if (el) el.focus(); });
+  t.querySelectorAll("[data-baswt]").forEach(el => el.onchange = () => { const { w } = swOf(el.dataset.baswt); if (w) { w.t = el.value; saveJob(job); renderTakeoff(); } });
+  t.querySelectorAll("[data-baswto]").forEach(el => el.onchange = () => { const { w } = swOf(el.dataset.baswto); if (w) { w.to = el.value.trim(); saveJob(job); renderTakeoff(); } });
+  t.querySelectorAll("[data-baswq]").forEach(el => el.onchange = () => { const { w } = swOf(el.dataset.baswq); if (w) { w.q = el.value === "" ? "" : Math.max(0, parseInt(el.value, 10) || 0); saveJob(job); renderTakeoff(); } });
+  t.querySelectorAll("[data-baswx]").forEach(b => b.onclick = () => { const { a, w } = swOf(b.dataset.baswx); if (a && w) { a.swaps = bAltSw(a).filter(x => x !== w); saveJob(job); renderTakeoff(); } });
   t.querySelectorAll("[data-bashow]").forEach(b => b.onclick = () => { bAltScope = b.dataset.bashow; tsView = "count"; renderAll(); renderTakeoff(); tsTop(); });
   t.querySelectorAll("[data-badel]").forEach(b => b.onclick = () => {
     const a = bAltGet(b.dataset.badel); if (!a || !confirm(`Delete Alternate ${a.n}? Its sheets and boxes go back into the base bid. Nothing you counted is deleted.`)) return;
@@ -9977,6 +9990,20 @@ function ugText() {
 // v285 (Jonathan 2027-01-02: "We should have an alternate mater list to with lighting or maybe it's the same sheet it just asked
 // them to price it separately?"): the same supplier sheet, then one section per alternate with its own lights and material, asking
 // the supplier to price it separately. Lines = what the alternate adds (or takes out) beyond the job-wide lines that don't come from marks.
+/* v286 (Jonathan 2027-01-02: "what if the alternate is changing out the lights to a different model on a few fixtures?"): a fixture
+   swap. a.swaps = [{ id, t: base count type id, to: the new model, q: how many ("" = all of them) }]. Nothing is counted again: the
+   base count is used, the base bid stays as it is, and the supplier is asked for the price difference. Labor doesn't change. */
+const bAltSw = a => a.swaps || (a.swaps = []);
+function bAltBaseCounts() {
+  const was = [coScope, bAltScope]; coScope = null; bAltScope = null;
+  try { return takeoffRows().counts.filter(c => c.qty && !c.misc && !c.brk); } finally { [coScope, bAltScope] = was; }
+}
+function bAltSwapLines(a, base) {
+  base = base || bAltBaseCounts();
+  return bAltSw(a).map(w => { const c = base.find(x => x.id === w.t); if (!c || !String(w.to || "").trim()) return null;
+    const q = w.q === "" || w.q == null ? c.qty : Math.min(c.qty, Math.max(0, +w.q || 0));
+    return q ? { sec: "Fixture swaps (please price the difference, add or deduct)", name: `${w.to.trim()} in place of ${c.name}${c.what ? ` (${c.what})` : ""}`, q, u: "ea", w, c } : null; }).filter(Boolean);
+}
 function bAltSupList(sc) {
   const grab = x => { const was = [coScope, bAltScope]; coScope = null; bAltScope = x;
     try { const m = new Map(), put = (k, sec, name, q, u) => { if (q) m.set(k, { sec, name, q: +q, u }); };
@@ -9996,8 +10023,9 @@ function bAltSupAll() {
   if (!bAltOn() || coScope || bAltScope) return [];
   const res = [];
   bAltList().forEach(a => {
-    const add = bAltSupList(a.id), out = bAltSupList("out:" + a.id), nm = a.name ? ": " + a.name : "";
-    if (add.length) res.push({ a, ded: false, title: `Add Alternate ${a.n}${nm}`, ask: "Please price this separately (not in the base bid quote).", lines: add });
+    const add = [...bAltSwapLines(a), ...bAltSupList(a.id)], out = bAltSupList("out:" + a.id), nm = a.name ? ": " + a.name : "";
+    const swOnly = add.length && add.every(l => l.w);
+    if (add.length) res.push({ a, ded: false, title: `${swOnly ? "" : "Add "}Alternate ${a.n}${nm}`, ask: swOnly ? "Please price the difference for these fixtures (add or deduct), separately from the base bid quote." : "Please price this separately (not in the base bid quote).", lines: add });
     if (out.length) res.push({ a, ded: true, title: `Deduct Alternate ${a.n}${nm}`, ask: "Material that comes off the base bid if this alternate is taken. Please price it separately as a credit.", lines: out });
   });
   return res;
@@ -20238,6 +20266,7 @@ const HELP = [
     "Alternate on its own sheet? {hold} that sheet in {list} and tap **★ Mark this whole sheet as an alternate…**, then **Save**. (If a sheet says ADDITIVE ALTERNATE, a purple bar offers to do this for you: tap **Mark it**.)",
     "Alternate mixed in with base work? {tools:Alternate area} and drag a box around just the alternate's work, then **Save**.",
     "An alternate that takes base work out? Pick **➖ Takes out base work** in the same window.",
+    "Alternate that changes some lights to another model? No recount: on the **Proposal** tab, under **Alternates**, tap **+ Add an alternate**, then **⇄ Swap fixtures to another model**. Pick the fixture, type the new model, and type how many (blank = all of them). The Supplier sheet asks for the price difference.",
     "Sending it to the supplier? The **Supplier sheet** ends with a section for each alternate (its lights and material) that asks them to price it separately. Print, email or copy it like normal.",
     "{top:Count sheet}, then the **Proposal** tab. The base bid leaves the alternates out, and each one shows under **Alternates** with its own price. Type the supplier's alternate price in its **Supplier material $** box.",
     "**Make PDF**: the alternates print under the base bid total as \"Add Alternate 1: add $…\"."] },
