@@ -1181,6 +1181,7 @@ tr.ex-off .ex-row span { color: var(--muted); text-decoration: line-through; }
 .selbar.ba-bar { top: 14px; bottom: auto; border: 2px solid #7048e8; z-index: 4; }
 .ba-kind label { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-weight: 400; } .ba-kind input { margin-top: 3px; }
 .ba-row td { vertical-align: top; } .ba-row input.ba-in { width: 110px; } .ba-row .ba-name { width: min(320px, 100%); } .ba-tot.ded b { color: #c92a2a; }
+.ba-sup.sec td { background: #f3f0ff; color: #3b2a85; } .ba-sup.sec small { display: block; font-weight: 400; }
 .ts-cobar.ba { background: #f3f0ff; border-color: #7048e8; color: #3b2a85; }
 .mk-co { fill: #d9480f; font-weight: 700; font-family: var(--font-mono); paint-order: stroke; stroke: #fff; }
 .mk-co.ded { fill: #c92a2a; }
@@ -1501,7 +1502,7 @@ html.ph-lay .ph-close { display: block; align-self: flex-end; }
 
 <div class="app">
   <header class="toolbar" role="toolbar" aria-label="Main toolbar">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v284<span id="brandPos"></span></small></div>
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 680 540" aria-hidden="true"><path fill="#3a62c8" d="M210,18 L300,18 L365,152 L243,152 L184,312 L150,328 L222,328 L140,526 L22,526 Z"/><path fill="#1c2233" d="M372,162 L514,524 L456,524 L426,442 L212,442 L347,265 L293,265 Z"/><path fill="#3a62c8" d="M545,40 L640,40 L640,410 C640,480 590,525 520,525 L514,525 L490,462 C527,458 545,440 545,400 Z"/></svg>AJ Terminal <small>Commercial · v285<span id="brandPos"></span></small></div>
     <a class="app-switch" id="appSwitch" href="https://aj-pricing-bonuses.vercel.app/" title="Switch to the AJ Leadership app">&#8644; Leadership</a>
     <button class="app-switch side-btn" id="sideBtn" type="button" hidden>🦺 Field side</button>
     <button class="app-switch side-btn" id="fqBtn" type="button" hidden title="Who quoted the material on this job and how much">🧾 Supplier quotes</button>
@@ -9419,7 +9420,7 @@ function bAltTsBar(bar) {
   const L = bAltList(), cur = bAltScope ? bAltGet(bAltScope.replace(/^out:/, "")) : null, out = /^out:/.test(bAltScope || "");
   bar.hidden = false; bar.classList.add("ba");
   bar.innerHTML = cur ? `<span>Showing only <b>${esc(bAltName(cur))}</b>${out ? ": the base work it takes out" : ": the work it adds"}. Count sheet, Supplier sheet and Bid sheet are just for it, so you can send it to the supplier.</span><button class="btn sm" type="button" data-bash="">← Back to base bid</button>`
-    : `<span><b>Base bid only.</b> What's counted on alternate sheets and boxes is left out. See one alternate:</span>${L.map(a => `<button class="btn sm" type="button" data-bash="${a.id}">Alternate ${a.n}</button>`).join("")}`;
+    : `<span><b>Base bid only.</b> What's counted on alternate sheets and boxes is left out${tsView === "sup" ? ". Each alternate is listed at the bottom for the supplier to price separately" : ""}. See one alternate:</span>${L.map(a => `<button class="btn sm" type="button" data-bash="${a.id}">Alternate ${a.n}</button>`).join("")}`;
   bar.querySelectorAll("[data-bash]").forEach(b => b.onclick = () => bAltSet(b.dataset.bash || null));
 }
 function renderTakeoffView() {
@@ -9592,6 +9593,7 @@ function renderTakeoffView() {
     if (fittings.length) h += `<tr class="sec"><td colspan="2">Conduit fittings</td></tr>` + fittings.map(m => qRow(m, m.calc || "0")).join("");
     if (parts.length) h += `<tr class="sec"><td colspan="2">Installation parts</td></tr>` + parts.map(m => qRow(m, m.calc || "0")).join("");
     if (need.length) h += `<tr class="sec${need.some(m => m.qty && !m.skip) ? "" : " need-blank"}"><td colspan="2">Your checklist, sized by the layout<small>Type a quantity to send it to the supplier, or tap ✕ Not needed</small></td></tr>` + need.map(m => qRow(m, "as needed", 1)).join("");
+    try { if (ffOn("balt")) h += bAltSupRows(2); } catch (e) {} // v285 alternates, priced separately
     t.innerHTML = h + ghostSheetRows(true) + roomRows(4) + redNotesRows(2, "Notes for supplier") + `</tbody>`;
     fillRedCrops(t);
     t.querySelectorAll("input.sup-q").forEach(inp => inp.onchange = () => {
@@ -9972,6 +9974,44 @@ function ugText() {
   if (u.length) { const t = ugTot(u); lines.push("TOTALS", `Ditch to dig: ${t.lf.toLocaleString()} ft`); t.fill.forEach(f => lines.push(`${f[0]} backfill: ${f[1]} CY${f[2] ? ` (${f[2]} tons)` : ""}`)); }
   return lines.join("\n");
 }
+// v285 (Jonathan 2027-01-02: "We should have an alternate mater list to with lighting or maybe it's the same sheet it just asked
+// them to price it separately?"): the same supplier sheet, then one section per alternate with its own lights and material, asking
+// the supplier to price it separately. Lines = what the alternate adds (or takes out) beyond the job-wide lines that don't come from marks.
+function bAltSupList(sc) {
+  const grab = x => { const was = [coScope, bAltScope]; coScope = null; bAltScope = x;
+    try { const m = new Map(), put = (k, sec, name, q, u) => { if (q) m.set(k, { sec, name, q: +q, u }); };
+      const { counts, mat, parts, fittings, need } = supplierRows();
+      bySection(counts.filter(c => !c.brk && (!c.misc || c.sup))).forEach(se => se.rows.forEach(c => put("c:" + c.id, c.misc ? "Misc items for pricing" : se.title, c.name + (c.what ? ` (${c.what})` : ""), c.qty, c.unit === "LF" ? "ft" : c.unit === "CY" ? "CY" : "ea")));
+      mat.forEach(x => put("m:" + x.name, "Conduit and wire", x.name, x.lf, "ft"));
+      fittings.forEach(x => put("t:" + x.name, "Conduit fittings", x.name, x.qty, "ea"));
+      parts.forEach(x => put("p:" + x.name, "Installation parts", x.name, x.qty, "ea"));
+      need.filter(x => x.qty).forEach(x => put("n:" + x.name, "Also needed", x.name, x.qty, "ea"));
+      return m; } finally { [coScope, bAltScope] = was; } };
+  const nil = grab("__none__"), out = [];
+  grab(sc).forEach((r, k) => { const q = Math.round((r.q - ((nil.get(k) || {}).q || 0)) * 100) / 100; if (q > 0) out.push({ ...r, q }); });
+  return out;
+}
+// every alternate's supplier list: [{ a, ded, title, lines }]
+function bAltSupAll() {
+  if (!bAltOn() || coScope || bAltScope) return [];
+  const res = [];
+  bAltList().forEach(a => {
+    const add = bAltSupList(a.id), out = bAltSupList("out:" + a.id), nm = a.name ? ": " + a.name : "";
+    if (add.length) res.push({ a, ded: false, title: `Add Alternate ${a.n}${nm}`, ask: "Please price this separately (not in the base bid quote).", lines: add });
+    if (out.length) res.push({ a, ded: true, title: `Deduct Alternate ${a.n}${nm}`, ask: "Material that comes off the base bid if this alternate is taken. Please price it separately as a credit.", lines: out });
+  });
+  return res;
+}
+const bAltSupRows = cols => bAltSupAll().map(x => { let last = null;
+  return `<tr class="sec ba-sup"><td colspan="${cols}">${esc(x.title)}<small>${esc(x.ask)}<span class="no-print"> Type their price on the Proposal tab under Alternates.</span></small></td></tr>` +
+    x.lines.map(l => { const hd = l.sec !== last ? `<tr class="pr-head ba-sup"><td colspan="${cols}">${esc(l.sec)}</td></tr>` : ""; last = l.sec;
+      return hd + `<tr class="ba-sup"><td${cols > 2 ? ` colspan="${cols - 1}"` : ""}>${esc(l.name)}</td><td class="n">${l.q.toLocaleString()} ${l.u}</td></tr>`; }).join(""); }).join("");
+function bAltSupText() {
+  const L = [];
+  bAltSupAll().forEach(x => { L.push("", `${x.title.toUpperCase()}`, x.ask); let last = null;
+    x.lines.forEach(l => { if (l.sec !== last) { L.push(`  ${l.sec.toUpperCase()}`); last = l.sec; } L.push(`  ${l.q.toLocaleString()} ${l.u}  ${l.name}`); }); });
+  return L;
+}
 function takeoffText() {
   const { counts, mat, parts, fittings, need } = supplierRows(), name = job ? job.name : "Example job";
   const lines = [`Material list: ${name}`, `AJ Electrical · ${new Date().toLocaleDateString()}`, ""];
@@ -9984,6 +10024,7 @@ function takeoffText() {
   // parts with no quantity are the estimator's checklist; the supplier only gets the ones with a quantity typed in (supplier feedback 2026-10-30)
   const needQ = need.filter(m => m.qty);
   if (needQ.length) { lines.push("ALSO NEEDED"); needQ.forEach(m => lines.push(`${m.qty.toLocaleString()} ea  ${m.name} (for ${m.for})`)); }
+  try { if (ffOn("balt")) lines.push(...bAltSupText()); } catch (e) {}
   const rooms = allRooms();
   if (rooms.length) { lines.push("", "TYPICAL ROOMS (counts above include every copy)"); rooms.forEach(x => lines.push(`${x.m.name || "Typical room"} x ${x.m.n}, page ${x.i + 1} (${sheetName(x.pg, x.i)})`)); }
   const red = allNotes().filter(n => n.h.c === "r");
@@ -17304,7 +17345,7 @@ async function admCall(body) {
    On the estimating side ffOn is always true. Older features (before v263) are on everywhere and aren't listed. ---------- */
 const FIELD_FEATS = [
   // { key: "example", v: 264, name: "Example feature", sel: "#exampleBtn" },
-  { key: "balt", v: 284, name: "Bid alternates: mark a sheet or drag an Alternate area box, its counts leave the base bid and get their own price on the proposal", sel: "#bAltBtn, #baBar, .ba-sec, .ba-row" },
+  { key: "balt", v: 284, name: "Bid alternates: mark a sheet or drag an Alternate area box, its counts leave the base bid and get their own price on the proposal", sel: "#bAltBtn, #baBar, .ba-sec, .ba-row, .ba-sup" },
   { key: "inst", v: 265, name: "Rough-in (green) / trim-out (blue) on counts, conduit in / wire pulled on runs, % done", sel: "#instBtn, #instBidBtn, #tsInstTab" },
   { key: "sched", v: 266, name: "Schedule: weeks for each step shows how many guys (ours and the subs'), split into parts", sel: "#tsSchedTab" },
   { key: "drivefolders", v: 267, name: "To App / From App Drive folders: sub pricing from Drive, Send drawings to From App", sel: "#outDwg, .sp-bar" },
@@ -20197,7 +20238,8 @@ const HELP = [
     "Alternate on its own sheet? {hold} that sheet in {list} and tap **★ Mark this whole sheet as an alternate…**, then **Save**. (If a sheet says ADDITIVE ALTERNATE, a purple bar offers to do this for you: tap **Mark it**.)",
     "Alternate mixed in with base work? {tools:Alternate area} and drag a box around just the alternate's work, then **Save**.",
     "An alternate that takes base work out? Pick **➖ Takes out base work** in the same window.",
-    "{top:Count sheet}, then the **Proposal** tab. The base bid leaves the alternates out, and each one shows under **Alternates** with its own price. Type the supplier's price for it if you have one.",
+    "Sending it to the supplier? The **Supplier sheet** ends with a section for each alternate (its lights and material) that asks them to price it separately. Print, email or copy it like normal.",
+    "{top:Count sheet}, then the **Proposal** tab. The base bid leaves the alternates out, and each one shows under **Alternates** with its own price. Type the supplier's alternate price in its **Supplier material $** box.",
     "**Make PDF**: the alternates print under the base bid total as \"Add Alternate 1: add $…\"."] },
   { s: "Bid & proposal", t: "Print the count sheet or supplier list", k: "count sheet supplier material list print email copy", ok: () => helpShown("takeoffBtn"), steps: [
     "{top:Count sheet}",
